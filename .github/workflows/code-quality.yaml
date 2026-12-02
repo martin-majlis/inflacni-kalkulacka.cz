@@ -49,6 +49,9 @@ jobs:
         run: |
           make coverage
       - name: Upload coverage reports to Codecov
+        # Dependabot-triggered runs have no access to repository secrets,
+        # so CODECOV_TOKEN is empty and the upload would always fail.
+        if: github.actor != 'dependabot[bot]'
         uses: codecov/codecov-action@v6
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
