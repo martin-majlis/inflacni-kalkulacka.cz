@@ -36,7 +36,7 @@ pre-commitu je v `requirements-dev.txt` (Dependabot `pip`). CI spouští `pre-co
 | -------------------- | ----------------------------------------------- | -------------------- |
 | actionlint           | syntaxe GitHub workflow (a shellcheck v `run:`) | -                    |
 | zizmor               | bezpečnost GitHub Actions                       | `.github/zizmor.yml` |
-| shellcheck-py        | shell skripty                                   | -                    |
+| shellcheck           | shell skripty                                   | -                    |
 | yamllint             | YAML                                            | `.yamllint`          |
 | gitleaks             | tajemství v souborech                           | -                    |
 | editorconfig-checker | styl dle `.editorconfig`                        | `.editorconfig`      |
