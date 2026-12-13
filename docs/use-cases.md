@@ -1,0 +1,747 @@
+# Inflační kalkulačka – use casy
+
+Stav: návrh (IKA-1), vstup pro architekturu (IKA-2).
+Autor: designer. Datum: 2026-12-13.
+
+Dokument popisuje, **co** má web inflacni-kalkulacka.cz dělat a jak se má chovat. **Jak** to postavit (technologie, formát dat, hosting) rozhoduje architekt v `docs/architecture.md`.
+
+---
+
+## 0. Výchozí stav (co existuje dnes)
+
+Současná implementace: PHP (`www/index.php`, `www/Calculator.php`, `www/Parser.php`), Bootstrap 5, data inflace natvrdo v `Calculator.php` (průměrná roční míra inflace 1993–2026, od 2027 cílová inflace 2 %).
+
+### 0.1 Dvě záložky
+
+| Záložka | Vstupy | Výstup |
+|---|---|---|
+| **Jednotlivě** | částka (`value`), rok (`year`), cílový rok (`target`) | 2 věty („Za X Kč v roce T se dalo nakoupit stejně jako za V Kč v roce Y“ a „X Kč … uložených v šuplíku …“), tabulka roky ±2 kolem `year`/`target` se sloupci Nákup, Úspory, Inflace |
+| **V čase** | textarea `rok;hodnota` po řádcích (`values`), cílový rok (`target`) | 2 věty se součtem, tabulka po letech + řádek „Celkem v roce T“ |
+
+### 0.2 Současný formát URL (musí zůstat funkční)
+
+```
+/?year=2000&value=1000&target=2025
+/?values=1994%3B10000%0A1995%3B10000&target=2025
+/?year=2000&value=1000&values=&target=2025          (odkazy z tabulek)
+/?...&format=json                                    (API; dnes vrací "result": null – chyba)
+/?...&format=<cokoli jiného>                         (301 na kanonickou URL)
+```
+
+- `value` akceptuje české formáty: `12345`, `12345.67`, `12345,67`, `12 345,67`.
+- `values` = řádky oddělené `\n` / `\r\n`, v řádku `rok;hodnota`, prázdné řádky se ignorují.
+- Rok mimo rozsah 1993–2033 → chybová hláška, HTTP 400.
+- Výběr záložky: je-li v URL `values` (i prázdné!) a `target`, otevře se „V čase“, jinak „Jednotlivě“.
+
+### 0.3 Zjištěné problémy (důvod pro změny v návrhu)
+
+1. **Dvě nekonzistentní metriky.** „Nákup“ používá inflaci let `Y+1 … T`, „Úspory“ let `Y … T-1` (posun o rok). Příklad z živého webu: 1000 Kč (2000) → 2025: Nákup 2 145 Kč, ale „Úspory“ 460 Kč místo 1000 / 2,145 = 466 Kč. Věta o „šuplíku“ je navíc pro laika těžko pochopitelná.
+2. **Chybí graf.**
+3. **Čísla bez oddělovačů tisíců** („181186 Kč“), procenta s tečkou („2.6%“).
+4. **Prognóza není jasně odlišena** (jen hvězdička `*` u let ≥ aktuální rok); rok 2026 je dnes ještě prognóza, ale počítá se jako fakt.
+5. **Výchozí cílový rok = rok − 5** (nečekané; uživatel chce typicky „dnes“).
+6. **Výchozí cílový rok závisí na dnešním datu** → odkaz bez `target` dává za rok jiný výsledek.
+7. **Odkaz z řádku tabulky „Jednotlivě“ obsahuje `values=`** → po kliknutí se přepne na „V čase“ s prázdnou tabulkou.
+8. **`format=json` vrací `result: null`.**
+9. **Jen CPI**, žádné jiné řady; zdroj dat a datum aktualizace nejsou uvedeny přesně.
+10. Universal Analytics (`UA-…`) už nefunguje.
+
+---
+
+## 1. Slovník
+
+| Pojem | Význam v tomto dokumentu |
+|---|---|
+| **Nominální hodnota** | částka v Kč tak, jak byla v daném roce (bez přepočtu). |
+| **Reálná hodnota / ve stálých cenách roku T** | částka přepočtená řadou (default CPI) na cenovou hladinu roku T. |
+| **Řada** | časová řada, podle které se přepočítává (CPI, průměrná mzda, HDP, …). |
+| **Koeficient** `k(Y→T)` | `index(T) / index(Y)` dané řady; pro CPI z průměrných ročních indexů. `reálná = nominální × k(Y→T)`. |
+| **Datová verze** | identifikátor balíku dat (např. `2026-11`), ze kterého byl výsledek spočítán. |
+| **Prognóza** | hodnoty řady, které ještě nejsou oficiálně zveřejněné (prognóza ČNB / MF, nebo předpoklad 2 %). |
+
+**Metodika (rozhodnutí designu):** existuje jediný koeficient `k(Y→T) = I(T)/I(Y)`, kde `I` je průměrný roční index řady. Obě současné metriky se z něj odvodí konzistentně:
+- „Kolik je V Kč z roku Y v cenách roku T“ = `V × k(Y→T)` (odpovídá dnešnímu „Nákup“, čísla se nemění).
+- „Kolik má V Kč z roku T hodnotu v cenách roku Y“ (peníze v šuplíku) = `V × k(T→Y) = V / k(Y→T)` (nahrazuje „Úspory“, čísla se mírně změní).
+
+Kontrolní vlastnost: `k(Y→T) × k(T→Y) = 1` (± zaokrouhlení).
+
+---
+
+## 2. Persony / cílové skupiny
+
+| ID | Persona | Kontext | Co potřebuje | Typické zařízení |
+|---|---|---|---|---|
+| **P1** | **Běžný uživatel** („Jana, 45“) | Přišla z Googlu („kolik je 1000 Kč z roku 2000 dnes“) nebo ze sdíleného odkazu na sociální síti. Porovnává plat, cenu bytu, kapesné z dětství. | Jedno jasné číslo a jedna věta, kterou pochopí bez ekonomického vzdělání. Graf „na první pohled“. Sdílení. | Mobil (> 60 % návštěv – odhad, ověřit v analytice) |
+| **P2** | **Novinář / datová redakce** („Tomáš, ekonomická rubrika“) | Píše pod tlakem deadlinu článek o rozpočtu, mzdách, dotacích. Často má jen nominální čísla ze zdroje. | Správné reálné číslo, **citovatelnou větu**, **přesný zdroj dat a datum**, graf do článku (PNG/embed), odkaz pro editora na ověření. | Desktop |
+| **P3** | **Analytik, PR/komunikační agentura, NGO, asistent politika** | Porovnává rozpočty, platy, ceny napříč lety, připravuje podklady. | Součty řad v reálných cenách, reálný růst v %, export CSV, přepočet na mzdy / % HDP. | Desktop |
+| **P4** | **Učitel / student** (finanční gramotnost, ekonomie) | Výklad ve třídě, projekce na tabuli, domácí úkol. | Srozumitelné vysvětlení, co je inflace, čitelný graf ve velkém, sdílený odkaz pro třídu. | Desktop + projektor, mobil |
+| **P5** | **Střadatel / plánovač** | Řeší, kolik ztratí úspory v šuplíku / na běžném účtu, kolik bude mít milion za 10 let. | Výpočet do budoucnosti s jasně označenou prognózou. | Mobil i desktop |
+| **P6** | **Vývojář / integrátor** (později) | Chce data/výpočet ve vlastní aplikaci nebo článku. | Stabilní strojově čitelný výstup (JSON/CSV), stabilní URL. | – |
+
+### 2.1 Typické chyby médií, které má web pomoci odstranit (zdůvodnění UC)
+
+| Chyba | Příklad | Řeší UC |
+|---|---|---|
+| Sčítání nominálních částek z různých let | „Stát za 20 let vydal na X celkem 100 mld. Kč“ | UC-02 |
+| „Rekordní“ nominální hodnota | „Rekordní rozpočet ministerstva“ / „rekordní mzda“ – reálně nemusí být rekord | UC-04, UC-02 |
+| Nominální růst vydávaný za skutečný | „Mzdy vzrostly o 7 %“ při inflaci 10 % | UC-04 |
+| Porovnání ceny „tehdy a dnes“ bez přepočtu | „Pivo stálo 10 Kč, dnes 50 Kč“ | UC-01, UC-07 |
+| Přepočet inflací tam, kde dává smysl dostupnost (mzdy) | „Byt stál 1 mil. Kč, v dnešních cenách 2,5 mil.“ – ale kolik ročních platů? | UC-07, UC-08 |
+| Záměna prosincové meziroční a průměrné roční inflace | „Inflace v roce 2023 byla 6,9 %“ (prosinec) vs 10,7 % (průměr) | UC-11 (metodika), texty |
+| Prognóza prezentovaná jako fakt | výpočet do roku 2026 v prosinci 2026 | UC-06 |
+
+---
+
+## 3. Přehled use casů a priorit
+
+Priority: **MVP** = první verze nového webu (nahrazuje dnešní PHP). **F2** = druhá fáze (rozšíření o další řady a výstupy pro média). **Později** = backlog.
+
+| ID | Název | Priorita | Persony |
+|---|---|---|---|
+| UC-01 | Přepočet jedné částky mezi dvěma roky | **MVP** | P1, P2, P4, P5 |
+| UC-02 | Částky po jednotlivých letech → reálný součet | **MVP** | P2, P3, P1 |
+| UC-03 | Sdílení odkazu a reprodukovatelnost výsledku | **MVP** | všechny |
+| UC-04 | Reálná změna mezi dvěma nominálními hodnotami (reálný růst) | **MVP** | P2, P3 |
+| UC-05 | Citovatelná věta a citace zdroje pro média | **MVP** | P2, P3 |
+| UC-06 | Výpočet do budoucnosti s prognózou | **MVP** | P5, P1 |
+| UC-07 | Výběr jiné řady pro přepočet (mzda, HDP, …) | **F2** | P2, P3, P1 |
+| UC-08 | Vyjádření částky v násobcích (kolik průměrných mezd, % HDP, …) | **F2** | P2, P3, P1 |
+| UC-09 | Export grafu a dat (PNG, CSV) | **F2** | P2, P3, P4 |
+| UC-10 | Vložení kalkulačky / grafu na cizí web (embed) | **F2** | P2 |
+| UC-11 | Stránka Metodika a zdroje dat | **MVP** | P2, P3, P4 |
+| UC-12 | Zpracování neplatných a chybějících vstupů | **MVP** | všechny |
+| UC-13 | Strojový výstup (JSON API) | **Později** (MVP: viz OQ-04) | P6 |
+| UC-14 | Měsíční přesnost (měsíc + rok) | **Později** | P2, P3 |
+| UC-15 | Ceny konkrétního zboží („kolik rohlíků“) | **Později** | P1, P4 |
+| UC-16 | Přepočet na cizí měnu (EUR) v čase | **Později** | P2, P1 |
+
+Grafy jsou součástí UC-01, UC-02, UC-04, UC-07, UC-08 (každý UC definuje svůj graf).
+
+---
+
+## 4. Společná pravidla pro všechny UC
+
+### 4.1 Rozložení stránky (pořadí shora dolů)
+
+1. Nadpis + jedna věta, co kalkulačka dělá.
+2. Přepínač scénáře (UC-01 „Jedna částka“, UC-02 „Částky po letech“, UC-04 „Reálná změna“; v F2 přibude výběr řady).
+3. Formulář (vstupy).
+4. **Hlavní výsledek**: jedno velké číslo + věta (UC-05).
+5. Graf.
+6. Tlačítka: Kopírovat odkaz, Kopírovat větu s citací, (F2) Stáhnout PNG / CSV, Vložit na web.
+7. Tabulka (sbalitelná na mobilu).
+8. Vysvětlení „Co to znamená“ (2–4 věty pro laika) + odkaz na Metodiku.
+9. Patička: zdroj dat, **datum poslední aktualizace dat**, poslední známé období, datová verze, odkaz na GitHub.
+
+### 4.2 Chování formuláře
+
+- Výsledek se přepočítá **okamžitě** při změně vstupu (bez tlačítka „Spočítej“); tlačítko může zůstat pro uživatele bez JS (viz OQ-01).
+- URL v adresním řádku se při každé změně aktualizuje tak, aby vždy odpovídala zobrazenému výsledku (UC-03).
+- Číselné pole: `inputmode="decimal"`, akceptuje `1000`, `1 000`, `1000,50`, `1000.50`, `1 000 000`; zobrazení po opuštění pole ve formátu `1 000,50`.
+- Rok: výběr (select) nebo číselné pole s validací rozsahu dle dostupných dat řady.
+- Default bez parametrů (titulní stránka): UC-01, `value=1000`, `year=2000`, `target=` **poslední rok s definitivními daty** (v prosinci 2026 = 2025).
+
+### 4.3 Formát čísel (čeština)
+
+| Co | Formát | Příklad |
+|---|---|---|
+| Oddělovač tisíců | nezlomitelná mezera (U+00A0) | `2 145 Kč` |
+| Desetinný oddělovač | čárka | `2,6 %` |
+| Měna | za číslem, nezlomitelná mezera | `1 000 Kč` |
+| Procenta | nezlomitelná mezera před `%`, 1 desetinné místo | `15,1 %` |
+| Zaokrouhlení částek ve větě a v hlavním výsledku | na celé Kč do 1 mil.; od 1 mil. na 3 platné číslice s „mil.“/„mld.“ | `2 145 Kč`, `1,23 mil. Kč`, `45,7 mld. Kč` |
+| Zaokrouhlení v tabulce a CSV | celé Kč (tabulka), 2 desetinná místa (CSV) | |
+| Koeficient | 3 desetinná místa | `2,145×` |
+| Záporné hodnoty | znak minus U+2212 | `−3,2 %` |
+
+Zaokrouhluje se až při zobrazení, výpočty probíhají v plné přesnosti.
+
+### 4.4 Označení prognózy
+
+Každá hodnota, která závisí na neoficiálních datech (prognóza / předpoklad), musí být označena: v tabulce řádek kurzívou + štítek „prognóza“, v grafu čárkovaná čára / šrafované sloupce, ve větě dovětek „(podle prognózy ČNB z <měsíc rok>)“ nebo „(při předpokládané inflaci 2 %)“.
+
+---
+
+## 5. Use casy
+
+### UC-01 Přepočet jedné částky mezi dvěma roky
+
+- **Aktér:** P1, P2, P4, P5
+- **Cíl:** Zjistit, jakou hodnotu má částka z roku Y v cenách roku T (např. 1000 Kč z roku 2000 v roce 2025).
+- **Priorita:** MVP
+- **Předpoklady:** Pro řadu (MVP: CPI) existují data pro roky Y i T (případně prognóza, viz UC-06).
+
+**Hlavní scénář**
+1. Uživatel otevře web (bez parametrů) – zobrazí se UC-01 s defaulty (4.2) a rovnou výsledek.
+2. Zadá částku (např. `1000`), rok „z roku“ (`2000`) a „v roce“ (`2025`).
+3. Systém okamžitě zobrazí:
+   - hlavní číslo: **2 145 Kč**,
+   - větu: „**1 000 Kč** v roce **2000** mělo stejnou kupní sílu jako **2 145 Kč** v roce **2025**.“
+   - doplňkovou větu: „Ceny mezi lety 2000 a 2025 vzrostly **2,145krát** (o **114,5 %**). Průměrná roční inflace v tomto období byla **3,1 %**.“ (geometrický průměr)
+   - graf (viz níže), tabulku, tlačítka sdílení.
+4. Systém aktualizuje URL (UC-03).
+
+**Alternativní scénáře**
+- **A1 – směr do minulosti** (T < Y, např. 1000 Kč z 2025 v roce 2000): věta „**1 000 Kč** v roce **2025** mělo stejnou kupní sílu jako **466 Kč** v roce **2000**.“
+- **A2 – „peníze v šuplíku“** (odpovídá dnešním „Úsporám“): přepínač/odkaz „Co když jsem peníze nechal ležet?“ zobrazí: „Pokud jste v roce **2000** dali **1 000 Kč** do šuplíku, v roce **2025** si za ně koupíte jen tolik, kolik v roce 2000 stálo **466 Kč**. Ztratily **53,4 %** kupní síly.“ Stav přepínače se ukládá do URL (`view=drawer`).
+- **A3 – Y = T:** výsledek = vstupní částka, věta „Stejný rok – hodnota se nemění.“
+- **A4 – T nebo Y v prognóze:** viz UC-06.
+- **A5 – neplatný vstup:** viz UC-12.
+- **A6 – klik na rok v tabulce nebo bod v grafu:** nastaví ho jako cílový rok T (URL se změní, scénář zůstává UC-01 – oprava chyby 0.3/7).
+
+**Výstupy**
+- Hlavní číslo, 2 věty (viz výše), vysvětlivka pro laika.
+- **Graf:** spojnicový, osa X = všechny roky řady (1993 … max), osa Y = „kolik Kč v daném roce odpovídá V Kč z roku Y“ (`V × k(Y→x)`). Zvýrazněné body Y (výchozí) a T (cíl) s popiskem hodnoty. Prognózní část čárkovaně. Vodorovná referenční čára = V (nominál). Tooltip: rok, částka, inflace v daném roce. Volitelný druhý panel / přepínač: sloupcový graf roční míry inflace.
+- **Tabulka:** Rok | Odpovídající částka (Kč) | Inflace v roce (%) | Kumulativní změna od Y (%), všechny roky řady, řádky Y a T zvýrazněné; na mobilu sbalená, zobrazeno ±2 roky kolem Y a T (jako dnes) s tlačítkem „Zobrazit vše“.
+
+**URL parametry**
+
+| Parametr | Význam | Příklad | Povinný v kanonické URL |
+|---|---|---|---|
+| `mode` | scénář; `single` | `single` | ano |
+| `value` | částka, kanonicky desetinná tečka, bez mezer | `1000` | ano |
+| `year` | výchozí rok | `2000` | ano |
+| `target` | cílový rok | `2025` | ano |
+| `series` | řada (F2; MVP jen `cpi`) | `cpi` | ano (od F2), v MVP volitelný s defaultem `cpi` |
+| `view` | varianta výstupu: `value` (default) / `drawer` (A2) | `drawer` | ne (default se vynechá) |
+| `data` | datová verze (UC-03) | `2026-11` | ano |
+
+Kanonická URL: `/?mode=single&value=1000&year=2000&target=2025&data=2026-11`
+
+**Zpětná kompatibilita:** `/?year=2000&value=1000&target=2025` (bez `mode`) → UC-01 se stejným výsledkem „Nákup“ jako dnes (2 145 Kč). Viz kap. 6.
+
+**Akceptační kritéria**
+- AC-01.1 Otevření `/?year=2000&value=1000&target=2025` zobrazí hlavní výsledek `2 145 Kč` (data CPI jako v současném `Calculator.php`) bez jakékoli další akce uživatele.
+- AC-01.2 Otevření `/?year=2025&value=1000&target=2000` zobrazí `466 Kč`.
+- AC-01.3 Pro libovolné Y, T platí `výsledek(V, Y→T) × výsledek(1, T→Y) = V` s chybou < 0,5 Kč před zaokrouhlením.
+- AC-01.4 Změna kteréhokoli vstupu přepočte výsledek a URL do 200 ms bez načtení stránky.
+- AC-01.5 Vstup `12 345,67` i `12345.67` dá stejný výsledek; v URL se objeví `value=12345.67`.
+- AC-01.6 Graf obsahuje zvýrazněné body pro Y a T, prognózní roky jsou vizuálně odlišené.
+- AC-01.7 Klik na rok v tabulce změní jen `target` a ponechá `mode=single`.
+- AC-01.8 Bez parametrů se zobrazí 1000 Kč, 2000 → poslední rok s definitivními daty.
+
+---
+
+### UC-02 Částky po jednotlivých letech → reálný součet
+
+- **Aktér:** P2, P3, P1
+- **Cíl:** Sečíst částky z různých let správně, ve stálých cenách cílového roku. Např. „1000 Kč každý rok 2000–2026 není 26 000 Kč“ (správně 27 000 Kč nominálně, resp. ~43 600 Kč v cenách 2026).
+- **Priorita:** MVP
+- **Předpoklady:** Data řady pro všechny zadané roky a cílový rok.
+
+**Hlavní scénář**
+1. Uživatel přepne na „Částky po letech“.
+2. Zvolí způsob zadání:
+   - **a) Stejná částka každý rok:** částka `1000`, od `2000` do `2026` (nejčastější případ; generuje řádky).
+   - **b) Tabulka rok × částka:** editovatelná tabulka (přidat řádek, smazat řádek) + **vložení ze schránky** (sloupce z Excelu/Google Sheets oddělené tabulátorem, nebo `rok;hodnota` po řádcích – současný formát).
+3. Zvolí cílový rok (default: poslední rok s definitivními daty; je-li nejvyšší zadaný rok vyšší, pak ten).
+4. Systém zobrazí:
+   - dvě velká čísla vedle sebe: **Nominální součet 27 000 Kč** | **Součet v cenách roku 2026: 43 628 Kč**,
+   - větu: „Částky z let **2000–2026** dávají nominálně **27 000 Kč**, v cenách roku **2026** ale odpovídají **43 628 Kč** (o **61,6 %** více).“
+   - graf, tabulku.
+
+**Alternativní scénáře**
+- **A1 – cílový rok uprostřed / před zadanými roky:** pozdější částky se přepočítají dolů; věta „v cenách roku 2010“.
+- **A2 – duplicitní rok:** částky téhož roku se sečtou, uživatel vidí upozornění „Rok 2005 je zadán 2×, částky byly sečteny.“
+- **A3 – záporné částky** (např. příjmy/výdaje): povoleny, součet může být záporný.
+- **A4 – roky nejsou souvislé / mají mezery:** povoleno, v grafu chybějící roky prázdné.
+- **A5 – vložení dat s chybami:** platné řádky se použijí, neplatné se označí (číslo řádku + důvod) – viz UC-12; výsledek se zobrazí jen pokud je aspoň jeden platný řádek, s výraznou výstrahou „N řádků bylo ignorováno“.
+- **A6 – klik na řádek tabulky:** otevře UC-01 pro tuto částku a rok se stejným `target` (jako dnes).
+- **A7 – „peníze v šuplíku“** (`view=drawer`): „Kdybyste si částky každý rok odkládali do šuplíku, v roce 2026 by měly kupní sílu jen X Kč v cenách roku 2000.“ – **Později**, viz OQ-08.
+
+**Výstupy**
+- 2 hlavní čísla + věta + rozdíl v % a v Kč.
+- **Graf:** sloupcový po letech; pro každý rok dva sloupce (nebo překryv): nominální částka (šedá) a částka v cenách cílového roku (barva). Volitelně čára kumulativního součtu (nominál vs reálně). Cílový rok vyznačen svislou čarou.
+- **Tabulka:** Rok | Nominálně (Kč) | Koeficient | V cenách roku T (Kč) ; patička „Celkem“.
+
+**URL parametry**
+
+| Parametr | Význam | Příklad |
+|---|---|---|
+| `mode` | `multi` | `multi` |
+| `values` | seznam položek. **Kanonicky**: položky oddělené čárkou, rok a částka dvojtečkou, rozsah let pomlčkou. Viz příklady. | `2000-2026:1000` / `2000:1000,2001:1200.5` |
+| `target` | cílový rok | `2026` |
+| `series`, `data`, `view` | jako UC-01 | |
+
+Příklady:
+- stejná částka každý rok: `/?mode=multi&values=2000-2026:1000&target=2026&data=2026-11`
+- různé částky: `/?mode=multi&values=2000:1000,2001:1200.5,2005:-300&target=2025&data=2026-11`
+
+Režim zadání (a/b) se z `values` odvodí: obsahuje-li `values` jedinou položku s rozsahem, otevře se režim „stejná částka“, jinak tabulka. Délka URL: musí fungovat pro alespoň 100 řádků (~1 500 znaků v kanonickém formátu). Pro víc řádků viz OQ-05.
+
+**Zpětná kompatibilita:** `values` ve starém formátu (`rok;hodnota` oddělené `\n`, URL-enkódované `%3B` a `%0A`, české desetinné čárky) se musí přijmout a dát stejný „Nákup“ součet jako dnes. Po načtení se URL přepíše na kanonický tvar (replaceState). Prázdné `values=` = parametr chybí.
+
+**Akceptační kritéria**
+- AC-02.1 `/?mode=multi&values=2000-2026:1000&target=2026` zobrazí nominální součet `27 000 Kč` a reálný `43 628 Kč` (data CPI jako v `Calculator.php`, 2026 jako prognóza 2,2 % – s označením prognózy).
+- AC-02.2 Legacy `/?values=1994%3B10000%0A1995%3B10000%0A1996%3B10000%0A1997%3B10000%0A1998%3B10000%0A1999%3B10000%0A2000%3B10000&target=2025` zobrazí nominálně `70 000 Kč` a v cenách 2025 `181 186 Kč` (shodně s dnešním webem).
+- AC-02.3 Vložení 3 řádků zkopírovaných z Excelu (`2000\t1000`, `2001\t1 200,50`, `2002\t900`) vytvoří 3 řádky tabulky.
+- AC-02.4 Řádek `20x0;1000` se označí chybou „Řádek 1: rok „20x0“ není platný…“ a ostatní řádky se spočítají.
+- AC-02.5 Kanonický `values` je deterministický: stejné vstupy → stejný řetězec (položky seřazené dle roku, sloučené souvislé roky se stejnou částkou do rozsahu).
+- AC-02.6 Odkaz se 100 položkami se otevře a dá stejný výsledek.
+- AC-02.7 Klik na řádek roku 2005 otevře `mode=single&value=<částka>&year=2005&target=<T>`.
+
+---
+
+### UC-03 Sdílení odkazu a reprodukovatelnost výsledku
+
+- **Aktér:** všechny persony
+- **Cíl:** Poslat odkaz, který příjemci (i za rok) zobrazí **přesně stejný výsledek**.
+- **Priorita:** MVP (tvrdý požadavek vlastníka)
+- **Předpoklady:** Uživatel má zobrazen výsledek kteréhokoli UC.
+
+**Hlavní scénář**
+1. Uživatel klikne „Kopírovat odkaz“ (nebo zkopíruje URL z adresního řádku – musí být totožná).
+2. Systém zkopíruje kanonickou URL a zobrazí potvrzení „Odkaz zkopírován“ (aria-live).
+3. Příjemce otevře odkaz → vidí stejné vstupy, stejná čísla, stejný graf, stejný scénář a stejnou variantu zobrazení.
+4. Na mobilu je navíc tlačítko „Sdílet“ (Web Share API), pokud je k dispozici.
+
+**Alternativní scénáře**
+- **A1 – data byla mezitím aktualizována** (odkaz má `data=2026-11`, aktuální je `2027-02`): systém spočítá výsledek **z verze 2026-11** (výsledek se nezmění) a zobrazí lištu: „Výsledek je spočítán z dat platných k listopadu 2026. S aktuálními daty (únor 2027) vychází **2 151 Kč** (ilustrativní číslo) místo 2 145 Kč. [Přepočítat s aktuálními daty]“. Lišta se zobrazí jen při rozdílu.
+- **A2 – datová verze neexistuje / byla vyřazena:** spočítá se z nejbližší novější verze + výstraha.
+- **A3 – odkaz bez `data`** (všechny legacy odkazy): spočítá se z aktuálních dat, URL se doplní o aktuální `data`.
+- **A4 – odkaz bez `target`** (legacy): `target` se doplní dle pravidel kap. 6 a zapíše do URL.
+- **A5 – náhled na sociálních sítích / v chatu** (Facebook, X, LinkedIn, WhatsApp, Slack): náhled obsahuje titulek a popis s výsledkem (např. „1 000 Kč z roku 2000 = 2 145 Kč v roce 2025 | Inflační kalkulačka“). Obrázek s grafem – F2, viz OQ-02.
+
+**Výstupy:** kanonická URL; potvrzení zkopírování; `<title>`, `og:title`, `og:description`, `canonical` odpovídající výsledku.
+
+**URL:** zavádí parametr `data` (datová verze, formát `YYYY-MM`, případně `YYYY-MM-DD`). Pravidla kanonické URL pro všechny UC:
+- obsahuje **všechny vstupy** včetně `target` a `data`; nic se neodvozuje z dnešního data,
+- parametry v pevném pořadí: `mode, series, value, values, year, target, express, view, data` (jen relevantní pro daný `mode`),
+- výchozí hodnoty volitelných parametrů (`view=value`, `series=cpi` v MVP) se vynechávají,
+- čísla s desetinnou tečkou, bez mezer, bez zbytečných nul (`1200.5`, ne `1200.50`),
+- jen ASCII; URL musí přežít vložení do Wordu, e-mailu, Slacku (žádné znaky, které by klienti useknuli na konci, např. `.`, `)`).
+
+**Akceptační kritéria**
+- AC-03.1 Pro každý UC: otevření zkopírované URL v novém anonymním okně zobrazí identická čísla a stav formuláře.
+- AC-03.2 URL v adresním řádku je po každé změně vstupu rovna URL z tlačítka „Kopírovat odkaz“.
+- AC-03.3 Po aktualizaci dat (nová datová verze) dává starý odkaz s `data=` stále původní čísla a lišta A1 ukáže nové číslo.
+- AC-03.4 Tlačítko Zpět v prohlížeči vrátí předchozí *potvrzený* stav (viz OQ-03, jak granularitu historie řešit).
+- AC-03.5 Stažené HTML (bez spuštění JS, jak ho vidí crawler sociální sítě) obsahuje `og:title` a `og:description` s výsledkem – viz OQ-02 (požadavek může vyžadovat server-side část).
+- AC-03.6 Žádný parametr kanonické URL nezávisí na aktuálním datu.
+
+---
+
+### UC-04 Reálná změna mezi dvěma nominálními hodnotami
+
+- **Aktér:** P2, P3
+- **Cíl:** Zjistit, o kolik se hodnota **reálně** změnila. Např. „Průměrná mzda vzrostla z 30 000 Kč (2015) na 46 000 Kč (2025) – nominálně +53 %, reálně −1,4 %?“ / „Rozpočet ministerstva 2010: 50 mld., 2025: 80 mld. – je to rekord?“
+- **Priorita:** MVP
+- **Předpoklady:** Data CPI pro oba roky.
+
+**Hlavní scénář**
+1. Uživatel zvolí „Reálná změna“.
+2. Zadá: hodnota A + rok A, hodnota B + rok B.
+3. Systém zobrazí:
+   - nominální změnu: „+16 000 Kč (+53,3 %)“,
+   - reálnou změnu: „A v cenách roku B = 46 651 Kč; reálná změna −651 Kč (**−1,4 %**)“,
+   - větu: „Hodnota vzrostla nominálně o **53,3 %**, ale po započtení inflace (ceny +55,5 %) **reálně klesla o 1,4 %**.“
+   - průměrnou roční reálnou změnu (geometricky).
+
+**Alternativní scénáře**
+- **A1 – víc než 2 hodnoty** (časová řada, např. rozpočet po letech): vstup jako v UC-02 (`values`) a cíl „vývoj v reálných cenách“; výstup = řada přepočtená na ceny roku T + identifikace reálného maxima („reálně nejvyšší hodnota byla v roce 2009“). → **F2** (sdílí vstup s UC-02, jiný výstup; parametr `mode=series`).
+- **A2 – rok A = rok B:** reálná = nominální změna.
+- **A3 – hodnota A = 0:** procentní změna se nezobrazí („nelze spočítat %“).
+
+**Výstupy**
+- 2 dvojice čísel (nominálně / reálně), věta.
+- **Graf:** dva sloupce (A přepočtené na ceny roku B vs B) + popisek reálné změny; u A1 spojnicový graf nominální vs reálná řada se zvýrazněným nominálním a reálným maximem.
+
+**URL parametry**
+
+| Parametr | Příklad |
+|---|---|
+| `mode` | `growth` |
+| `values` | `2015:30000,2025:46000` (přesně 2 položky; stejný formát jako UC-02) |
+| `target` | rok, v jehož cenách se porovnává; default = rok B |
+| `data` | `2026-11` |
+
+Příklad: `/?mode=growth&values=2015:30000,2025:46000&target=2025&data=2026-11`
+
+**Akceptační kritéria**
+- AC-04.1 Pro `2015:30000,2025:46000` (CPI z `Calculator.php`, koeficient 1,555) zobrazí nominální změnu `+53,3 %` a reálnou `−1,4 %`.
+- AC-04.2 Věta obsahuje slovo „reálně“ a znaménko odpovídá výpočtu (vzrostla/klesla).
+- AC-04.3 Změna `target` mezi rokem A a B nemění procentní reálnou změnu (jen Kč vyjádření).
+
+---
+
+### UC-05 Citovatelná věta a citace zdroje pro média
+
+- **Aktér:** P2, P3, P4
+- **Cíl:** Vložit do článku správnou větu s čísly a s citací zdroje dat a odkazem pro ověření.
+- **Priorita:** MVP
+- **Předpoklady:** Zobrazen výsledek UC-01/02/04 (v F2 i UC-07/08).
+
+**Hlavní scénář**
+1. Uživatel klikne „Kopírovat větu s citací“.
+2. Systém zkopíruje do schránky prostý text (a zároveň HTML s odkazem):
+   > 1 000 Kč z roku 2000 odpovídá v cenách roku 2025 částce 2 145 Kč (ceny vzrostly 2,145krát). Zdroj: ČSÚ, průměrný roční index spotřebitelských cen; výpočet inflacni-kalkulacka.cz (data k 11/2026), https://inflacni-kalkulacka.cz/?mode=single&value=1000&year=2000&target=2025&data=2026-11
+3. Zobrazí potvrzení.
+
+**Alternativní scénáře**
+- **A1 – krátká citace** (jen zdroj): „Zdroj: ČSÚ, výpočet inflacni-kalkulacka.cz“.
+- **A2 – výsledek obsahuje prognózu:** věta končí „(rok 2026 podle prognózy ČNB z 11/2026)“; nelze ji kopírovat bez této poznámky.
+- **A3 – UC-02:** „Částky z let 2000–2026 v nominálním součtu 27 000 Kč odpovídají v cenách roku 2026 částce 43 628 Kč.“
+- **A4 – UC-04:** „…nominálně vzrostla o 53,3 %, reálně (po očištění o inflaci) klesla o 1,4 %.“
+- **A5 – kopírování zakázáno prohlížečem** (Clipboard API nedostupné): zobrazí text v označeném textovém poli s instrukcí „Zkopírujte Ctrl+C“.
+
+**Výstupy:** text věty (formát čísel dle 4.3, s nezlomitelnými mezerami), zdroj (instituce + název ukazatele), datová verze, kanonická URL. Tvar vět viz šablony v jednotlivých UC; šablony musí být gramaticky správně i pro 1/2–4/5+ („1 rok“, „2 roky“, „5 let“) a pro záporné hodnoty.
+
+**URL:** nezavádí parametry; používá kanonickou URL z UC-03.
+
+**Akceptační kritéria**
+- AC-05.1 Zkopírovaný text obsahuje: obě částky, oba roky, název zdroje, datovou verzi a kanonickou URL, která po otevření zobrazí totéž.
+- AC-05.2 Pokud výpočet zahrnuje prognózu, text obsahuje slovo „prognóza“ nebo „předpoklad“.
+- AC-05.3 Čísla ve zkopírovaném textu jsou ve formátu 4.3 a shodná s hlavním výsledkem na stránce.
+- AC-05.4 Šablony mají unit testy na skloňování (1, 2, 5, 21, 22, 25 let) a záporné hodnoty.
+
+---
+
+### UC-06 Výpočet do budoucnosti s prognózou
+
+- **Aktér:** P5, P1
+- **Cíl:** Zjistit, kolik bude mít dnešní částka hodnotu za N let (nebo kolik bude potřeba za N let na stejnou kupní sílu).
+- **Priorita:** MVP (dnešní web to umí – do roku aktuální + 5)
+- **Předpoklady:** Řada má definované prognózní hodnoty (zdroj + datum prognózy) a pravidlo pro roky za horizontem prognózy (dnes: 2 % = inflační cíl ČNB).
+
+**Hlavní scénář**
+1. V UC-01 uživatel zvolí cílový rok v budoucnosti (např. `year=2025`, `target=2030`).
+2. Systém spočítá a výsledek **výrazně** označí: „**1 000 Kč** z roku 2025 bude v roce 2030 odpovídat přibližně **1 106 Kč** – *odhad*: rok 2026 podle prognózy ČNB (11/2026), roky 2027–2030 při předpokládané inflaci 2 % ročně.“
+3. Graf: prognózní úsek čárkovaně, s popiskem „prognóza“ / „předpoklad 2 %“.
+
+**Alternativní scénáře**
+- **A1 – vlastní předpoklad inflace** (např. 4 % ročně): pole „Předpokládaná budoucí inflace“ → **Později**; URL parametr `assume=4`.
+- **A2 – cílový rok za maximem** (dnes 2033 / aktuální rok + 5): rok nelze zvolit; v URL → chybová hláška dle UC-12.
+- **A3 – rok, který byl prognózou a mezitím má definitivní data:** chování dle UC-03/A1 (odkaz s `data` drží původní čísla).
+
+**Výstupy:** jako UC-01 + povinné označení odhadu ve větě, grafu, tabulce a citaci (4.4).
+
+**URL:** jako UC-01, žádný nový parametr v MVP. (`assume` později.)
+
+**Akceptační kritéria**
+- AC-06.0 `/?mode=single&value=1000&year=2025&target=2030` (data z `Calculator.php`: 2026 = 2,2 %, dál 2 %) zobrazí `1 106 Kč` se štítkem „odhad“.
+- AC-06.1 Každý výsledek s rokem, pro který nejsou definitivní data, obsahuje viditelný štítek „odhad“ a vysvětlení zdroje odhadu.
+- AC-06.2 Maximální cílový rok = poslední rok prognózy + definovaný horizont (návrh: aktuální rok + 10, viz OQ-09); v UI nelze zvolit vyšší.
+- AC-06.3 V prosinci 2026 je rok 2026 označen jako odhad, dokud ČSÚ nezveřejní roční průměr (leden 2027).
+
+---
+
+### UC-07 Výběr jiné řady pro přepočet
+
+- **Aktér:** P2, P3, P1
+- **Cíl:** Přepočítat částku jinou řadou než CPI, protože odpovídá na jinou otázku (např. „kolik by to bylo dnes vzhledem k růstu mezd“).
+- **Priorita:** F2
+- **Předpoklady:** Řada je v datech, má definovaný zdroj, roky, jednotku, datum aktualizace.
+
+**Navržené řady pro ČR** (ověřit dostupnost a licenci v IKA-2):
+
+| `series` | Řada | Zdroj | Od roku (orient.) | Otázka, na kterou odpovídá | Priorita |
+|---|---|---|---|---|---|
+| `cpi` | Index spotřebitelských cen (průměr roku) | ČSÚ | 1993 (index 1995+) | Kolik by to stálo dnes při stejných cenách zboží a služeb? | MVP |
+| `wage` | Průměrná hrubá měsíční mzda | ČSÚ | 1993 | Kolik by to bylo dnes, kdyby to rostlo jako mzdy? / Kolik měsíčních platů to bylo? | F2 |
+| `wage_median` | Medián hrubé měsíční mzdy | ČSÚ (ISPV) | 2011 | Totéž pro „typického“ zaměstnance (průměr je tažen vysokými příjmy). | F2 |
+| `min_wage` | Minimální mzda (měsíční) | MPSV / nařízení vlády | 1991 | Kolik minimálních mezd to bylo? | F2 |
+| `gdp` | HDP v běžných cenách | ČSÚ | 1995 | Jaký podíl ekonomiky to byl? (rozpočty, dluh, dotace) | F2 |
+| `gdp_pc` | HDP na obyvatele | ČSÚ | 1995 | Totéž na hlavu. | Později |
+| `pension` | Průměrný starobní důchod | ČSSZ / MPSV | 1995? | Kolik průměrných důchodů to bylo? | Později |
+| `flats` | Index cen bytů (realizované ceny) | ČSÚ | 1998? | Kolik by to bylo dnes při růstu cen bytů? | Později |
+| `eur` | Kurz CZK/EUR (průměr roku) | ČNB | 1999 | Kolik to bylo eur? (viz UC-16) | Později |
+| `wage_net` | Průměrná čistá mzda (odvozená) | výpočet z `wage` + daňová pravidla | ? | Kolik to bylo čistých platů? | Později, viz OQ-10 |
+
+**Hlavní scénář**
+1. Uživatel v UC-01 / UC-02 rozbalí „Přepočítat podle“ a zvolí „Průměrné mzdy“.
+2. Systém přepočte: „1 000 Kč z roku 2000 odpovídá vzhledem k růstu průměrné mzdy **X Kč** v roce 2025.“ Vedle zůstává pro srovnání výsledek podle CPI (malým písmem: „Podle cen (inflace): 2 145 Kč“).
+3. Graf zobrazí obě řady (zvolená + CPI pro srovnání).
+4. URL obsahuje `series=wage`.
+
+**Alternativní scénáře**
+- **A1 – zvolené roky mimo rozsah řady:** výběr roků se omezí; při otevření URL s takovými roky chyba dle UC-12 s textem „Řada Medián mzdy je dostupná od roku 2011“.
+- **A2 – porovnání více řad naráz** (CPI vs mzdy vs HDP v jednom grafu): `series=cpi,wage,gdp` → Později.
+
+**Výstupy:** věta se jménem řady, hlavní číslo, graf s 2 řadami, u řady v patičce zdroj + datum aktualizace.
+
+**URL:** `series` (jedna hodnota z tabulky výše, default `cpi`). Příklad: `/?mode=single&series=wage&value=1000&year=2000&target=2025&data=2027-03`.
+
+**Akceptační kritéria**
+- AC-07.1 Pro každou řadu je ve UI zobrazen název, zdroj, jednotka, dostupné roky a datum aktualizace.
+- AC-07.2 `series` neznámé hodnoty → chyba dle UC-12, výpočet s CPI.
+- AC-07.3 Věta i citace (UC-05) obsahuje název použité řady; nikde se pro jinou řadu než CPI nepoužije slovo „inflace“.
+
+---
+
+### UC-08 Vyjádření částky v násobcích jiné veličiny
+
+- **Aktér:** P2, P3, P1
+- **Cíl:** Vyjádřit částku srozumitelnou jednotkou: „Byt za 1,2 mil. Kč v roce 2000 = 89 průměrných měsíčních mezd; v roce 2025 stojí 6 mil. Kč = 130 mezd.“ / „Dotace 5 mld. Kč = 0,08 % HDP.“
+- **Priorita:** F2
+- **Pozn.:** čísla v příkladech tohoto UC jsou ilustrativní, ne spočítaná ze skutečných dat.
+- **Předpoklady:** Řada `wage`, `min_wage`, `gdp`, … dostupná pro daný rok.
+
+**Hlavní scénář**
+1. V UC-01/UC-02/UC-04 uživatel zvolí „Vyjádřit jako“: počet průměrných mezd / mediánových mezd / minimálních mezd / % HDP / (později) počet průměrných důchodů.
+2. Systém zobrazí pro rok Y (a rok T, resp. každý rok v UC-02): „**1 000 Kč** v roce **2000** = **0,07** průměrné měsíční mzdy (**2,1 dne práce**)“.
+3. U UC-04 (dvě hodnoty): „Byt stál v roce 2000 **89** průměrných měsíčních mezd, v roce 2025 **130** – dostupnost se zhoršila o **46 %**.“
+
+**Alternativní scénáře**
+- **A1 – malé částky:** zobrazit v hodinách/dnech práce (průměrná mzda / 21 dní / 8 h; konstanta popsaná v metodice).
+- **A2 – rok bez dat řady:** hodnota „není k dispozici“, zbytek výsledku se zobrazí.
+
+**Výstupy:** násobek s 2 platnými desetinnými místy pod 10, jinak celé číslo; **graf** násobku v čase (UC-02/UC-04).
+
+**URL:** `express=wage|wage_median|min_wage|gdp|pension`. Příklad: `/?mode=growth&values=2000:1200000,2025:6000000&express=wage&data=2027-03`.
+
+**Akceptační kritéria**
+- AC-08.1 Násobek = částka / hodnota řady v daném roce (test s ručně spočítaným příkladem).
+- AC-08.2 Pro `gdp` výstup v % s 2–3 platnými číslicemi.
+- AC-08.3 Citovatelná věta (UC-05) obsahuje použitou jednotku a zdroj řady.
+
+---
+
+### UC-09 Export grafu a dat
+
+- **Aktér:** P2, P3, P4
+- **Cíl:** Stáhnout graf jako obrázek do článku/prezentace a data do Excelu.
+- **Priorita:** F2
+- **Předpoklady:** Zobrazený výsledek.
+
+**Hlavní scénář**
+1. Uživatel klikne „Stáhnout PNG“ → stáhne se obrázek 1200×675 px (16:9) s grafem, titulkem (hlavní věta), zdrojem, datovou verzí a krátkou URL/logem webu v patičce.
+2. Klik „Stáhnout CSV“ → CSV (UTF-8 s BOM, oddělovač `;`, desetinná čárka – aby se otevřelo v českém Excelu) s tabulkou výsledků + hlavičkou se zdrojem a URL.
+
+**Alternativní scénáře**
+- **A1 – SVG** pro grafiky redakcí → Později.
+- **A2 – čtvercový formát 1080×1080** pro sociální sítě → Později.
+
+**URL:** žádné nové parametry (export reflektuje aktuální stav).
+
+**Akceptační kritéria**
+- AC-09.1 PNG obsahuje titulek, osy s popisky v češtině, zdroj, datovou verzi a URL.
+- AC-09.2 CSV se otevře dvojklikem v Excelu (cs-CZ) se správně rozpoznanými čísly a diakritikou.
+- AC-09.3 Čísla v CSV odpovídají tabulce na stránce.
+
+---
+
+### UC-10 Vložení kalkulačky / grafu na cizí web (embed)
+
+- **Aktér:** P2 (redakce), blogeři
+- **Cíl:** Vložit do článku interaktivní graf/výsledek, který zůstane správný a odkazuje na zdroj.
+- **Priorita:** F2
+- **Předpoklady:** Výsledek; redakční systém povoluje `<iframe>`.
+
+**Hlavní scénář**
+1. Uživatel klikne „Vložit na web“.
+2. Systém zobrazí kód `<iframe src="https://inflacni-kalkulacka.cz/embed/?<kanonické parametry>" title="…" width="100%" height="420" loading="lazy"></iframe>` a tlačítko Kopírovat.
+3. Embed zobrazí hlavní větu, graf, zdroj, odkaz „Otevřít na inflacni-kalkulacka.cz“; bez formuláře (volitelně `controls=1` zobrazí formulář).
+
+**Alternativní scénáře**
+- **A1 – výška obsahu:** embed posílá `postMessage` s výškou pro auto-resize (volitelné pro redakce).
+- **A2 – tmavý režim stránky redakce:** `theme=dark`.
+
+**URL:** cesta `/embed/` + stejné parametry jako hlavní stránka + `controls=0|1`, `theme=light|dark`.
+
+**Akceptační kritéria**
+- AC-10.1 Embed s parametry X zobrazí stejná čísla jako hlavní stránka s parametry X (včetně `data`).
+- AC-10.2 Embed nenačítá analytiku s cookies třetích stran a nemá cookie lištu.
+- AC-10.3 Embed je čitelný při šířce 300 px.
+
+---
+
+### UC-11 Stránka Metodika a zdroje dat
+
+- **Aktér:** P2, P3, P4
+- **Cíl:** Ověřit, odkud data jsou, jak se počítá a kdy byla aktualizována.
+- **Priorita:** MVP
+- **Předpoklady:** –
+
+**Hlavní scénář**
+1. Uživatel klikne „Metodika a zdroje“ (patička, u výsledku, v citaci).
+2. Stránka obsahuje pro každou řadu: název, přesný zdroj (instituce, název tabulky / kód datové sady, URL), jednotku, frekvenci, roky, datum poslední aktualizace, datum příští očekávané aktualizace, použité prognózy (zdroj + datum), pravidlo za horizontem prognózy (2 %).
+3. Vysvětlení výpočtu (vzorec `k(Y→T)`), rozdíl mezi průměrnou roční a prosincovou meziroční inflací, proč nesčítat nominální částky, příklad.
+4. Tabulka všech hodnot řady + stažení CSV (MVP: aspoň tabulka).
+5. Changelog datových verzí (co se změnilo, např. revize HDP).
+
+**URL:** samostatná stránka `/metodika` (kotvy `#cpi`, `#wage`, …).
+
+**Akceptační kritéria**
+- AC-11.1 Pro každou řadu použitou v kalkulačce existuje sekce s položkami z bodu 2.
+- AC-11.2 Datum aktualizace dat v patičce kalkulačky = datum v metodice = datum v datech.
+- AC-11.3 Hodnoty v tabulce metodiky jsou totožné s daty, ze kterých se počítá (jeden zdroj pravdy).
+
+---
+
+### UC-12 Zpracování neplatných a chybějících vstupů
+
+- **Aktér:** všechny persony (často P2 vkládající data, nebo poškozený odkaz)
+- **Cíl:** Nikdy neskončit prázdnou stránkou; srozumitelně říct, co je špatně, a ukázat co nejvíc výsledku.
+- **Priorita:** MVP
+
+**Pravidla**
+
+| Situace | Chování |
+|---|---|
+| Parametr chybí | default dle 4.2 / kap. 6; do URL se doplní |
+| `value` neparsovatelná (`abc`) | hláška „„abc“ není platná částka. Příklady: 12345; 12 345,67“; použije se default; pole označeno chybou |
+| Rok mimo rozsah řady | hláška „Rok 1980 není podporován. Data řady Inflace jsou k dispozici pro roky 1993–2033.“; použije se nejbližší platný rok |
+| `values` s chybnými řádky | viz UC-02/A5; hláška per řádek s číslem řádku |
+| Neznámý `mode`, `series`, `express`, `view` | hláška + default |
+| Částka 0 | povolena, výsledek 0 |
+| Záporná částka | povolena (UC-02 součty), v UC-01 zobrazit s minusem |
+| Extrémně velká částka (> 10^15) | hláška „Částka je příliš velká“ |
+| Neznámé parametry (např. `utm_*`, `fbclid`) | ignorovat, z kanonické URL odstranit |
+
+- Chyby se zobrazují u příslušného pole (ne jen nahoře), jsou čitelné čtečkou obrazovky (`aria-describedby`, `aria-live`).
+- Pokud architektura obsahuje serverovou část, nevalidní požadavek vrací HTTP 400 jen u API (UC-13); stránka pro člověka vždy 200 s hláškou (viz OQ-04).
+
+**Akceptační kritéria**
+- AC-12.1 Každý řádek tabulky výše má automatický test.
+- AC-12.2 URL `/?year=abc&value=xyz` zobrazí stránku s 2 hláškami a výsledkem s defaulty.
+- AC-12.3 Žádná kombinace parametrů nevede k JS chybě v konzoli ani prázdnému výsledku.
+
+---
+
+### UC-13 Strojový výstup (JSON API)
+
+- **Aktér:** P6
+- **Cíl:** Získat výsledek / data řad strojově.
+- **Priorita:** Později (dnešní `format=json` je nefunkční – `result: null` – takže reálně nikdo nemůže záviset na obsahu; závisí nanejvýš na tom, že URL odpoví).
+- **Návrh:** statické soubory dat řad (`/data/<verze>/cpi.json`, CSV) jako veřejné, zdokumentované „API“ v MVP (zadarmo, pokud architektura data stejně servíruje jako soubory); výpočetní API později.
+- **URL:** legacy `?...&format=json` → viz OQ-04.
+- **Akceptační kritéria:** AC-13.1 Datové soubory mají stabilní URL per datová verze a jsou popsány v metodice.
+
+### UC-14 Měsíční přesnost
+
+- **Priorita:** Později. Částka z „března 2008“ do „října 2026“ podle měsíčního CPI (ČSÚ, index od 1995). URL: `year=2008-03`, `target=2026-10` (rozšíření formátu roku – parser musí akceptovat obojí). Důvod: novináři porovnávají ceny v konkrétním měsíci (energie 2022).
+
+### UC-15 Ceny konkrétního zboží („kolik rohlíků“)
+
+- **Priorita:** Později. Řady průměrných spotřebitelských cen vybraných výrobků (ČSÚ: chléb, máslo, mléko, pivo, benzín…). Výstup: „(ilustrativně) Za 1 000 Kč jste si v roce 2000 koupili N kg másla, v roce 2025 X kg.“ URL: `express=item:maslo`. Silný „sdílecí“ obsah pro P1 a P4.
+
+### UC-16 Přepočet na cizí měnu v čase
+
+- **Priorita:** Později. „Kolik to bylo eur / dolarů?“ podle průměrného ročního kurzu ČNB; volitelně kombinace s inflací v eurozóně (HICP Eurostat). URL: `express=eur`.
+
+---
+
+## 6. Zpětná kompatibilita URL (závazný požadavek)
+
+Všechny dnes existující odkazy (vyhledávače, sociální sítě, články) musí dál fungovat a dávat **stejné hodnoty „Nákup“** (ty se stávají hlavním výsledkem). Hodnoty „Úspory“ se mění kvůli opravě metodiky (0.3/1) – zdokumentovat v changelogu metodiky.
+
+### 6.1 Rozpoznání legacy URL
+
+URL je legacy, pokud **nemá** `mode`. Pak:
+
+| Podmínka (v tomto pořadí) | Výsledný `mode` |
+|---|---|
+| `values` existuje a po trim není prázdné | `multi` (shodně s dnešním chováním; i když je přítomno `value`) |
+| jinak | `single` |
+
+### 6.2 Převod parametrů
+
+| Legacy | Nový | Pravidlo |
+|---|---|---|
+| `value` | `value` | parsovat i české formáty (mezery, čárka); prázdné = 10000 (dnešní default) |
+| `year` | `year` | stejné; chybí-li v `single`: aktuální rok − 1 (dnešní chování) a zapsat do URL |
+| `target` | `target` | stejné; chybí-li: dnešní pravidlo (`year − 5`, je-li < 1993 pak `year + 5`) **jen pro legacy URL**, a zapsat do URL |
+| `values` (`rok;hodnota\n…`) | `values` (`rok:hodnota,…`) | převést; české čísla akceptovat |
+| `values=` (prázdné) | – | ignorovat |
+| `format=json` | ? | viz OQ-04 |
+| `format=<jiné>` | – | ignorovat a odstranit (dnes 301 na URL bez formátu) |
+| chybí `data` | `data=<aktuální>` | doplnit |
+
+Po načtení legacy URL se adresní řádek přepíše na kanonickou URL (bez nového záznamu v historii). `<link rel="canonical">` ukazuje na kanonickou URL.
+
+**Pozn.:** Dnešní default pro chybějící `values` (1994–2000 po 10 000 Kč) a pro chybějící `target` jsou nezvyklé; pro nové (ne-legacy) URL platí defaulty z 4.2 a UC-02.
+
+### 6.3 Akceptační kritéria
+
+- AC-06C.1 Sada min. 15 legacy URL (vč. všech příkladů z kap. 0.2, URL s `%3B`/`%0A`, `%0D%0A`, s českými čísly, s chybějícími parametry, z odkazů v tabulkách) je v automatických testech a pro každou se ověřuje `mode` a hlavní výsledek.
+- AC-06C.2 Hlavní výsledek legacy URL = dnešní hodnota „Nákup“ (pro dnešní datovou sadu) na celé Kč.
+- AC-06C.3 Žádná legacy URL nevrací 404 ani prázdnou stránku.
+
+---
+
+## 7. Nefunkční požadavky
+
+### 7.1 Mobil
+- NF-01 Plně použitelné od šířky 320 px bez horizontálního scrollu stránky (jen tabulka může scrollovat uvnitř svého kontejneru).
+- NF-02 Hlavní výsledek je viditelný bez scrollování na 375×667 po zadání vstupů (formulář kompaktní, výsledek hned pod ním).
+- NF-03 Ovládací prvky min. 44×44 px; číselná pole otevírají numerickou klávesnici.
+- NF-04 Graf na mobilu: popisky os čitelné (min. 12 px), tooltip na tap.
+
+### 7.2 Přístupnost
+- NF-05 WCAG 2.1 AA (kontrast, focus, ovládání klávesnicí, popisky polí).
+- NF-06 Graf má textovou alternativu: shrnutí (hlavní věta) + přístupná tabulka dat; informace není předávána jen barvou (prognóza = vzor čáry + text).
+- NF-07 Přepočet výsledku je oznámen čtečce (`aria-live="polite"`, s debounce, ne při každém stisku).
+- NF-08 Respektuje `prefers-reduced-motion` (bez animací grafu) a `prefers-color-scheme` (volitelně).
+- NF-09 Lighthouse Accessibility ≥ 95.
+
+### 7.3 Rychlost
+- NF-10 LCP < 2,0 s na „Slow 4G“ (Lighthouse mobile), Lighthouse Performance ≥ 90.
+- NF-11 Přepočet po změně vstupu < 100 ms (UC-02 se 100 řádky).
+- NF-12 Celkový přenos první načtení < 300 kB (gzip), z toho JS < 150 kB; data se načítají jen pro použité řady.
+- NF-13 Funguje bez cookies třetích stran a bez CDN třetích stran nutných pro výpočet (výpadek CDN nesmí rozbít kalkulačku).
+
+### 7.4 SEO a sdílení
+- NF-14 `<title>`, `meta description`, `og:*`, `twitter:*` odpovídají výsledku (jako dnes) – musí je vidět i crawler bez JS (viz OQ-02).
+- NF-15 `canonical` = kanonická URL (UC-03).
+- NF-16 Titulní stránka a `/metodika` mají v HTML textový obsah indexovatelný bez JS (nadpis, popis, příklad výsledku).
+- NF-17 `sitemap.xml` s titulní stránkou, metodikou a (volitelně, OQ-06) předgenerovanými populárními dotazy.
+- NF-18 Strukturovaná data `schema.org/WebApplication` (+ `Dataset` na metodice).
+- NF-19 Změna architektury nesmí změnit doménu ani zrušit indexované URL (viz kap. 6).
+
+### 7.5 Data, zdroje, aktualizace
+- NF-20 Každý výsledek uvádí zdroj dat a **datum aktualizace dat** (patička + citace).
+- NF-21 Datový balík má verzi; staré verze zůstávají dostupné pro reprodukovatelnost (UC-03).
+- NF-22 Nová data CPI publikovaná ČSÚ (roční průměr – typicky v lednu) jsou na webu do 7 dní (způsob: OQ-07).
+- NF-23 Prognózy mají uvedený zdroj a datum vydání.
+- NF-24 Jediný zdroj pravdy pro data (kalkulačka, metodika, export, embed čtou totéž).
+
+### 7.6 Lokalizace a texty
+- NF-25 Veškerý text v češtině, formát čísel dle 4.3 (implementováno jednou funkcí s unit testy, ne ad-hoc).
+- NF-26 Texty vět jsou šablony na jednom místě (pro budoucí úpravy copywritingu a případnou angličtinu – Později).
+
+### 7.7 Soukromí a provoz
+- NF-27 Analytika bez osobních údajů a bez cookie lišty (cookieless, např. serverové logy / Plausible-like); nahradit nefunkční UA.
+- NF-28 Měřit (anonymně): použité `mode`, `series`, kliky na Kopírovat odkaz / větu / export / embed – pro rozhodování o prioritách F2.
+- NF-29 Funguje v posledních 2 verzích Chrome, Firefox, Safari (vč. iOS), Edge.
+- NF-30 Bez JS: viz OQ-01.
+
+---
+
+## 8. Otevřené otázky pro architekta (IKA-2)
+
+| ID | Otázka | Kontext / doporučení designu |
+|---|---|---|
+| **OQ-01** | Musí web fungovat bez JS? | Dnešní PHP funguje bez JS. Doporučení: výsledek UC-01 v HTML bez JS je „nice to have“; pokud čistě statické řešení, stačí `<noscript>` s odkazem na metodiku. |
+| **OQ-02** | Jak zajistit `og:title/description` s výsledkem (náhledy při sdílení) a SEO, pokud bude web statický HTML+JS? Crawlery sociálních sítí JS nespouštějí. | Možnosti: malá serverová/edge funkce jen pro meta tagy, předgenerování, nebo přijmout obecný náhled. Pro média a sdílení důležité – rozhodnout vědomě. Totéž pro generovaný OG obrázek s grafem (F2). |
+| **OQ-03** | Granularita historie prohlížeče: `replaceState` při psaní, `pushState` při „potvrzení“ (blur / Enter / změna selectu)? | Doporučení: replaceState při psaní, pushState max. 1× za ustálenou změnu (debounce ~1 s). |
+| **OQ-04** | Co s legacy `format=json`? Dnes vrací `result: null`. | Statický hosting neumí odpovědět JSONem na query parametr. Návrh: ignorovat (zobrazit HTML) a nabídnout datové soubory (UC-13). Ověřit v serverových logech, zda to někdo volá. |
+| **OQ-05** | Limit délky URL pro UC-02 (stovky řádků)? | Kanonický formát + rozsahy pokryjí běžné případy; pro velké vstupy případně komprese (base64url/deflate) – ale za cenu čitelnosti. Rozhodnout limit a chování nad limitem (hláška). |
+| **OQ-06** | Předgenerované stránky pro populární dotazy (např. „hodnota 1000 Kč z roku 1995“) kvůli SEO? | Jen pokud levné; nesmí vzniknout duplicitní obsah (canonical). |
+| **OQ-07** | Jak a kdo aktualizuje data (ruční PR vs. GitHub Action stahující z ČSÚ/ČNB API, kontrola člověkem)? Formát a verzování datových balíků (`data=YYYY-MM`)? Uchovávat všechny staré verze, nebo jen diffy? | NF-21/22. Data jsou malá (desítky KB), uchovávat celé verze je nejjednodušší. |
+| **OQ-08** | Zachovat koncept „peníze v šuplíku“ (dnešní „Úspory“) jako samostatnou metriku, nebo jen jako vysvětlující větu (UC-01/A2)? | Doporučení designu: jen jako přepínač/věta v UC-01, v UC-02 až později. Opravená čísla se liší od dnešních (460 → 466 Kč) – je to přijatelné? (Design: ano, s poznámkou v changelogu.) |
+| **OQ-09** | Horizont do budoucnosti: dnes data do 2033 a UI do aktuální rok + 5. Jaký zdroj prognózy (ČNB – čtvrtletní prognóza, MF – makroekonomická predikce) a do kdy? | Doporučení: ČNB na prognózní horizont, dál 2 % (cíl ČNB), max. aktuální rok + 10. |
+| **OQ-10** | Čistá mzda: ČSÚ ji nepublikuje jako oficiální řadu; výpočet z hrubé mzdy závisí na daňových pravidlech (sleva na poplatníka, pojistné…) v každém roce. Má smysl ji počítat, nebo jen převzít z ověřeného zdroje? | Riziko chyb a kritiky od médií; spíš Později. |
+| **OQ-11** | CPI z průměrných ročních měr inflace zaokrouhlených na 0,1 % (dnes) vs. z indexů ČSÚ (2015=100) s větší přesností? | Řetězení zaokrouhlených měr dává jiná čísla než oficiální indexy (řádově desetiny %). Doporučení: použít oficiální indexy, ale pak se mírně změní i hodnoty „Nákup“ vs. dnešek → AC-06C.2 by platil jen pro starou datovou verzi. Rozhodnout, zda zachovat „historickou“ datovou verzi odpovídající dnešnímu `Calculator.php` (např. `data=legacy`) pro legacy URL. |
+| **OQ-12** | Revize dat (HDP se reviduje i zpětně o roky) – jak se promítnou do datových verzí a do citací? | Souvisí s OQ-07 a UC-03/A1. |
+| **OQ-13** | Licence a podmínky užití dat ČSÚ/ČNB/MPSV pro redistribuci (CSV export, datové soubory). | ČSÚ data jsou otevřená s povinností uvést zdroj – ověřit pro každou řadu. |
+| **OQ-14** | Embed (UC-10): samostatná stránka `/embed/` vs. stejná stránka s parametrem; CSP / `X-Frame-Options` na hostingu. | – |
+| **OQ-15** | Analytika: jaký nástroj bez cookies (NF-27) je dostupný na současném hostingu (FTP deploy)? | – |
+
+---
+
+## 9. Shrnutí URL parametrů (kanonický tvar)
+
+| Parametr | Hodnoty | Použití | Priorita |
+|---|---|---|---|
+| `mode` | `single`, `multi`, `growth` (F2: `series`) | všechny | MVP |
+| `value` | číslo, desetinná tečka | UC-01, UC-06 | MVP (legacy) |
+| `year` | `YYYY` (Později `YYYY-MM`) | UC-01, UC-06 | MVP (legacy) |
+| `target` | `YYYY` (Později `YYYY-MM`) | všechny | MVP (legacy) |
+| `values` | `rok:částka` / `od-do:částka`, oddělené `,` | UC-02, UC-04 | MVP (legacy, nový formát) |
+| `view` | `value` (default), `drawer` | UC-01 | MVP |
+| `data` | `YYYY-MM` | všechny | MVP |
+| `series` | `cpi` (default), `wage`, `wage_median`, `min_wage`, `gdp`, … | UC-07 | F2 |
+| `express` | `wage`, `wage_median`, `min_wage`, `gdp`, `pension`, později `eur`, `item:<id>` | UC-08, UC-15, UC-16 | F2 |
+| `controls`, `theme` | `0/1`, `light/dark` | jen `/embed/` | F2 |
+| `assume` | číslo (% ročně) | UC-06/A1 | Později |
+| `format` | legacy, ignoruje se / OQ-04 | – | – |
