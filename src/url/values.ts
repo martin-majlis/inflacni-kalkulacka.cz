@@ -1,0 +1,235 @@
+/**
+ * The `values` URL parameter (UC-02): parsing of the canonical format (`2000-2010:1000,2005:500`),
+ * parsing of pasted lines (`rok;hodnota`, Excel tabs, legacy URLs) and canonicalisation
+ * (docs/use-cases.md 4.5 and UC-02). Pure functions; Czech messages live in texts/errors.
+ */
+import { mergeEntries } from '../calc/multi';
+import type { Entry } from '../calc/multi';
+import { validateRequest } from '../calc/validate';
+import type { CalcError, SeriesMeta } from '../calc/validate';
+import { parseAmount } from '../format/parse';
+import type { AmountErrorCode } from '../format/parse';
+
+/** Longest accepted `values` text (about 1 000 items). */
+const MAX_LENGTH = 20_000;
+/** Most years (after expanding ranges) / rows accepted. */
+const MAX_ENTRIES = 1000;
+
+type ValuesErrorCode =
+  AmountErrorCode | 'bad_year' | 'format' | 'range_order' | 'too_long' | 'too_many';
+
+/** Error of one pasted line; `line` is 1-based, `text` the offending text (empty for global errors). */
+interface LineError {
+  readonly line: number;
+  readonly reason: ValuesErrorCode;
+  readonly text: string;
+}
+
+/** Error of one item of the canonical format; `item` is 1-based. */
+interface ItemError {
+  readonly item: number;
+  readonly reason: ValuesErrorCode;
+  readonly text: string;
+}
+
+interface ParsedValues<E> {
+  /** One entry per year of each valid item/line, in input order, not merged. */
+  readonly entries: Entry[];
+  readonly errors: E[];
+}
+
+interface ParsedParam {
+  /** `legacy` for pasted lines (`rok;hodnota`), `canonical` otherwise (also for empty input). */
+  readonly format: 'canonical' | 'legacy';
+  readonly entries: Entry[];
+  readonly errors: (ItemError | LineError)[];
+}
+
+const YEAR = /^\d{4}$/u;
+const YEARS = /^(?<from>\d{4})(?:-(?<to>\d{4}))?$/u;
+const LINE_BREAK = /\r\n|\n|\r/u;
+const WHITESPACE = /\s+/gu;
+const LEGACY_MARK = /[;\t\r\n]/u;
+const TRAILING_ZEROS = /0+$/u;
+
+/** Number as in rule 4.5.6: dot, no spaces, no needless zeros, no exponent. */
+function formatAmount(amount: number): string {
+  if (!Number.isFinite(amount)) {
+    throw new RangeError(`Amount ${String(amount)} is not finite`);
+  }
+  // Drops floating point noise such as 0.1 + 0.2.
+  const clean = Number(amount.toPrecision(15));
+  if (Math.abs(clean) >= 1e-6 || clean === 0) {
+    return String(clean);
+  }
+  return clean.toFixed(20).replace(TRAILING_ZEROS, '');
+}
+
+function itemError(item: number, reason: ValuesErrorCode, text: string): ItemError {
+  return { item, reason, text };
+}
+
+/** Parses one canonical item into entries, or an error code. */
+function parseItem(text: string): Entry[] | { readonly reason: ValuesErrorCode } {
+  const colon = text.indexOf(':');
+  const groups = colon === -1 ? undefined : YEARS.exec(text.slice(0, colon))?.groups;
+  if (groups === undefined) {
+    return { reason: 'format' };
+  }
+  const from = Number(groups.from);
+  const to = groups.to === undefined ? from : Number(groups.to);
+  if (to < from) {
+    return { reason: 'range_order' };
+  }
+  if (to - from + 1 > MAX_ENTRIES) {
+    return { reason: 'too_many' };
+  }
+  const amount = parseAmount(text.slice(colon + 1));
+  if (!amount.ok) {
+    return { reason: amount.code };
+  }
+  return Array.from({ length: to - from + 1 }, (_, i) => ({
+    year: from + i,
+    amount: amount.value,
+  }));
+}
+
+/**
+ * Parses the canonical `values` (`2000-2010:1000,2005:500`): ranges are expanded, nothing is
+ * merged (see `duplicateYears`, `canonicalValues`). Invalid items are reported and skipped.
+ */
+function parseCanonicalValues(text: string): ParsedValues<ItemError> {
+  if (text.length > MAX_LENGTH) {
+    return { entries: [], errors: [itemError(0, 'too_long', '')] };
+  }
+  const entries: Entry[] = [];
+  const errors: ItemError[] = [];
+  const trimmed = text.trim();
+  const items = trimmed === '' ? [] : trimmed.split(',');
+  for (const [index, raw] of items.entries()) {
+    const item = raw.trim();
+    const parsed = parseItem(item);
+    if (!Array.isArray(parsed)) {
+      errors.push(itemError(index + 1, parsed.reason, item));
+    } else if (entries.length + parsed.length > MAX_ENTRIES) {
+      errors.push(itemError(index + 1, 'too_many', item));
+      break;
+    } else {
+      entries.push(...parsed);
+    }
+  }
+  return { entries, errors };
+}
+
+/** Parses one pasted line (tab or `;` separated); a string is the reason code of the failure. */
+function parseLine(line: string): Entry | ValuesErrorCode {
+  const parts = line.includes('\t') ? line.split('\t') : line.split(';');
+  const [yearText, amountText] = parts;
+  if (parts.length !== 2 || yearText === undefined || amountText === undefined) {
+    return 'format';
+  }
+  const yearCompact = yearText.replaceAll(WHITESPACE, '');
+  if (!YEAR.test(yearCompact)) {
+    return 'bad_year';
+  }
+  const amount = parseAmount(amountText);
+  return amount.ok ? { year: Number(yearCompact), amount: amount.value } : amount.code;
+}
+
+/**
+ * Parses text pasted into the textarea or taken from a legacy URL: one `rok;hodnota` (or
+ * `rok<TAB>hodnota`, as copied from Excel) per line, Czech numbers, empty lines ignored.
+ * Invalid lines are reported with their 1-based number and skipped (AC-02.4).
+ */
+function parseLines(text: string): ParsedValues<LineError> {
+  if (text.length > MAX_LENGTH) {
+    return { entries: [], errors: [{ line: 0, reason: 'too_long', text: '' }] };
+  }
+  const entries: Entry[] = [];
+  const errors: LineError[] = [];
+  for (const [index, raw] of text.split(LINE_BREAK).entries()) {
+    const line = raw.trim();
+    const parsed = line === '' ? undefined : parseLine(line);
+    if (typeof parsed === 'string') {
+      errors.push({ line: index + 1, reason: parsed, text: line });
+    } else if (parsed !== undefined && entries.length >= MAX_ENTRIES) {
+      errors.push({ line: index + 1, reason: 'too_many', text: line });
+      break;
+    } else if (parsed !== undefined) {
+      entries.push(parsed);
+    }
+  }
+  return { entries, errors };
+}
+
+/** The value of the `values` URL parameter in either format; `;`, tab or a line break means legacy lines. */
+function parseValuesParam(raw: string): ParsedParam {
+  if (LEGACY_MARK.test(raw.trim())) {
+    return { format: 'legacy', ...parseLines(raw) };
+  }
+  return { format: 'canonical', ...parseCanonicalValues(raw) };
+}
+
+/** Years entered more than once (ascending): their amounts are summed (A2). */
+function duplicateYears(entries: readonly Entry[]): number[] {
+  const seen = new Set<number>();
+  const duplicates = new Set<number>();
+  for (const { year } of entries) {
+    if (seen.has(year)) {
+      duplicates.add(year);
+    }
+    seen.add(year);
+  }
+  return [...duplicates].toSorted((a, b) => a - b);
+}
+
+/**
+ * Canonical `values` (deterministic): ranges expanded, same years summed, ascending, consecutive
+ * years with the same amount joined into `from-to:amount` (at least 2 years), items joined by commas.
+ */
+function canonicalValues(entries: readonly Entry[]): string {
+  const items: string[] = [];
+  let run: { from: number; to: number; amount: number } | undefined;
+  const flush = (): void => {
+    if (run !== undefined) {
+      const years =
+        run.from === run.to ? String(run.from) : `${String(run.from)}-${String(run.to)}`;
+      items.push(`${years}:${formatAmount(run.amount)}`);
+    }
+  };
+  for (const { year, amount } of mergeEntries(entries)) {
+    const value = Number(amount.toPrecision(15));
+    if (run?.to === year - 1 && run.amount === value) {
+      run.to = year;
+    } else {
+      flush();
+      run = { from: year, to: year, amount: value };
+    }
+  }
+  flush();
+  return items.join(',');
+}
+
+/** Checks years of the entries (and the target) against a series; reuses `validateRequest`. */
+function validateEntries(entries: readonly Entry[], target: number, meta: SeriesMeta): CalcError[] {
+  const years = [...new Set(entries.map((entry) => entry.year))].map((year) => ({
+    field: 'values',
+    year,
+  }));
+  return validateRequest(
+    { series: meta.id, years: [...years, { field: 'target', year: target }] },
+    { series: { [meta.id]: meta }, versionsWithSeries: {} },
+  );
+}
+
+export {
+  MAX_ENTRIES,
+  MAX_LENGTH,
+  canonicalValues,
+  duplicateYears,
+  formatAmount,
+  parseCanonicalValues,
+  parseLines,
+  parseValuesParam,
+  validateEntries,
+};
