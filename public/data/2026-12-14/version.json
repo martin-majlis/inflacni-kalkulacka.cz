@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "2026-12-14",
+  "published": "2026-12-14",
+  "updated": "2026-12-14",
+  "changelog": [
+    "První verze (V0). CPI 1993–2026 přesně z tabulky původní kalkulačky (www/Calculator.php), 2027–2034 předpoklad 2 % (cíl ČNB); hodnota 2026 je prognóza ČNB z podzimu 2024."
+  ],
+  "series": { "cpi": { "file": "cpi.json" } }
+}

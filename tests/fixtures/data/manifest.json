@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "versions": [
+    {
+      "id": "2026-12-14",
+      "published": "2026-12-14",
+      "series": ["cpi"],
+      "note": "První verze (V0): převzato z původní tabulky."
+    }
+  ]
+}
