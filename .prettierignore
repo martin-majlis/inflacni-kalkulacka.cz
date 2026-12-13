@@ -1,0 +1,12 @@
+dist/
+coverage/
+node_modules/
+www/
+vendor/
+docs/
+.github/
+*.md
+composer.lock
+package-lock.json
+audit.log
+.pre-commit-config.yaml

@@ -67,3 +67,15 @@ check-web:
 	$(call url_check,/?year=2020&value=10000&format=json,200) && \
 	$(call url_check,/?target=2020&values=1994%3B10000%0D%0A1995%3B10000&format=json,200) && \
 	$(call url_check,/?target=2020&values=1994%3B%0D%0A1995%3B10000&format=json,400)
+
+npm-install:
+	npm ci
+
+npm-test:
+	npm run test:coverage
+
+npm-build:
+	npm run build
+
+npm-lint:
+	npm run lint
