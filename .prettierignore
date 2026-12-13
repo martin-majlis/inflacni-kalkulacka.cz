@@ -10,3 +10,5 @@ composer.lock
 package-lock.json
 # Existing file with its own style (not reformatted by Prettier)
 .pre-commit-config.yaml
+# Conflicts with the pretty-format-json pre-commit hook (array layout)
+tsconfig.json
