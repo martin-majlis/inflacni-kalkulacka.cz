@@ -76,8 +76,7 @@ scrollovat
 scrollu
 sdílecí
 selectu
-serialisace
-serialise
+serializace
 shakingem
 shivammathur
 slacku

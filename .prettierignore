@@ -3,7 +3,5 @@ coverage/
 node_modules/
 www/
 vendor/
-docs/
-*.md
 composer.lock
 package-lock.json

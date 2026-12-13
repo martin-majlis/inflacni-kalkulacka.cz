@@ -43,8 +43,5 @@
     "test:coverage": "vitest run --coverage"
   },
   "type": "module",
-  "version": "0.0.0",
-  "engines": {
-    "node": ">=26"
-  }
+  "version": "0.0.0"
 }
