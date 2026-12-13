@@ -1,19 +1,4 @@
 {
-  "name": "inflacni-kalkulacka",
-  "version": "0.0.0",
-  "private": true,
-  "type": "module",
-  "engines": {
-    "node": ">=22"
-  },
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "lint": "eslint . && prettier --check . && tsc --noEmit",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
-  },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "26.6.12",
@@ -26,5 +11,20 @@
     "typescript-eslint": "8.75.0",
     "vite": "8.4.2",
     "vitest": "5.1.2"
-  }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "name": "inflacni-kalkulacka",
+  "private": true,
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "lint": "eslint . && prettier --check . && tsc --noEmit",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "type": "module",
+  "version": "0.0.0"
 }
