@@ -66,6 +66,8 @@ const isManifest = (value: unknown): value is Manifest => {
 const isSeriesFile = (value: unknown, seriesId: string): value is SeriesFile =>
   prop(value, 'id') === seriesId && isRecord(prop(value, 'values'));
 
+const VERSION_ID = /^\d{4}-\d{2}-\d{2}$/u;
+
 /** Ids are YYYY-MM-DD, so string order equals date order (no Date needed). */
 function currentVersion(manifest: Manifest): string | undefined {
   return manifest.versions
@@ -84,6 +86,9 @@ function resolveVersion(requested: string | undefined, manifest: Manifest): Reso
   }
   if (manifest.versions.some((v) => v.id === requested)) {
     return { versionId: requested, status: 'exact', requested };
+  }
+  if (!VERSION_ID.test(requested)) {
+    return { versionId: current, status: 'missing-used-newer', requested };
   }
   const newer = manifest.versions
     .map((v) => v.id)

@@ -102,9 +102,16 @@ describe('resolveVersion', () => {
     });
   });
 
-  it('treats garbage ids as missing', () => {
-    expect(resolveVersion('abc', manifest).status).toBe('missing-used-newer');
-  });
+  it.each(['../x', '0', 'abc', '-1', ' '])(
+    'resolves malformed id %j to the current version',
+    (id) => {
+      expect(resolveVersion(id, manifest)).toStrictEqual({
+        versionId: '2026-06-20',
+        status: 'missing-used-newer',
+        requested: id,
+      });
+    },
+  );
 
   it('throws on an empty manifest', () => {
     expect(() => resolveVersion(undefined, { schema: 1, versions: [] })).toThrow(DataLoadError);
@@ -166,9 +173,7 @@ describe('createDataLoader', () => {
     await loader.manifest();
     await loader.manifest();
 
-    const calls = fetchFn.mock.calls.length;
-
-    expect(calls).toBe(1);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it('dedupes concurrent requests', async () => {
@@ -217,9 +222,7 @@ describe('createDataLoader', () => {
       earliestVersionId: undefined,
     });
 
-    const calls = fetchFn.mock.calls.length;
-
-    expect(calls).toBe(1);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it('rejects an unknown version id', async () => {
@@ -279,9 +282,7 @@ describe('createDataLoader', () => {
     const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(manifest));
     await createDataLoader().manifest();
 
-    const calls = spy.mock.calls.length;
-
-    expect(calls).toBe(1);
+    expect(spy).toHaveBeenCalledTimes(1);
 
     spy.mockRestore();
   });
