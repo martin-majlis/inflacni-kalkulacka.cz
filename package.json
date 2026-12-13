@@ -2,6 +2,7 @@
   "devDependencies": {
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
+    "ajv": "8.20.0",
     "eslint-plugin-regexp": "3.3.3",
     "html-validate": "11.29.0",
     "jscpd": "5.4.3",
@@ -24,6 +25,7 @@
   "scripts": {
     "audit": "npm audit --audit-level=high",
     "build": "vite build",
+    "data:validate": "node scripts/data/validate.ts",
     "dev": "vite",
     "lint": "npm run lint:html && npm run lint:jscpd && npm run lint:knip && npm run lint:lockfile && npm run lint:markdown && npm run lint:oxlint && npm run lint:prettier && npm run lint:stylelint && npm run lint:tsc",
     "lint:html": "html-validate index.html",

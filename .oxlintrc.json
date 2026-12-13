@@ -106,5 +106,25 @@
     "unicorn/prefer-global-this": "off",
     "import/no-unassigned-import": "off",
     "vitest/prefer-describe-function-title": "off"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["scripts/**"],
+      "env": { "node": true },
+      "rules": {
+        "node/no-sync": "off",
+        "import/no-nodejs-modules": "off",
+        "typescript/prefer-readonly-parameter-types": "off",
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["tests/**"],
+      "rules": {
+        "import/no-nodejs-modules": "off",
+        "eslint/max-lines-per-function": "off",
+        "typescript/prefer-readonly-parameter-types": "off"
+      }
+    }
+  ]
 }

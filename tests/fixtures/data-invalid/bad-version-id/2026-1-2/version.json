@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "2026-1-2",
+  "published": "2026-1-2",
+  "updated": "2026-1-2",
+  "changelog": ["Testovací verze."],
+  "series": {
+    "cpi": {
+      "file": "cpi.json"
+    },
+    "wage": {
+      "file": "wage.json"
+    }
+  }
+}

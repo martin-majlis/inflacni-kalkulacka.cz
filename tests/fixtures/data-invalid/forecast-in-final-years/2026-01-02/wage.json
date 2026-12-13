@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "wage",
+  "name": "Průměrná hrubá mzda",
+  "short_name": "mzda",
+  "kind": "level",
+  "terms": "level_growth",
+  "unit": "Kč/měsíc",
+  "period": "year",
+  "source": {
+    "institution": "ČSÚ",
+    "title": "Testovací data",
+    "retrieved": "2026-01-02"
+  },
+  "first_year": 2020,
+  "last_final_year": 2022,
+  "max_year": 2022,
+  "notes": [],
+  "values": {
+    "2020": {
+      "v": 34125
+    },
+    "2021": {
+      "v": 36119
+    },
+    "2022": {
+      "v": 40353
+    }
+  }
+}

@@ -246,11 +246,13 @@ Výpočet, formátování i texty existují **pouze v TypeScriptu** (`src/calc`,
 ```text
 public/data/
 ├── manifest.json                    # seznam všech verzí; current = nejvyšší id
-├── schema/                          # JSON Schema (manifest, version, series)
+├── schema/                          # JSON Schema draft-07 (manifest, version, series)
 └── 2026-12-15/                      # = V0, id ilustrativní; skutečné id = datum publikace
     ├── version.json                 # metadata verze + changelog + seznam řad
     └── cpi.json                     # jedna řada = jeden soubor
 ```
+
+Schémata validuje `scripts/data/validate.ts` (`npm run data:validate`, ajv; běží i jako pre-commit hook a v CI) a odpovídají jim typy v `src/data/types.ts`. Validátor kromě schématu kontroluje: id verze je skutečné datum `YYYY-MM-DD`; `manifest.versions` je unikátní a vzestupně seřazené podle `id`; `manifest.series` = klíče `version.series`; adresář verze existuje a jeho `version.id` = id v manifestu; id řady = klíč ve `version.series`; adresář `public/data/*` nelistovaný v manifestu je chyba; pro řady `first_year ≤ last_final_year ≤ max_year`, `values` pokrývá `first_year … max_year`, roky ≤ `last_final_year` mají `status` `final`, roky nad ním `forecast`/`assumption` (s `source`), `kind: "level"` má `max_year = last_final_year`.
 
 Soubory publikované verze se **nikdy nemění**; validační skript v CI porovná obsah všech verzí s git `main` a selže, pokud se změnil bajt v již existující verzi (kromě nové).
 
@@ -270,6 +272,7 @@ Soubory publikované verze se **nikdy nemění**; validační skript v CI porovn
 }
 ```
 
+- Prázdný `versions: []` je platný (stav před V0). Všechna pole položky jsou povinná (`note` může být prázdný řetězec).
 - `current` se **neukládá** (odvodí se jako nejvyšší `id`; 1.1 bod 3).
 - Pole `series` v manifestu umožňuje rozhodnout o chybě `SERIES_NOT_IN_VERSION` bez stahování `version.json`.
 - Soubor se načítá s `cache: 'no-cache'` (revalidace), soubory verzí jsou `immutable`.

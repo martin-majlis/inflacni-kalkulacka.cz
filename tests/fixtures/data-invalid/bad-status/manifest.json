@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "versions": [
+    {
+      "id": "2026-01-02",
+      "published": "2026-01-02",
+      "series": ["cpi", "wage"],
+      "note": "Test."
+    }
+  ]
+}

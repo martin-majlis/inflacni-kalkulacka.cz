@@ -105,6 +105,12 @@ repos:
         language: system
         pass_filenames: false
         files: '\.(ts|css|html)$|^\.jscpd\.json$'
+      - id: data-validate
+        name: data validate (JSON Schema + version rules)
+        entry: npm run data:validate --
+        language: system
+        pass_filenames: false
+        files: '^(public/data/|scripts/data/|src/data/types\.ts$)'
       - id: lockfile
         name: lockfile-lint (package-lock.json)
         entry: npm run lint:lockfile --
