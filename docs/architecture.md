@@ -413,7 +413,7 @@ Pokrytí: cíl 90 % řádků v `src/calc`, `src/url`, `src/format`, `src/texts` 
 5. `npm run build` + `size-limit`.
 6. `playwright install --with-deps chromium` + e2e proti `dist/` (`vite preview`).
 7. Lighthouse CI (nejdřív jen reportování).
-8. Codecov upload (lcov z Vitestu).
+8. Codecov upload (lcov z Vitestu, flag `ts`; PHP má flag `php`).
 9. `pre-commit` zůstává (JSON/YAML/whitespace); PHP hooky a PHP kroky CI (composer, phpcs, phpunit) se **odstraní při cutoveru** spolu se starým `www/`.
 
 `deploy.yaml`: po CI na `main`: `npm ci && npm run build`, FTP-Deploy-Action s `local-dir: ./dist/`, **stejné `server-dir`** jako dnes (aktivuje se až při cutoveru, kap. 11). Do cutoveru: `workflow_dispatch` nasazující na zkušební podadresář `.../www/beta/` (IKA-24, hned po scaffoldu; vyžaduje `FTP_*` secrets, jinak skončí popisem pro vlastníka). **Base path:** Vite `base: './'`, data a manifest se načítají přes `dataUrl()` relativně k `document.baseURI`, `replaceState` zachovává `location.pathname`, canonical se skládá z `location.origin + location.pathname`, statický canonical v `index.html` bere `SITE_ORIGIN`; beta build (`BETA=1`) má `noindex`. Funkčnost v `/beta/` ověřuje IKA-52. FTP akce nesmí vynechat `data/**`, `dangerous-clean-slate` zůstává vypnutý. Hosting lze později nahradit jen výměnou deploy kroku.
