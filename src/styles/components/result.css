@@ -1,0 +1,110 @@
+/*
+ * Result card: big number + sentence + secondary line.
+ * <section class="result"><p class="result__label">..</p>
+ *   <p class="result__value num">12 345 Kč</p>
+ *   <p class="result__sentence">..</p><p class="result__secondary">..</p>
+ */
+.result {
+  padding: var(--space-6) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--color-real);
+  border-radius: var(--radius-lg);
+
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.result--nominal {
+  border-top-color: var(--color-nominal);
+}
+
+.result__label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.result__value {
+  margin-block: var(--space-2) var(--space-3);
+
+  font-size: var(--text-display);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1;
+  color: var(--color-real);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.result--nominal .result__value {
+  color: var(--color-nominal);
+}
+
+.result__sentence {
+  font-size: var(--text-lg);
+  line-height: 1.45;
+}
+
+.result__secondary {
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.result__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+/* Label for forecast / assumption values: text + dashed outline, never colour alone */
+.tag {
+  display: inline-block;
+
+  padding: 0 var(--space-2);
+  border: 1px dashed currentcolor;
+  border-radius: var(--radius-pill);
+
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  font-style: normal;
+  line-height: 1.6;
+  color: var(--color-forecast);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  vertical-align: middle;
+}
+
+/* Legend swatches shared by chart and table: nominal vs real */
+.swatch {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.swatch::before {
+  content: '';
+
+  width: 1.5rem;
+  height: 0.25rem;
+  border-radius: var(--radius-pill);
+
+  background: var(--swatch, var(--color-real));
+}
+
+.swatch--nominal {
+  --swatch: var(--color-nominal);
+}
+
+.swatch--real {
+  --swatch: var(--color-real);
+}
+
+.swatch--forecast::before {
+  height: 0;
+  border-top: 3px dashed var(--color-forecast);
+  border-radius: 0;
+  background: none;
+}

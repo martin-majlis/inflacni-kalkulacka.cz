@@ -1,4 +1,4 @@
-import type { Plugin } from 'vite';
+import type { ConfigEnv, Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 const siteOrigin = (process.env.SITE_ORIGIN ?? 'https://inflacni-kalkulacka.cz').replace(
@@ -19,20 +19,24 @@ function htmlVars(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }: Readonly<ConfigEnv>) => ({
   base: './',
   plugins: [htmlVars()],
   build: {
-    outDir: 'dist',
+    // The styleguide is a separate entry, built only with `vite build --mode styleguide`.
+    outDir: mode === 'styleguide' ? 'dist-styleguide' : 'dist',
     emptyOutDir: true,
+    rolldownOptions: {
+      input: mode === 'styleguide' ? 'styleguide.html' : 'index.html',
+    },
   },
   test: {
     include: ['tests/unit/**/*.test.ts'],
     environment: 'jsdom',
     coverage: {
-      provider: 'v8',
+      provider: 'v8' as const,
       reporter: ['text', 'lcov'],
       include: ['src/**/*.ts'],
     },
   },
-});
+}));

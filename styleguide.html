@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Styleguide – Inflační kalkulačka</title>
+    <meta name="description" content="Design tokeny a komponenty (jen pro vývoj)." />
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Přeskočit na obsah</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="./styleguide.html">Inflační kalkulačka</a>
+        <nav class="site-nav" aria-label="Hlavní navigace">
+          <a href="#tokens" aria-current="page">Tokeny</a>
+          <a href="#komponenty">Komponenty</a>
+          <a href="#tabulka">Tabulka</a>
+          <a href="#graf">Graf</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="page stack-lg">
+      <div class="page__intro">
+        <h1>Styleguide</h1>
+        <p>Tokeny a komponenty webu. Jen pro vývoj, do produkčního sestavení nepatří.</p>
+        <fieldset class="segmented sg-theme">
+          <legend class="visually-hidden">Vzhled</legend>
+          <label
+            ><input type="radio" name="theme" value="auto" checked /><span
+              >Podle systému</span
+            ></label
+          >
+          <label><input type="radio" name="theme" value="light" /><span>Světlý</span></label>
+          <label><input type="radio" name="theme" value="dark" /><span>Tmavý</span></label>
+        </fieldset>
+      </div>
+
+      <section id="tokens" class="stack">
+        <h2>Barvy</h2>
+        <div id="chips" class="sg-chips"></div>
+        <h2>Písmo</h2>
+        <div class="panel stack">
+          <p class="sg-type sg-type--display num">1 234 567 Kč</p>
+          <h1>Nadpis 1, velká úroveň</h1>
+          <h2>Nadpis 2</h2>
+          <h3>Nadpis 3</h3>
+          <p>
+            Základní text je systémové písmo bez externích fontů. Čísla jsou v tabulkách a
+            výsledcích
+            <span class="num">1 234,56</span> zarovnaná tabulárně.
+          </p>
+          <p class="muted">Pomocný text s dostatečným kontrastem.</p>
+        </div>
+        <h2>Mezery, zaoblení, stíny</h2>
+        <div class="cluster sg-shapes">
+          <div class="sg-shape sg-shape--sm">sm</div>
+          <div class="sg-shape sg-shape--md">md</div>
+          <div class="sg-shape sg-shape--lg">lg</div>
+          <div class="sg-shape sg-shape--shadow">stín</div>
+        </div>
+      </section>
+
+      <section id="komponenty" class="stack">
+        <h2>Tlačítka</h2>
+        <div class="cluster">
+          <button class="btn btn--primary" type="button">Přepočítat</button>
+          <button class="btn btn--secondary" type="button">Sdílet odkaz</button>
+          <button class="btn btn--text" type="button">Zkopírovat citaci</button>
+          <button class="btn btn--icon btn--secondary" type="button" aria-label="Kopírovat odkaz">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <rect x="9" y="9" width="11" height="11" rx="2" />
+              <path d="M5 15V6a2 2 0 0 1 2-2h8" />
+            </svg>
+          </button>
+          <button class="btn btn--primary" type="button" disabled>Nedostupné</button>
+        </div>
+
+        <h2>Formulář</h2>
+        <form class="panel" action="#" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label class="field__label" for="amount">Částka</label>
+              <div class="input-group">
+                <input
+                  id="amount"
+                  class="input input--num"
+                  type="text"
+                  inputmode="decimal"
+                  value="10 000"
+                  autocomplete="off"
+                />
+                <span class="input-group__unit">Kč</span>
+              </div>
+              <p class="field__hint">Např. 12 345,67</p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="year">Z roku</label>
+              <select id="year" class="select">
+                <option>2000</option>
+                <option selected>2010</option>
+                <option>2020</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="amount-err">Částka s chybou</label>
+              <div class="input-group">
+                <input
+                  id="amount-err"
+                  class="input input--num"
+                  type="text"
+                  inputmode="decimal"
+                  value="abc"
+                  aria-invalid="true"
+                  aria-describedby="amount-err-msg"
+                />
+                <span class="input-group__unit">Kč</span>
+              </div>
+              <p id="amount-err-msg" class="field__error">Zadejte částku číslem, např. 1 000.</p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="off">Zakázané pole</label>
+              <input id="off" class="input" type="text" value="Nelze upravit" disabled />
+            </div>
+          </div>
+          <fieldset class="segmented">
+            <legend class="visually-hidden">Režim</legend>
+            <label><input type="radio" name="mode" checked /><span>Jedna částka</span></label>
+            <label><input type="radio" name="mode" /><span>Více částek</span></label>
+            <label><input type="radio" name="mode" /><span>Růst</span></label>
+          </fieldset>
+          <button class="btn btn--primary" type="submit">Přepočítat</button>
+        </form>
+
+        <h2>Karta s výsledkem</h2>
+        <section class="result" aria-labelledby="res-label">
+          <p id="res-label" class="result__label">Dnešní hodnota</p>
+          <p class="result__value num">15 482 Kč</p>
+          <p class="result__sentence">
+            Za 10 000 Kč z roku 2010 byste dnes potřebovali 15 482 Kč, aby si koupily totéž.
+          </p>
+          <p class="result__secondary">
+            Ceny vzrostly za 15 let o 54,8 %, v průměru o 3,2 % ročně.
+          </p>
+          <div class="result__actions">
+            <button class="btn btn--primary" type="button">Zkopírovat odkaz</button>
+            <button class="btn btn--secondary" type="button">Zkopírovat citaci</button>
+          </div>
+        </section>
+        <section class="result result--nominal" aria-labelledby="res2-label">
+          <p id="res2-label" class="result__label">
+            Nominální hodnota <span class="tag">prognóza</span>
+          </p>
+          <p class="result__value num">10 000 Kč</p>
+          <p class="result__sentence">Varianta s nominální barvou.</p>
+        </section>
+
+        <h2>Oznámení</h2>
+        <div class="stack">
+          <div class="notice notice--info" role="status">
+            <p class="notice__title">Informace</p>
+            <p>Data jsou z ČSÚ, poslední aktualizace leden 2026.</p>
+          </div>
+          <div class="notice notice--warning" role="status">
+            <p class="notice__title">Upozornění</p>
+            <p>Rok 2026 je prognóza, výsledek se může změnit.</p>
+          </div>
+          <div class="notice notice--error" role="alert">
+            <p class="notice__title">Chyba</p>
+            <p>Rok musí být mezi 1990 a 2026.</p>
+          </div>
+          <div class="notice notice--ok" role="status">
+            <p class="notice__title">Hotovo</p>
+            <p>Odkaz zkopírován do schránky.</p>
+          </div>
+        </div>
+        <h2>Bez JavaScriptu</h2>
+        <p class="no-js">
+          Kalkulačka potřebuje zapnutý JavaScript. Zapněte ho prosím v prohlížeči.
+        </p>
+      </section>
+
+      <section id="tabulka" class="stack">
+        <h2>Tabulka</h2>
+        <div class="table-wrap">
+          <table class="table table--stack">
+            <caption>
+              Hodnota 10 000 Kč z roku 2010 podle let
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Rok</th>
+                <th scope="col">Nominálně</th>
+                <th scope="col">Reálně</th>
+                <th scope="col">Změna cen</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">2023</th>
+                <td data-label="Nominálně" class="table__nominal">10 000 Kč</td>
+                <td data-label="Reálně" class="table__real">14 912 Kč</td>
+                <td data-label="Změna cen">+10,7 %</td>
+              </tr>
+              <tr class="is-highlight">
+                <th scope="row">2024</th>
+                <td data-label="Nominálně" class="table__nominal">10 000 Kč</td>
+                <td data-label="Reálně" class="table__real">15 482 Kč</td>
+                <td data-label="Změna cen">+2,4 %</td>
+              </tr>
+              <tr class="is-forecast">
+                <th scope="row">2025 <span class="tag">prognóza</span></th>
+                <td data-label="Nominálně">10 000 Kč</td>
+                <td data-label="Reálně">15 790 Kč</td>
+                <td data-label="Změna cen">+2,0 %</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="graf" class="stack">
+        <h2>Kontejner grafu</h2>
+        <figure class="chart">
+          <h3 class="chart__title">Vývoj hodnoty částky</h3>
+          <svg class="chart__canvas" viewBox="0 0 640 300" role="img" aria-labelledby="chart-sum">
+            <g stroke="var(--chart-grid)" stroke-width="1">
+              <line x1="48" y1="40" x2="620" y2="40" />
+              <line x1="48" y1="120" x2="620" y2="120" />
+              <line x1="48" y1="200" x2="620" y2="200" />
+              <line x1="48" y1="260" x2="620" y2="260" />
+            </g>
+            <g fill="currentColor" font-size="13">
+              <text x="4" y="44">16 000</text>
+              <text x="4" y="124">13 000</text>
+              <text x="4" y="204">11 000</text>
+              <text x="4" y="284">2010</text>
+              <text x="580" y="284">2025</text>
+            </g>
+            <polyline
+              points="48,255 140,235 230,210 330,170 430,120 520,70"
+              fill="none"
+              stroke="var(--chart-2)"
+              stroke-width="3"
+            />
+            <polyline
+              points="48,200 140,190 230,176 330,150 430,110 520,60"
+              fill="none"
+              stroke="var(--chart-1)"
+              stroke-width="3"
+            />
+            <polyline
+              points="520,60 620,40"
+              fill="none"
+              stroke="var(--chart-forecast)"
+              stroke-width="3"
+              stroke-dasharray="8 6"
+            />
+          </svg>
+          <ul class="chart__legend">
+            <li class="swatch swatch--real">Reálná hodnota</li>
+            <li class="swatch swatch--nominal">Nominální hodnota</li>
+            <li class="swatch swatch--forecast">Prognóza (přerušovaně)</li>
+          </ul>
+          <figcaption id="chart-sum" class="chart__summary">
+            Reálná hodnota 10 000 Kč z roku 2010 vzrostla do roku 2024 na 15 482 Kč. Rok 2025 je
+            prognóza.
+          </figcaption>
+        </figure>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer__inner">
+        <p>Data: Český statistický úřad. Žádné cookies, žádná analytika.</p>
+        <p><a href="#main">Zpět nahoru</a></p>
+      </div>
+    </footer>
+    <script type="module" src="/src/styleguide/main.ts"></script>
+  </body>
+</html>
