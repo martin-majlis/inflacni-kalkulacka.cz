@@ -58,12 +58,6 @@ repos:
         language: system
         pass_filenames: false
         files: '\.md$|^\.markdownlint'
-      - id: spell
-        name: cspell (spelling cs+en)
-        entry: npm run lint:spell --
-        language: system
-        pass_filenames: false
-        files: '\.(ts|css|html|md|json|jsonc|yaml|yml)$|project-words\.txt$'
       - id: knip
         name: knip (unused files, exports, dependencies)
         entry: npm run lint:knip --

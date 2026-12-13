@@ -404,7 +404,7 @@ Pokrytí: cíl 90 % řádků v `src/calc`, `src/url`, `src/format`, `src/texts` 
 `code-quality.yaml` (PR a push do `main`, týdenní cron jako dnes). **Základní Node CI (kroky 1-4 + build) přichází hned po scaffoldu (IKA-46)**, aby všechny další úkoly měly lint/test/build kontrolu; e2e, size-limit, Lighthouse a noční běh WebKit/Firefox (NF-29) přidává IKA-23:
 
 1. `setup-node` (`node-version-file: .nvmrc`, Node 26) + `npm ci`.
-2. `npm run lint` (všechny kontroly z `package.json`: oxlint, tsc 7, Prettier, Stylelint, html-validate, markdownlint, cspell, knip, jscpd, lockfile-lint).
+2. `npm run lint` (všechny kontroly z `package.json`: oxlint, tsc 7, Prettier, Stylelint, html-validate, markdownlint, knip, jscpd, lockfile-lint).
 3. `npm test` (Vitest + coverage).
 4. `npm run data:validate`.
 5. `npm run build` + `size-limit`.

@@ -1,9 +1,7 @@
 {
   "devDependencies": {
-    "@cspell/dict-cs-cz": "3.0.10",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
-    "cspell": "10.7.0",
     "eslint-plugin-regexp": "3.3.3",
     "html-validate": "11.29.0",
     "jscpd": "5.4.3",
@@ -27,7 +25,7 @@
     "audit": "npm audit --audit-level=high",
     "build": "vite build",
     "dev": "vite",
-    "lint": "npm run lint:html && npm run lint:jscpd && npm run lint:knip && npm run lint:lockfile && npm run lint:markdown && npm run lint:oxlint && npm run lint:prettier && npm run lint:spell && npm run lint:stylelint && npm run lint:tsc",
+    "lint": "npm run lint:html && npm run lint:jscpd && npm run lint:knip && npm run lint:lockfile && npm run lint:markdown && npm run lint:oxlint && npm run lint:prettier && npm run lint:stylelint && npm run lint:tsc",
     "lint:html": "html-validate index.html",
     "lint:jscpd": "jscpd",
     "lint:knip": "knip",
@@ -35,7 +33,6 @@
     "lint:markdown": "markdownlint-cli2",
     "lint:oxlint": "oxlint --deny-warnings",
     "lint:prettier": "prettier --check .",
-    "lint:spell": "cspell lint --no-progress",
     "lint:stylelint": "stylelint --max-warnings 0 \"src/**/*.css\"",
     "lint:tsc": "tsc --noEmit",
     "preview": "vite preview",

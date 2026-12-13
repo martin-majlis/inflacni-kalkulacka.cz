@@ -31,8 +31,6 @@ updates:
           - "stylelint*"
           - "html-validate"
           - "markdownlint-cli2"
-          - "cspell"
-          - "@cspell/*"
           - "knip"
           - "jscpd"
           - "lockfile-lint"

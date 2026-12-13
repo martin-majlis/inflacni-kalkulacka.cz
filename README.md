@@ -12,20 +12,19 @@ Požadavky: Node 26 (`.nvmrc`), `npm ci`. Verze všech nástrojů jsou přesně 
 `package.json` (devDependencies, `save-exact`), upgraduje je Dependabot. Pre-commit hooky i CI
 spouštějí stejné npm skripty (`npm run lint:<x>`), takže verze nikde jinde nejsou.
 
-| Skript                   | Nástroj                               | Co kontroluje                                   |
-| ------------------------ | ------------------------------------- | ----------------------------------------------- |
-| `npm run lint`           | všechny níže                          | souhrn, spustí vše                              |
-| `npm run lint:tsc`       | TypeScript 7 (`tsc --noEmit`)         | typy (strict, noUncheckedIndexedAccess, ...)    |
-| `npm run lint:oxlint`    | oxlint + oxlint-tsgolint              | JS/TS pravidla včetně typově informovaných      |
-| `npm run lint:prettier`  | Prettier                              | formátování (TS, CSS, HTML, JSON, YAML)         |
-| `npm run lint:stylelint` | Stylelint                             | CSS (standard + pořadí vlastností)              |
-| `npm run lint:html`      | html-validate                         | HTML (`index.html`)                             |
-| `npm run lint:markdown`  | markdownlint-cli2                     | `README.md`, `docs/`                            |
-| `npm run lint:spell`     | cspell (cs + en, `project-words.txt`) | překlepy                                        |
-| `npm run lint:knip`      | knip                                  | nepoužité soubory, exporty a závislosti         |
-| `npm run lint:jscpd`     | jscpd                                 | duplicitní kód (práh 3 %)                       |
-| `npm run lint:lockfile`  | lockfile-lint                         | `package-lock.json` (https, npm registry, hash) |
-| `npm run audit`          | `npm audit --audit-level=high`        | zranitelnosti (jen CI, ne v hooku)              |
+| Skript                   | Nástroj                        | Co kontroluje                                   |
+| ------------------------ | ------------------------------ | ----------------------------------------------- |
+| `npm run lint`           | všechny níže                   | souhrn, spustí vše                              |
+| `npm run lint:tsc`       | TypeScript 7 (`tsc --noEmit`)  | typy (strict, noUncheckedIndexedAccess, ...)    |
+| `npm run lint:oxlint`    | oxlint + oxlint-tsgolint       | JS/TS pravidla včetně typově informovaných      |
+| `npm run lint:prettier`  | Prettier                       | formátování (TS, CSS, HTML, JSON, YAML)         |
+| `npm run lint:stylelint` | Stylelint                      | CSS (standard + pořadí vlastností)              |
+| `npm run lint:html`      | html-validate                  | HTML (`index.html`)                             |
+| `npm run lint:markdown`  | markdownlint-cli2              | `README.md`, `docs/`                            |
+| `npm run lint:knip`      | knip                           | nepoužité soubory, exporty a závislosti         |
+| `npm run lint:jscpd`     | jscpd                          | duplicitní kód (práh 3 %)                       |
+| `npm run lint:lockfile`  | lockfile-lint                  | `package-lock.json` (https, npm registry, hash) |
+| `npm run audit`          | `npm audit --audit-level=high` | zranitelnosti (jen CI, ne v hooku)              |
 
 Hooky: `pip install pre-commit && pre-commit install`, pak `pre-commit run --all-files`.
 
