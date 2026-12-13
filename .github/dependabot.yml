@@ -13,6 +13,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     # Also update indirect (transitive) dependencies, not only declared ones.
     allow:
       - dependency-type: all
@@ -20,6 +22,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     # Also update indirect (transitive) dependencies, not only declared ones.
     allow:
       - dependency-type: all
@@ -36,3 +40,23 @@ updates:
           - "lockfile-lint"
           - "prettier"
           - "eslint-plugin-regexp"
+  # Python dev tools (pre-commit itself) pinned in requirements-dev.txt.
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    # Also update indirect (transitive) dependencies, not only declared ones.
+    allow:
+      - dependency-type: all
+  # Hook revisions in .pre-commit-config.yaml.
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    # Also update indirect (transitive) dependencies, not only declared ones.
+    allow:
+      - dependency-type: all

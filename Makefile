@@ -23,7 +23,7 @@ install-dependencies:
 
 install-pre-commit:
 	python -m pip install -U pip
-	python -m pip install pre-commit
+	python -m pip install -r requirements-dev.txt
 	pre-commit install
 
 update:
