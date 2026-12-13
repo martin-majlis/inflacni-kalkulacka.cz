@@ -11,7 +11,7 @@ Dokument říká, **jak** web postavit. Co má dělat, je v `docs/use-cases.md`;
 | Oblast | Rozhodnutí |
 |---|---|
 | Architektura | **Čistě statický web** (HTML + TypeScript → JS bundle, data jako statické JSON soubory, build krok povolen). **Žádný serverový kód v základním návrhu.** Veškerá logika výpočtu existuje v **jediné implementaci (TypeScript)**. **Rozhodnutí vlastníka: žádná serverová část a žádné API** (kap. 2.4); náhledy odkazů jsou generické, `format=json` se nepodporuje. |
-| Build | Vite 6+ (build + dev server), Node 22 LTS jen v CI a pro vývojáře; na hostingu Node není potřeba. |
+| Build | Vite 8 (build + dev server), Node 26 jen v CI a pro vývojáře; na hostingu Node není potřeba. |
 | UI a styly | Vanilla TS (malé render funkce, žádný framework). **Bez Bootstrapu a bez CSS frameworku** (rozhodnutí vlastníka): ručně psané moderní CSS s design tokeny (CSS custom properties), světlý i tmavý režim, viz 2.5. |
 | Graf | **Chart.js 4**, tree-shaken (jen Line, Bar, scales, Tooltip, Legend, Filler) + 2 malé vlastní pluginy (referenční/svislá čára). |
 | Data | Neměnné JSON balíky `data/<YYYY-MM-DD>/…` + `data/manifest.json`, součást repozitáře a nasazené jako statické soubory (jediný zdroj pravdy pro kalkulačku, metodiku i budoucí export). |
@@ -48,7 +48,7 @@ Zamítnuté alternativy:
 
 ### 2.2 Struktura repozitáře (cílový stav)
 
-```
+```text
 .
 ├── index.html                # vstup SPA (generické meta + indexovatelný text)
 ├── src/
@@ -143,7 +143,7 @@ Všechna logika je v TypeScriptu (jedna implementace). Pravidlo: moduly `calc`, 
 
 ### 3.1 Stav aplikace (`AppState`)
 
-```
+```text
 AppState = {
   mode: 'single' | 'multi' | 'growth',
   series: string,                 // default 'cpi'
@@ -243,7 +243,7 @@ Výpočet, formátování i texty existují **pouze v TypeScriptu** (`src/calc`,
 
 ### 6.1 Rozložení souborů
 
-```
+```text
 public/data/
 ├── manifest.json                    # seznam všech verzí; current = nejvyšší id
 ├── schema/                          # JSON Schema (manifest, version, series)
@@ -393,8 +393,8 @@ Pokrytí: cíl 90 % řádků v `src/calc`, `src/url`, `src/format`, `src/texts` 
 
 `code-quality.yaml` (PR a push do `main`, týdenní cron jako dnes). **Základní Node CI (kroky 1-4 + build) přichází hned po scaffoldu (IKA-46)**, aby všechny další úkoly měly lint/test/build kontrolu; e2e, size-limit, Lighthouse a noční běh WebKit/Firefox (NF-29) přidává IKA-23:
 
-1. `setup-node` (22) + `npm ci`.
-2. `npm run lint` (ESLint + Prettier check + `tsc --noEmit`).
+1. `setup-node` (`node-version-file: .nvmrc`, Node 26) + `npm ci`.
+2. `npm run lint` (všechny kontroly z `package.json`: oxlint, tsc 7, Prettier, Stylelint, html-validate, markdownlint, cspell, knip, jscpd, lockfile-lint).
 3. `npm test` (Vitest + coverage).
 4. `npm run data:validate`.
 5. `npm run build` + `size-limit`.

@@ -1,0 +1,11 @@
+config:
+  default: true
+  line-length: false
+  no-inline-html: false
+  # docs/use-cases.md has tables Prettier does not format (docs/ is in .prettierignore)
+  MD036: false
+  MD056: false
+  MD060: false
+globs:
+  - README.md
+  - docs/**/*.md
