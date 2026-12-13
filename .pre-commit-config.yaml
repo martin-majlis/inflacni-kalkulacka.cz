@@ -18,6 +18,41 @@ repos:
       - id: mixed-line-ending
       - id: trailing-whitespace
 
+  # Repo-level checks. Each tool version is the `rev` here, nowhere else; Dependabot
+  # (package-ecosystem: pre-commit) bumps them. CI runs the same hooks.
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
+        args: [--strict]
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+        # Scan the working tree (not only staged files) so --all-files in CI checks everything.
+        entry: gitleaks dir --redact --verbose
+  - repo: https://github.com/editorconfig-checker/editorconfig-checker
+    rev: v4.0.2
+    hooks:
+      - id: editorconfig-checker
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 0.40.0
+    hooks:
+      - id: check-github-workflows
+      - id: check-dependabot
+
   # JS/TS/CSS/HTML checks. Local hooks run the npm scripts, so the tool versions come
   # only from package.json (run `npm ci` first). CI runs the same hooks.
   - repo: local

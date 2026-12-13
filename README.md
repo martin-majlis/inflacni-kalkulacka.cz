@@ -26,7 +26,22 @@ spouštějí stejné npm skripty (`npm run lint:<x>`), takže verze nikde jinde 
 | `npm run lint:lockfile`  | lockfile-lint                  | `package-lock.json` (https, npm registry, hash) |
 | `npm run audit`          | `npm audit --audit-level=high` | zranitelnosti (jen CI, ne v hooku)              |
 
-Hooky: `pip install pre-commit && pre-commit install`, pak `pre-commit run --all-files`.
+Hooky: `pip install -r requirements-dev.txt && pre-commit install`, pak `pre-commit run --all-files`.
+
+Kontroly repozitáře (mimo npm) běží jako pre-commit hooky; verze je `rev` v
+`.pre-commit-config.yaml` (upgraduje Dependabot ecosystem `pre-commit`), verze samotného
+pre-commitu je v `requirements-dev.txt` (Dependabot `pip`). CI spouští `pre-commit run -a`.
+
+| Nástroj              | Co kontroluje                                   | Konfigurace          |
+| -------------------- | ----------------------------------------------- | -------------------- |
+| actionlint           | syntaxe GitHub workflow (a shellcheck v `run:`) | -                    |
+| zizmor               | bezpečnost GitHub Actions                       | `.github/zizmor.yml` |
+| shellcheck-py        | shell skripty                                   | -                    |
+| yamllint             | YAML                                            | `.yamllint`          |
+| gitleaks             | tajemství v souborech                           | -                    |
+| editorconfig-checker | styl dle `.editorconfig`                        | `.editorconfig`      |
+| check-jsonschema     | schéma workflows a `dependabot.yml`             | -                    |
+| pre-commit-hooks     | základní kontroly souborů                       | -                    |
 
 Rozhodnutí: typescript-eslint nepodporuje TypeScript 7, proto je místo ESLintu oxlint
 (typově informovaná pravidla přes oxlint-tsgolint). `eslint-plugin-sonarjs` a `type-coverage`
