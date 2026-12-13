@@ -113,7 +113,7 @@ brotli_types
 ### 3.4 Co zůstává (obě fáze)
 
 - `include snippets/block-bots.conf;` před `server_name` (vrací 444 pro `$ai_bot`; mapa je v `conf.d/00-protect.conf` a je nezávislá na PHP). U statického webu to šetří přenos dat a CPU; **ponechat**.
-- `limit_req zone=perip ...` **ponechat, ale jen na `location /`** (dokument, tedy `index.html` a legacy URL). Na `/assets/` a `/data/` ho **nedávat**: načtení jedné stránky pošle několik souběžných požadavků (JS, CSS, `manifest.json`, datový soubor) a omezení by legitimním návštěvníkům vracelo 503. Parametry se opíší ze stávajícího vhostu beze změny.
+- `limit_req zone=perip ...` **ponechat, ale jen na dokument**: ve fázi D v `location ~ \.html$` (tam končí `/`, SPA fallback `/index.html` i `/beta/` po interním přesměrování; v `location /` by se na `index.html` neuplatnil a při souběhu by se počítal dvakrát, proto tam **není**), ve fázi A navíc v PHP location (tam končí `/index.php` a legacy PHP odpovědi). Na `/assets/` a `/data/` ho **nedávat**: načtení jedné stránky pošle několik souběžných požadavků (JS, CSS, `manifest.json`, datový soubor) a omezení by legitimním návštěvníkům vracelo 503. Parametry se opíší ze stávajícího vhostu beze změny.
 - `include snippets/busy.conf;` (zachytává 503 z `limit_req`; po fázi D pozor, že `error_page 502 503 504 = @busy` už nemá PHP co vyvolávat, ale 503 z `limit_req` ano).
 - Cloudflare real IP (`conf.d/00-protect.conf`) je http-level, ve vhostu nic.
 
@@ -128,12 +128,12 @@ Níže jsou **kostry celého `server` bloku**. Hodnoty označené `# OPSAT ZE ST
 Změny proti dnešnímu stavu (diff v textu):
 
 1. `index index.php;` (nebo obdoba) -> `index index.html index.php;`
-2. `location /` -> `try_files $uri $uri/ /index.php?$args;`
+2. `location /` -> `try_files $uri $uri/ /index.html /index.php?$args;` (oproti architecture.md 10.3, která uvádí jen `/index.php?$args`, je přidán `/index.html` jako první fallback, viz níže)
 3. Nové `location` pro `/assets/`, `/data/`, `index.html`, `robots.txt`, `sitemap.xml` (cache hlavičky, `=404`).
 4. Doplnit `gzip_types` (a případně brotli).
 5. `location ~ \.php$`, `fastcgi_cache` a `snippets/block-multipart.conf` **beze změny**.
 
-Proč je to zpětně kompatibilní: dokud `dist/` není nasazen, `index.html` neexistuje a `/` jde přes `index.php` jako dnes; všechny cesty, které nejsou soubor, dál končí v `index.php` (dnešní chování, např. `/cokoli` vrací kalkulačku).
+Proč je to zpětně kompatibilní a proč fallback `/index.html`: **před** nasazením `dist/` `index.html` neexistuje, takže `try_files` padá na `/index.php?$args` a vše funguje jako dnes (cesta, která není soubor, vrací kalkulačku). **Po** nasazení `dist/` ale FTP sync-state smaže staré PHP soubory (architecture.md 11, krok 2), takže `/index.php` neexistuje a fallback jen na `/index.php?$args` by v okně mezi nasazením `dist/` a fází D vracel 404 pro `/neexistujici-cesta`. Proto navrhuji `try_files $uri $uri/ /index.html /index.php?$args;`: existuje-li `index.html`, obslouží se (SPA fallback jako ve fázi D), jinak PHP. Tím okno „A po cutoveru“ nemá žádnou nefunkční cestu pro `/` a legacy URL s query stringem (obsluhuje je `index.html` + JS). Zbývá jen zdokumentované chování: `/index.php?...` a `/Calculator.php` v tomto okně vrací 404, pokud sync-state soubory smazal (a 200, pokud na serveru zůstaly). Okno je krátké (dny), ale není to nulové riziko; viz řádky 19-20 v kap. 5.
 
 ```nginx
 server {
@@ -177,6 +177,7 @@ server {
     }
 
     location ~ \.html$ {
+        limit_req zone=perip burst=20 nodelay;   # OPSAT: parametry ze stávajícího vhostu
         try_files $uri =404;
         add_header Cache-Control "no-cache" always;
     }
@@ -185,9 +186,10 @@ server {
     location = /sitemap.xml { try_files $uri =404; add_header Cache-Control "public, max-age=3600" always; }
 
     # --- dokument a legacy URL (ZMĚNA A: try_files s PHP fallbackem) ---
+    # limit_req tu NENÍ záměrně: '/' se interně přesměruje do `location ~ \.html$`
+    # (index.html) nebo do `location ~ \.php$` (index.php), kde limit platí.
     location / {
-        limit_req zone=perip burst=20 nodelay;   # OPSAT: parametry ze stávajícího vhostu
-        try_files $uri $uri/ /index.php?$args;
+        try_files $uri $uri/ /index.html /index.php?$args;   # ZMĚNA A: index.html má přednost
     }
 
     # --- PHP: beze změny, zůstává ve fázi A ---
@@ -207,7 +209,7 @@ server {
 
 Poznámky k fázi A:
 
-- `location ~ \.html$` zachytí interní přesměrování z `/` na `/index.html`, takže `index.html` dostane `no-cache`. Zatímco `dist/` není nasazen, `index.html` neexistuje a `/` jde na `index.php`.
+- `location ~ \.html$` zachytí interní přesměrování z `/` na `/index.html` (a z fallbacku), takže `index.html` dostane `no-cache` i `limit_req`. Zatímco `dist/` není nasazen, `index.html` neexistuje a `/` jde na `index.php`.
 - Soubory pod `/assets/` a `/data/` mimo `index.php` nikdy nepadají na PHP fallback (`=404`).
 - Cesta `/beta/` (IKA-24) je statický adresář s vlastním `index.html`; `try_files $uri $uri/` ji obslouží a `index index.html` také. Pokud beta používá hashované assety pod `/beta/assets/`, `^~ /assets/` se jí netýká, zdědí `no-cache` z `\.html$` a ostatní soubory bez dlouhé cache (což je pro betu v pořádku).
 - Fastcgi cache klíč a doby se **nemění**; zde uvedené hodnoty jsou jen kostra.
@@ -220,7 +222,7 @@ Předpoklad: ze serveru jsou smazány `*.php` a `vendor/`, `dist/` běží a vš
 2. `location /` -> `try_files $uri $uri/ /index.html;` (SPA fallback; `/cokoli` dál vrací 200 s kalkulačkou, jako PHP).
 3. **Odstranit** `location ~ \.php$` s `fastcgi_*` a `snippets/block-multipart.conf` (nemá už k čemu sloužit).
 4. **POVINNĚ** přidat `location ~ \.php$ { return 404; }` (bez PHP location by nginx zbylý `*.php` soubor, např. `Calculator.php`, vydal jako text se zdrojovým kódem).
-5. `block-bots` a `limit_req` na `location /` ponechat.
+5. `block-bots` ponechat; `limit_req` ponechat v `location ~ \.html$`.
 
 ```nginx
 server {
@@ -267,6 +269,7 @@ server {
     }
 
     location ~ \.html$ {
+        limit_req zone=perip burst=20 nodelay;   # OPSAT: parametry ze stávajícího vhostu
         try_files $uri =404;
         add_header Cache-Control "no-cache" always;
     }
@@ -274,14 +277,14 @@ server {
     location = /robots.txt  { try_files $uri =404; add_header Cache-Control "public, max-age=3600" always; }
     location = /sitemap.xml { try_files $uri =404; add_header Cache-Control "public, max-age=3600" always; }
 
+    # limit_req tu NENÍ záměrně: dokument jde interně do `location ~ \.html$`, kde limit platí.
     location / {
-        limit_req zone=perip burst=20 nodelay;   # OPSAT: parametry ze stávajícího vhostu
         try_files $uri $uri/ /index.html;
     }
 }
 ```
 
-Pozn.: fallback `/index.html` provede interní přesměrování, takže `location ~ \.html$` přidá `no-cache` i pro fallback odpovědi.
+Pozn.: fallback `/index.html` provede interní přesměrování, takže `location ~ \.html$` přidá `no-cache` a `limit_req` i pro fallback odpovědi.
 
 **Volitelná otázka (viz kap. 7, bod 5):** dnes `GET /index.php?year=...` funguje (je to skutečný soubor). Po fázi D by vrátil 404. Pokud se vlastník domnívá, že v odkazech existují URL s `/index.php`, lze nad `location ~ \.php$` přidat:
 
@@ -299,7 +302,7 @@ To je výjimka z pravidla „žádné přesměrování“ (architecture, kap. 11
 
 Zdroje: `docs/use-cases.md` kap. 0.2 (formát URL), 6.1-6.3 (převod, AC-06C.1-3) a `www/index.php` (parametry `year`, `value`, `values`, `target`, `format`; jiné PHP trasy neexistují, `index.php` obsluhuje všechny cesty). Doména `https://inflacni-kalkulacka.cz`. Ověřuje se `curl -sS -o /dev/null -w '%{http_code}'` (kód) a v prohlížeči (hodnota „Nákup“ proti výstupu legacy sady z IKA-47).
 
-| # | URL | Očekávání po cutoveru (fáze A i D) |
+| # | URL | Očekávání (fáze A po nasazení `dist/` i fáze D) |
 |---|---|---|
 | 1 | `/` | 200, formulář s defaulty |
 | 2 | `/?year=2000&value=1000&target=2025` | 200, režim „Jednotlivě“ |
@@ -319,10 +322,17 @@ Zdroje: `docs/use-cases.md` kap. 0.2 (formát URL), 6.1-6.3 (převod, AC-06C.1-3
 | 16 | `/?year=abc&value=xyz` | 200 s hláškou (dnes 400; vědomá změna, UC-12) |
 | 17 | `/?year=2025&value=1000&target=2020` | 200, cílový rok před rokem počátku |
 | 18 | `/?year=1990&value=1000&target=2025` | 200 s hláškou o nedostupném roce (hranice V0) |
-| 19 | `/index.php?year=2000&value=1000&target=2025` | fáze A: 200 (PHP); fáze D: 404, nebo 301 na `/?...` při schválení 4.2 |
-| 20 | `/Calculator.php` | fáze A: 200 (PHP, soubor existuje); **fáze D: 404** |
-| 21 | `/robots.txt`, `/sitemap.xml` | 200 (po nasazení `dist/`); před ním dnes padají na PHP |
-| 22 | `/neexistujici-cesta` | 200 (SPA fallback; dnes taky 200) |
+| 21 | `/robots.txt`, `/sitemap.xml` | 200 po nasazení `dist/` (před ním dnes padají na PHP) |
+| 22 | `/neexistujici-cesta` | 200 (SPA fallback na `/index.html`; dnes také 200). Platí ve fázi A jen díky fallbacku `/index.html` z 4.1 |
+
+Řádky 19 a 20 závisí na stavu, proto zvlášť:
+
+| # | URL | Před nasazením `dist/` (fáze A) | Fáze A po nasazení `dist/` (okno do fáze D) | Fáze D |
+|---|---|---|---|---|
+| 19 | `/index.php?year=2000&value=1000&target=2025` | 200 (PHP) | **404**, pokud sync-state `index.php` smazal (200, pokud soubor zůstal) | 404, nebo 301 na `/?...` při schválení 4.2 |
+| 20 | `/Calculator.php` | 200 (PHP, soubor existuje) | **404**, pokud smazán; jinak 200 a vydá PHP přes FPM | **404** (po smazání `*.php` i díky `return 404`) |
+
+Pozn.: tvrzení „`/index.php` a `/Calculator.php` vrací 200“ platí jen dokud je sync-state nesmazal. V okně A po cutoveru je jejich přesný stav třeba **zjistit** při ověření (krok 3), ne předpokládat.
 
 Doplňková kontrola hlaviček:
 
@@ -351,7 +361,7 @@ Podle fáze:
 | Situace | Postup |
 |---|---|
 | Fáze A rozbila web | Vrátit zálohovaný vhost (viz výše). Žádná data nejsou dotčena. |
-| `dist/` nasazen, ale web nefunguje | Vhost ve fázi A zůstává; redeploy PHP verze z tagu `legacy-php-final` (FTP deploy dá zpět `www/*.php`; fáze A je s PHP kompatibilní, `index.php` převezme `/`, protože po sync smazání `index.html` zmizí). |
+| `dist/` nasazen, ale web nefunguje | Vhost ve fázi A zůstává; redeploy PHP verze z tagu `legacy-php-final` (FTP deploy vrátí `www/*.php`). **Předpoklad (neověřeno):** FTP sync-state po redeployi smaže i `index.html` (na rozdíl od `assets/` a `data/`, které mohou zůstat), takže `/` převezme `index.php`. **Kontrola:** `curl -s https://inflacni-kalkulacka.cz/ \| grep -c bootstrap` (PHP stránka načítá Bootstrap, nový web ne) a `curl -sI .../` (hlavička `Cache-Control: no-cache` + PHP `X-Cache`). **Fallback:** pokud `/` stále vrací nový `index.html`, ručně ho smazat přes FTP (spolu s `assets/` a `data/`, aby nezůstaly osiřelé); fallback v nginx `index index.php;` v zálohovaném vhostu fáze A lze použít také. |
 | Fáze D rozbila web | Vrátit vhost z fáze A (záloha). Pokud už byly smazány `*.php`/`vendor/`, nejdřív redeploy tagu `legacy-php-final`, potom vhost, jinak by PHP location vracela 404/502. Proto se `*.php` nemažou dřív než po úspěšném ověření v kap. 5 a záloha je tag + vhost. |
 | `nginx -t` selže | Nereloadovat; opravit nebo vrátit zálohu. Běžící nginx dál používá starou konfiguraci. |
 | Cloudflare drží starý `index.html` | Nepravděpodobné (HTML se standardně nekešuje); případně purge cache v Cloudflare. |
@@ -364,13 +374,22 @@ Riziko: 1 vCPU sdílený s dalšími 8+ weby. Změna vhostu je jen `reload` (bez
 
 Prosím o odpověď ano/ne (zapsat do úkolu IKA-26 nebo do PR). Do schválení se na serveru nic nemění.
 
-1. Souhlasíte s **fází A** (zpětně kompatibilní vhost podle 4.1: `index index.html index.php`, `try_files ... /index.php?$args`, cache hlavičky, gzip), kterou provede SRE postupem v repu `sre-taking-care-of-servers` (IKA-53)? **ano / ne**
-2. Souhlasíte s **fází D** (podle 4.2; odstranění PHP location a `fastcgi_cache`, povinné `return 404` pro `\.php$`) po úspěšném cutoveru a ověření ≥ 15 legacy URL (IKA-54)? **ano / ne**
-3. Souhlasíte s **mazáním zbylých `*.php` a `vendor/`** ze serveru těsně před fází D (tag `legacy-php-final` je zálohou)? **ano / ne**
-4. Souhlasíte s tím, že **brotli se v MVP nezapíná** a stačí gzip (Cloudflare komprimuje klientům sám)? Pokud ne: povolujete SRE ověřit na serveru dostupnost brotli modulu a případně jej doinstalovat (dnes neznámé)? **ano / ne**
-5. Mám v fázi D přidat **přesměrování `/index.php?...` na `/?...`** (kap. 4.2), nebo má `/index.php` vracet 404? **přesměrovat / 404**
-6. Souhlasíte s ponecháním `snippets/block-bots.conf`, `limit_req` jen na `location /` (ne na `/assets/` a `/data/`) a `snippets/busy.conf`? **ano / ne**
-7. Souhlasíte, že **parametry `limit_req`, `root`, `listen` a certifikát** se přejmou ze stávajícího vhostu beze změny (tento dokument je neznámé nahrazuje odhadem)? **ano / ne**
-8. Souhlasíte s dobou sledování po fázi D (2 týdny, Search Console a access log) a s rollbackem z kap. 6? **ano / ne**
+1. Souhlasíte s **fází A** (4.1: `index index.html index.php`, `try_files` s fallbackem `/index.html` a pak PHP, PHP location a `fastcgi_cache` beze změny)? **ano / ne**
+2. Souhlasíte, že fázi A provede SRE postupem v repu `sre-taking-care-of-servers` (IKA-53)? **ano / ne**
+3. Souhlasíte s cache hlavičkami z 3.1 (immutable pro `/assets/` a `/data/<datum>/`, `no-cache` pro `manifest.json` a `*.html`, 1 h pro `robots.txt` a `sitemap.xml`)? **ano / ne**
+4. Souhlasíte s kompresí gzip podle 3.2? **ano / ne**
+5. Souhlasíte, že **brotli se v MVP nezapíná**? **ano / ne**
+6. Povolujete SRE ověřit (jen čtením), zda je na serveru brotli modul? **ano / ne**
+7. Povolujete SRE brotli modul na serveru doinstalovat, pokud tam není? **ano / ne**
+8. Souhlasíte s **fází D** (4.2: odstranění PHP location a `fastcgi_cache`, povinné `return 404` pro `\.php$`) až po úspěšném cutoveru a ověření ≥ 15 legacy URL? **ano / ne**
+9. Souhlasíte, že fázi D provede SRE postupem v repu (IKA-54)? **ano / ne**
+10. Souhlasíte s **mazáním zbylých `*.php` a `vendor/`** ze serveru těsně před fází D (tag `legacy-php-final` je zálohou)? **ano / ne**
+11. Má se `/index.php?...` po fázi D **přesměrovat** na `/?...` (301, kap. 4.2)? **ano** (přesměrovat) **/ ne** (vrací 404)
+12. Souhlasíte s ponecháním `snippets/block-bots.conf`? **ano / ne**
+13. Souhlasíte s ponecháním `snippets/busy.conf`? **ano / ne**
+14. Souhlasíte s ponecháním `limit_req` jen v `location ~ \.html$` (dokument), ne na `/assets/` a `/data/`? **ano / ne**
+15. Souhlasíte, že `root`, `listen`, certifikát a parametry `limit_req` se přejmou ze stávajícího vhostu beze změny? **ano / ne**
+16. Souhlasíte s rollbackem z kap. 6 (včetně neověřeného předpokladu o sync-state a ručního fallbacku přes FTP)? **ano / ne**
+17. Souhlasíte se sledováním po fázi D po dobu 2 týdnů (Search Console, access log)? **ano / ne**
 
 Čeká se jen na vlastníka; nic dalšího na serveru se bez odpovědí nespustí.
