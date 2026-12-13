@@ -2,6 +2,10 @@
 
 Stav: IKA-45. Ručně psané CSS bez frameworku, žádné externí fonty ani CDN. Zdroj je `src/styles/`, živý přehled je `styleguide.html` (`npm run build:styleguide`, výstup `dist-styleguide/`, do produkčního `dist/` nejde).
 
+## Podpora prohlížečů
+
+`light-dark()` vyžaduje Baseline 2024 (Chrome 123+, Firefox 120+, Safari 17.5+). Je to vědomé rozhodnutí vzhledem k NF-29 (poslední dvě verze prohlížečů); záložní hodnoty nejsou potřeba.
+
 ## Struktura
 
 `src/styles/index.css` řadí vrstvy `reset, tokens, base, components, utilities`. Komponenty jsou v `src/styles/components/*.css`, pojmenování BEM (`blok__prvek--modifikátor`).
