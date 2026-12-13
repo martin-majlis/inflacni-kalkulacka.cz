@@ -47,11 +47,13 @@ function parseFile<T>(path: string, label: string, validate: ValidateFunction<T>
     return { data: json, errors: [] };
   }
   return {
-    errors: (validate.errors ?? []).map((error) => {
-      const { allowedValues } = error.params as { allowedValues?: readonly unknown[] };
-      const extra = allowedValues ? ` (allowed values: ${allowedValues.join(', ')})` : '';
-      return `${label}: ${error.instancePath || '/'} ${error.message ?? 'invalid'}${extra}`;
-    }),
+    errors: (validate.errors ?? [])
+      .filter((error) => error.keyword !== 'if')
+      .map((error) => {
+        const { allowedValues } = error.params as { allowedValues?: readonly unknown[] };
+        const extra = allowedValues ? ` (allowed values: ${allowedValues.join(', ')})` : '';
+        return `${label}: ${error.instancePath || '/'} ${error.message ?? 'invalid'}${extra}`;
+      }),
   };
 }
 

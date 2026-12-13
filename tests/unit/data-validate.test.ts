@@ -94,22 +94,23 @@ describe('validateDataRoot', () => {
     expect(validateDataRoot(root)).toStrictEqual([]);
   });
 
-  const invalidCases: [string, RegExp][] = [
-    ['bad-version-id', /manifest\.json.*versions\/0\/id.*pattern/u],
-    ['unsorted-manifest', /versions must be sorted ascending by id/u],
-    ['duplicate-id', /duplicate version id 2026-01-02/u],
-    ['series-mismatch', /manifest lists series \[cpi\] but version\.json has \[cpi, wage\]/u],
-    ['year-order', /first_year <= last_final_year <= max_year/u],
-    ['missing-year', /values is missing year 2022/u],
-    ['bad-kind', /cpi\.json.*kind.*allowed values/u],
-    ['bad-status', /cpi\.json.*status.*allowed values/u],
-    ['forecast-in-final-years', /year 2021 is <= last_final_year and must have status final/u],
+  const invalidCases: [string, RegExp, number][] = [
+    ['bad-version-id', /manifest\.json.*versions\/0\/id.*pattern/u, 2],
+    ['unsorted-manifest', /versions must be sorted ascending by id/u, 1],
+    ['duplicate-id', /duplicate version id 2026-01-02/u, 1],
+    ['series-mismatch', /manifest lists series \[cpi\] but version\.json has \[cpi, wage\]/u, 1],
+    ['year-order', /first_year <= last_final_year <= max_year/u, 1],
+    ['missing-year', /values is missing year 2022/u, 1],
+    ['bad-kind', /cpi\.json.*kind.*allowed values/u, 1],
+    ['bad-status', /cpi\.json.*status.*allowed values/u, 1],
+    ['forecast-in-final-years', /year 2021 is <= last_final_year and must have status final/u, 1],
+    ['missing-source', /cpi\.json.*required property 'source'/u, 1],
   ];
 
-  it.each(invalidCases)('rejects %s with a clear message', (name, message) => {
+  it.each(invalidCases)('rejects %s with a clear message', (name, message, count) => {
     const errors = validateDataRoot(join(invalidRoot, name));
 
-    expect(errors.length).toBeGreaterThan(0);
+    expect(errors).toHaveLength(count);
 
     expect(errors.join('\n')).toMatch(message);
   });
