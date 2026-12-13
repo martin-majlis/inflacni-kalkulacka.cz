@@ -1,0 +1,51 @@
+/*
+ * Notices and alerts: .notice.notice--info|warning|error|ok. Use role="alert"
+ * for errors that appear dynamically, role="status" for polite updates.
+ */
+.notice {
+  --notice-color: var(--color-info);
+
+  display: grid;
+  gap: var(--space-1);
+
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--notice-color) 40%, var(--color-surface));
+  border-left: 4px solid var(--notice-color);
+  border-radius: var(--radius-md);
+
+  background: color-mix(in srgb, var(--notice-color) 9%, var(--color-surface));
+}
+
+.notice--warning {
+  --notice-color: var(--color-warning);
+}
+
+.notice--error {
+  --notice-color: var(--color-error);
+}
+
+.notice--ok {
+  --notice-color: var(--color-ok);
+}
+
+.notice__title {
+  font-weight: var(--weight-bold);
+  color: var(--notice-color);
+}
+
+.notice__title::before {
+  content: 'ⓘ';
+  margin-right: 0.4em;
+}
+
+.notice--warning .notice__title::before {
+  content: '⚠';
+}
+
+.notice--error .notice__title::before {
+  content: '✕';
+}
+
+.notice--ok .notice__title::before {
+  content: '✓';
+}

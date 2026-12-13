@@ -1,0 +1,70 @@
+/*
+ * Segmented control (scenario / mode switch) built on native radios, so
+ * arrow keys, Tab and screen readers work without JavaScript.
+ * <fieldset class="segmented"><legend>...</legend>
+ *   <label><input type="radio" name="m"><span>Label</span></label>...
+ */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-md);
+
+  background: var(--color-sunken);
+}
+
+.segmented legend {
+  padding: 0;
+}
+
+.segmented label {
+  position: relative;
+  display: block;
+}
+
+.segmented input {
+  cursor: pointer;
+
+  position: absolute;
+  inset: 0;
+
+  margin: 0;
+
+  opacity: 0;
+}
+
+.segmented span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: var(--tap-size);
+  min-height: var(--tap-size);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+
+  transition:
+    background-color var(--duration-base) var(--ease-out),
+    color var(--duration-base) var(--ease-out);
+}
+
+.segmented input:hover + span {
+  color: var(--color-text);
+}
+
+.segmented input:checked + span {
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.segmented input:focus-visible + span {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 1px;
+}

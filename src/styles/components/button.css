@@ -1,0 +1,82 @@
+/* Buttons: .btn + .btn--primary | .btn--secondary | .btn--text | .btn--icon */
+.btn {
+  cursor: pointer;
+
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+
+  min-height: var(--tap-size);
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+  color: var(--color-accent);
+  text-decoration: none;
+
+  background: transparent;
+
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  transform: none;
+  opacity: 0.55;
+}
+
+.btn--primary {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn--primary:hover:not(:disabled) {
+  color: var(--color-on-accent);
+  background: var(--color-accent-hover);
+}
+
+.btn--secondary {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  background: var(--color-accent-soft);
+}
+
+.btn--text {
+  padding-inline: var(--space-3);
+}
+
+.btn--text:hover:not(:disabled) {
+  background: var(--color-accent-soft);
+}
+
+.btn--icon {
+  width: var(--tap-size);
+  padding: 0;
+}
+
+.btn svg {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+/* Copy-link feedback state set by JS */
+.btn[data-state='done'] {
+  border-color: var(--color-ok);
+  color: var(--color-ok);
+}
