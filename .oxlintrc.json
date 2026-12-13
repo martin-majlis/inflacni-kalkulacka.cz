@@ -106,7 +106,6 @@
     "unicorn/prefer-global-this": "off",
     "import/no-unassigned-import": "off",
     "vitest/prefer-describe-function-title": "off",
-    // Contradicts vitest/prefer-called-times (each flags the other's fix); keep prefer-called-times.
     "vitest/prefer-called-once": "off"
   },
   "overrides": [

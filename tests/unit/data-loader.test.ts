@@ -8,6 +8,7 @@ import {
 } from '../../src/data/loader';
 import type { Manifest, SeriesFile } from '../../src/data/types';
 
+// vitest/prefer-called-once is off in .oxlintrc.json: it contradicts prefer-called-times.
 type FetchFn = NonNullable<Parameters<typeof createDataLoader>[0]>;
 type FetchMock = ReturnType<typeof vi.fn<FetchFn>>;
 
