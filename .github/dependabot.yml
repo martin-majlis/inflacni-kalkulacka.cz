@@ -17,6 +17,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Also update indirect (transitive) dependencies, not only declared ones.
+    allow:
+      - dependency-type: all
     groups:
       lint-tools:
         patterns:
