@@ -5,3 +5,7 @@
 vendor/
 coverage.xml
 coverage.html
+
+node_modules/
+dist/
+coverage/
