@@ -9,6 +9,6 @@ describe('dataUrl', () => {
   });
 
   it('rejects absolute paths', () => {
-    expect(() => dataUrl('/data/manifest.json')).toThrow();
+    expect(() => dataUrl('/data/manifest.json')).toThrow(/must be relative/u);
   });
 });

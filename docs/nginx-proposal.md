@@ -10,18 +10,18 @@
 
 Zdroj: `servers/ubuntu-512mb-nyc1-01.md` (repo `sre-taking-care-of-servers`).
 
-| Fakt | Citace / místo |
-|---|---|
-| Vhost je PHP-FPM, cert platí do 2026-12-03 | tabulka „Nginx vhosts“: `inflacni-kalkulacka.cz \| ✓ \| 2026-12-03 \| PHP-FPM` |
-| Do všech 11 vhostů je vložen `snippets/block-bots.conf` před řádek `server_name` | změna 2026-10-22: „New `snippets/block-bots.conf` (`if ($ai_bot) { return 444; }`) included before every `server_name` line in all 11 enabled vhosts.“ |
-| Vhost má `limit_req zone=perip` (zóna definována mimo vhost; parametry v repu nejsou) | „existing `limit_req zone=perip` now counts real visitors“ (2026-10-21) a „503s from `limit_req`“ (2026-10-22) |
-| Cloudflare `set_real_ip_from` + `real_ip_header CF-Connecting-IP` platí pro všechny vhosty (http-level `conf.d/00-protect.conf`) | změna 2026-10-21 |
-| Vhost má `fastcgi_cache` (zóna `pn`, 200 na 10 min, stale on error/timeout) | „`inflacni-kalkulacka.cz`: new fastcgi cache (zone `pn`, 200 for 10m, stale on error/timeout)“ (2026-10-22) |
-| `snippets/block-multipart.conf` je vložen na začátku `location ~ \.php$` (multipart POST -> 415) | změna 2026-10-21 14:00 UTC |
-| `snippets/busy.conf` (`error_page 502 503 504 = @busy`, vrací `503` s `Retry-After`) je vložen na úrovni serveru před `location ~ \.php$` | změna 2026-10-22 20:00 UTC |
-| `fastcgi_pass` na `unix:/run/php/php-fpm.sock` (pool `www`, PHP 8.3) | `tasks/todo/2026-10-22-ubuntu-512mb-nyc1-01-php-fpm-pool-split.md` |
-| http-level časové limity: `keepalive_timeout 15s`, `client_*_timeout`/`send_timeout 10s`, `fastcgi_*_timeout 3s` | `conf.d/00-protect.conf`, 2026-10-22 |
-| Zálohy dosavadních změn se dělají do `/root/nginx-bak-<datum>/` | tamtéž |
+| Fakt                                                                                                                                      | Citace / místo                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Vhost je PHP-FPM, cert platí do 2026-12-03                                                                                                | tabulka „Nginx vhosts“: `inflacni-kalkulacka.cz \| ✓ \| 2026-12-03 \| PHP-FPM`                                                                         |
+| Do všech 11 vhostů je vložen `snippets/block-bots.conf` před řádek `server_name`                                                          | změna 2026-10-22: „New `snippets/block-bots.conf` (`if ($ai_bot) { return 444; }`) included before every `server_name` line in all 11 enabled vhosts.“ |
+| Vhost má `limit_req zone=perip` (zóna definována mimo vhost; parametry v repu nejsou)                                                     | „existing `limit_req zone=perip` now counts real visitors“ (2026-10-21) a „503s from `limit_req`“ (2026-10-22)                                         |
+| Cloudflare `set_real_ip_from` + `real_ip_header CF-Connecting-IP` platí pro všechny vhosty (http-level `conf.d/00-protect.conf`)          | změna 2026-10-21                                                                                                                                       |
+| Vhost má `fastcgi_cache` (zóna `pn`, 200 na 10 min, stale on error/timeout)                                                               | „`inflacni-kalkulacka.cz`: new fastcgi cache (zone `pn`, 200 for 10m, stale on error/timeout)“ (2026-10-22)                                            |
+| `snippets/block-multipart.conf` je vložen na začátku `location ~ \.php$` (multipart POST -> 415)                                          | změna 2026-10-21 14:00 UTC                                                                                                                             |
+| `snippets/busy.conf` (`error_page 502 503 504 = @busy`, vrací `503` s `Retry-After`) je vložen na úrovni serveru před `location ~ \.php$` | změna 2026-10-22 20:00 UTC                                                                                                                             |
+| `fastcgi_pass` na `unix:/run/php/php-fpm.sock` (pool `www`, PHP 8.3)                                                                      | `tasks/todo/2026-10-22-ubuntu-512mb-nyc1-01-php-fpm-pool-split.md`                                                                                     |
+| http-level časové limity: `keepalive_timeout 15s`, `client_*_timeout`/`send_timeout 10s`, `fastcgi_*_timeout 3s`                          | `conf.d/00-protect.conf`, 2026-10-22                                                                                                                   |
+| Zálohy dosavadních změn se dělají do `/root/nginx-bak-<datum>/`                                                                           | tamtéž                                                                                                                                                 |
 
 **Co v repu NENÍ a co je nutné ověřit na serveru (jen čtením) před implementací:**
 
@@ -53,13 +53,13 @@ Fáze A musí být nasazena **před** krokem 2: bez `index index.html index.php`
 
 ### 3.1 Cache hlavičky
 
-| Cesta | Hlavička | Důvod |
-|---|---|---|
-| `/assets/` (hashované JS/CSS/fonty) | `Cache-Control: public, max-age=31536000, immutable` | název souboru obsahuje hash |
-| `/data/<YYYY-MM-DD>/` | `Cache-Control: public, max-age=31536000, immutable` | verze dat je neměnná (architecture 6.1) |
-| `/data/manifest.json` | `Cache-Control: no-cache` | ukazuje na aktuální verzi dat |
-| `index.html` (a jiné `*.html`) | `Cache-Control: no-cache` | odkazuje na aktuální hashované assety |
-| `robots.txt`, `sitemap.xml` | `Cache-Control: public, max-age=3600` | doplněno návrhem, vlastník může škrtnout |
+| Cesta                               | Hlavička                                             | Důvod                                    |
+| ----------------------------------- | ---------------------------------------------------- | ---------------------------------------- |
+| `/assets/` (hashované JS/CSS/fonty) | `Cache-Control: public, max-age=31536000, immutable` | název souboru obsahuje hash              |
+| `/data/<YYYY-MM-DD>/`               | `Cache-Control: public, max-age=31536000, immutable` | verze dat je neměnná (architecture 6.1)  |
+| `/data/manifest.json`               | `Cache-Control: no-cache`                            | ukazuje na aktuální verzi dat            |
+| `index.html` (a jiné `*.html`)      | `Cache-Control: no-cache`                            | odkazuje na aktuální hashované assety    |
+| `robots.txt`, `sitemap.xml`         | `Cache-Control: public, max-age=3600`                | doplněno návrhem, vlastník může škrtnout |
 
 `no-cache` neznamená „nekešovat“: prohlížeč i Cloudflare se vždy zeptají přes `ETag`/`Last-Modified` (nginx je posílá pro statické soubory) a dostanou levné 304.
 
@@ -302,35 +302,35 @@ To je výjimka z pravidla „žádné přesměrování“ (architecture, kap. 11
 
 Zdroje: `docs/use-cases.md` kap. 0.2 (formát URL), 6.1-6.3 (převod, AC-06C.1-3) a `www/index.php` (parametry `year`, `value`, `values`, `target`, `format`; jiné PHP trasy neexistují, `index.php` obsluhuje všechny cesty). Doména `https://inflacni-kalkulacka.cz`. Ověřuje se `curl -sS -o /dev/null -w '%{http_code}'` (kód) a v prohlížeči (hodnota „Nákup“ proti výstupu legacy sady z IKA-47).
 
-| # | URL | Očekávání (fáze A po nasazení `dist/` i fáze D) |
-|---|---|---|
-| 1 | `/` | 200, formulář s defaulty |
-| 2 | `/?year=2000&value=1000&target=2025` | 200, režim „Jednotlivě“ |
-| 3 | `/?values=1994%3B10000%0A1995%3B10000&target=2025` | 200, „V čase“ |
-| 4 | `/?year=2000&value=1000&values=&target=2025` | 200, prázdné `values` ignorováno, „Jednotlivě“ |
-| 5 | `/?values=1994%3B10000%0D%0A1995%3B10000&target=2025` | 200, `%0D%0A` jako oddělovač |
-| 6 | `/?year=2000&value=1%20000&target=2025` | 200, české mezery v čísle |
-| 7 | `/?year=2000&value=1000,50&target=2025` | 200, desetinná čárka |
-| 8 | `/?year=2000&target=2025` | 200, chybí `value` -> 10000 |
-| 9 | `/?year=2000&value=1000` | 200, chybí `target` -> pravidlo `year - 5` |
-| 10 | `/?value=1000` | 200, chybí `year` -> poslední finální rok |
-| 11 | `/?target=2025` | 200, defaulty |
-| 12 | `/?values=1994%3B10000&target=2020` | 200, jediný řádek |
-| 13 | `/?year=2000&value=1000&target=2025&format=html` | 200 |
-| 14 | `/?year=2000&value=1000&target=2025&format=json` | 200, HTML (JSON se ruší, OQ-04) |
-| 15 | `/?year=2000&value=1000&target=2025&format=xml` | 200, HTML (dnes 301; vědomá změna) |
-| 16 | `/?year=abc&value=xyz` | 200 s hláškou (dnes 400; vědomá změna, UC-12) |
-| 17 | `/?year=2025&value=1000&target=2020` | 200, cílový rok před rokem počátku |
-| 18 | `/?year=1990&value=1000&target=2025` | 200 s hláškou o nedostupném roce (hranice V0) |
-| 21 | `/robots.txt`, `/sitemap.xml` | 200 po nasazení `dist/` (před ním dnes padají na PHP) |
-| 22 | `/neexistujici-cesta` | 200 (SPA fallback na `/index.html`; dnes také 200). Platí ve fázi A jen díky fallbacku `/index.html` z 4.1 |
+| #   | URL                                                   | Očekávání (fáze A po nasazení `dist/` i fáze D)                                                            |
+| --- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 1   | `/`                                                   | 200, formulář s defaulty                                                                                   |
+| 2   | `/?year=2000&value=1000&target=2025`                  | 200, režim „Jednotlivě“                                                                                    |
+| 3   | `/?values=1994%3B10000%0A1995%3B10000&target=2025`    | 200, „V čase“                                                                                              |
+| 4   | `/?year=2000&value=1000&values=&target=2025`          | 200, prázdné `values` ignorováno, „Jednotlivě“                                                             |
+| 5   | `/?values=1994%3B10000%0D%0A1995%3B10000&target=2025` | 200, `%0D%0A` jako oddělovač                                                                               |
+| 6   | `/?year=2000&value=1%20000&target=2025`               | 200, české mezery v čísle                                                                                  |
+| 7   | `/?year=2000&value=1000,50&target=2025`               | 200, desetinná čárka                                                                                       |
+| 8   | `/?year=2000&target=2025`                             | 200, chybí `value` -> 10000                                                                                |
+| 9   | `/?year=2000&value=1000`                              | 200, chybí `target` -> pravidlo `year - 5`                                                                 |
+| 10  | `/?value=1000`                                        | 200, chybí `year` -> poslední finální rok                                                                  |
+| 11  | `/?target=2025`                                       | 200, defaulty                                                                                              |
+| 12  | `/?values=1994%3B10000&target=2020`                   | 200, jediný řádek                                                                                          |
+| 13  | `/?year=2000&value=1000&target=2025&format=html`      | 200                                                                                                        |
+| 14  | `/?year=2000&value=1000&target=2025&format=json`      | 200, HTML (JSON se ruší, OQ-04)                                                                            |
+| 15  | `/?year=2000&value=1000&target=2025&format=xml`       | 200, HTML (dnes 301; vědomá změna)                                                                         |
+| 16  | `/?year=abc&value=xyz`                                | 200 s hláškou (dnes 400; vědomá změna, UC-12)                                                              |
+| 17  | `/?year=2025&value=1000&target=2020`                  | 200, cílový rok před rokem počátku                                                                         |
+| 18  | `/?year=1990&value=1000&target=2025`                  | 200 s hláškou o nedostupném roce (hranice V0)                                                              |
+| 21  | `/robots.txt`, `/sitemap.xml`                         | 200 po nasazení `dist/` (před ním dnes padají na PHP)                                                      |
+| 22  | `/neexistujici-cesta`                                 | 200 (SPA fallback na `/index.html`; dnes také 200). Platí ve fázi A jen díky fallbacku `/index.html` z 4.1 |
 
 Řádky 19 a 20 závisí na stavu, proto zvlášť:
 
-| # | URL | Před nasazením `dist/` (fáze A) | Fáze A po nasazení `dist/` (okno do fáze D) | Fáze D |
-|---|---|---|---|---|
-| 19 | `/index.php?year=2000&value=1000&target=2025` | 200 (PHP) | **404**, pokud sync-state `index.php` smazal (200, pokud soubor zůstal) | 404, nebo 301 na `/?...` při schválení 4.2 |
-| 20 | `/Calculator.php` | 200 (PHP, soubor existuje) | **404**, pokud smazán; jinak 200 a vydá PHP přes FPM | **404** (po smazání `*.php` i díky `return 404`) |
+| #   | URL                                           | Před nasazením `dist/` (fáze A) | Fáze A po nasazení `dist/` (okno do fáze D)                             | Fáze D                                           |
+| --- | --------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
+| 19  | `/index.php?year=2000&value=1000&target=2025` | 200 (PHP)                       | **404**, pokud sync-state `index.php` smazal (200, pokud soubor zůstal) | 404, nebo 301 na `/?...` při schválení 4.2       |
+| 20  | `/Calculator.php`                             | 200 (PHP, soubor existuje)      | **404**, pokud smazán; jinak 200 a vydá PHP přes FPM                    | **404** (po smazání `*.php` i díky `return 404`) |
 
 Pozn.: tvrzení „`/index.php` a `/Calculator.php` vrací 200“ platí jen dokud je sync-state nesmazal. V okně A po cutoveru je jejich přesný stav třeba **zjistit** při ověření (krok 3), ne předpokládat.
 
@@ -358,13 +358,13 @@ Společný postup (stejný styl jako dosavadní zásahy SRE):
 
 Podle fáze:
 
-| Situace | Postup |
-|---|---|
-| Fáze A rozbila web | Vrátit zálohovaný vhost (viz výše). Žádná data nejsou dotčena. |
+| Situace                            | Postup                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fáze A rozbila web                 | Vrátit zálohovaný vhost (viz výše). Žádná data nejsou dotčena.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `dist/` nasazen, ale web nefunguje | Vhost ve fázi A zůstává; redeploy PHP verze z tagu `legacy-php-final` (FTP deploy vrátí `www/*.php`). **Předpoklad (neověřeno):** FTP sync-state po redeployi smaže i `index.html` (na rozdíl od `assets/` a `data/`, které mohou zůstat), takže `/` převezme `index.php`. **Kontrola:** `curl -s https://inflacni-kalkulacka.cz/ \| grep -c bootstrap` (PHP stránka načítá Bootstrap, nový web ne) a `curl -sI .../` (hlavička `Cache-Control: no-cache` + PHP `X-Cache`). **Fallback:** pokud `/` stále vrací nový `index.html`, ručně ho smazat přes FTP (spolu s `assets/` a `data/`, aby nezůstaly osiřelé); fallback v nginx `index index.php;` v zálohovaném vhostu fáze A lze použít také. |
-| Fáze D rozbila web | Vrátit vhost z fáze A (záloha). Pokud už byly smazány `*.php`/`vendor/`, nejdřív redeploy tagu `legacy-php-final`, potom vhost, jinak by PHP location vracela 404/502. Proto se `*.php` nemažou dřív než po úspěšném ověření v kap. 5 a záloha je tag + vhost. |
-| `nginx -t` selže | Nereloadovat; opravit nebo vrátit zálohu. Běžící nginx dál používá starou konfiguraci. |
-| Cloudflare drží starý `index.html` | Nepravděpodobné (HTML se standardně nekešuje); případně purge cache v Cloudflare. |
+| Fáze D rozbila web                 | Vrátit vhost z fáze A (záloha). Pokud už byly smazány `*.php`/`vendor/`, nejdřív redeploy tagu `legacy-php-final`, potom vhost, jinak by PHP location vracela 404/502. Proto se `*.php` nemažou dřív než po úspěšném ověření v kap. 5 a záloha je tag + vhost.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `nginx -t` selže                   | Nereloadovat; opravit nebo vrátit zálohu. Běžící nginx dál používá starou konfiguraci.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Cloudflare drží starý `index.html` | Nepravděpodobné (HTML se standardně nekešuje); případně purge cache v Cloudflare.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 Riziko: 1 vCPU sdílený s dalšími 8+ weby. Změna vhostu je jen `reload` (bez výpadku), staticky obsluhované požadavky jsou levnější než PHP (fáze D sníží zatížení PHP-FPM poolu `www`, který sdílí `submit-sitemap.com`).
 

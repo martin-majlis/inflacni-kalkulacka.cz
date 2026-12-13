@@ -2,7 +2,7 @@
 # See https://pre-commit.com/hooks.html for more hooks
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.4.0
+    rev: v6.0.0
     hooks:
       - id: check-added-large-files
       - id: check-case-conflict
@@ -16,20 +16,77 @@ repos:
       - id: detect-private-key
       - id: end-of-file-fixer
       - id: mixed-line-ending
-      - id: pretty-format-json
-        exclude: ^package-lock\.json$
       - id: trailing-whitespace
+
+  # JS/TS/CSS/HTML checks. Local hooks run the npm scripts, so the tool versions come
+  # only from package.json (run `npm ci` first). CI runs the same hooks.
+  - repo: local
+    hooks:
+      - id: oxlint
+        name: oxlint (JS/TS, type-aware)
+        entry: npm run lint:oxlint --
+        language: system
+        pass_filenames: false
+        files: '\.(ts|js|json)$|^\.oxlintrc\.json$'
+      - id: tsc
+        name: tsc 7 (type check)
+        entry: npm run lint:tsc --
+        language: system
+        pass_filenames: false
+        files: '\.(ts|json)$'
+      - id: prettier
+        name: Prettier (format check)
+        entry: npm run lint:prettier --
+        language: system
+        pass_filenames: false
+        files: '\.(ts|js|json|jsonc|css|html|yaml|yml)$'
+      - id: stylelint
+        name: Stylelint (CSS)
+        entry: npm run lint:stylelint --
+        language: system
+        pass_filenames: false
+        files: '\.(css|json)$|^\.stylelintrc'
+      - id: html
+        name: html-validate (HTML)
+        entry: npm run lint:html --
+        language: system
+        pass_filenames: false
+        files: '\.html$|^\.htmlvalidate\.json$'
+      - id: markdown
+        name: markdownlint (Markdown)
+        entry: npm run lint:markdown --
+        language: system
+        pass_filenames: false
+        files: '\.md$|^\.markdownlint'
+      - id: knip
+        name: knip (unused files, exports, dependencies)
+        entry: npm run lint:knip --
+        language: system
+        pass_filenames: false
+        files: '\.(ts|json)$'
+      - id: jscpd
+        name: jscpd (duplicate code)
+        entry: npm run lint:jscpd --
+        language: system
+        pass_filenames: false
+        files: '\.(ts|css|html)$|^\.jscpd\.json$'
+      - id: lockfile
+        name: lockfile-lint (package-lock.json)
+        entry: npm run lint:lockfile --
+        language: system
+        pass_filenames: false
+        files: '^package-lock\.json$'
 
   - repo: https://github.com/digitalpulp/pre-commit-php.git
     rev: 1.4.0
     hooks:
       - id: php-lint
       - id: php-unit
-#      - id: php-cs-fixer
-#        files: \.(php)$
+      #      - id: php-cs-fixer
+      #        files: \.(php)$
       - id: php-cbf
         files: \.(php)$
         args: [--standard=PSR12 -p -s]
       - id: php-cs
         files: \.(php)$
-        args: [ "--standard=PSR12", "-p", "-s" ]
+        args: ["--standard=PSR12", "-p", "-s"]

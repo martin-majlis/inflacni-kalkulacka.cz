@@ -1,0 +1,10 @@
+config:
+  default: true
+  line-length: false
+  no-inline-html: false
+  # Same sub-headings (Hlavní scénář, ...) repeat under each use case
+  MD024:
+    siblings_only: true
+globs:
+  - README.md
+  - docs/**/*.md

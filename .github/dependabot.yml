@@ -13,7 +13,26 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Also update indirect (transitive) dependencies, not only declared ones.
+    allow:
+      - dependency-type: all
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
+    # Also update indirect (transitive) dependencies, not only declared ones.
+    allow:
+      - dependency-type: all
+    groups:
+      lint-tools:
+        patterns:
+          - "oxlint"
+          - "oxlint-tsgolint"
+          - "stylelint*"
+          - "html-validate"
+          - "markdownlint-cli2"
+          - "knip"
+          - "jscpd"
+          - "lockfile-lint"
+          - "prettier"
+          - "eslint-plugin-regexp"

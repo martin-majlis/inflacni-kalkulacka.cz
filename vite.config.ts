@@ -2,7 +2,7 @@ import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 const siteOrigin = (process.env.SITE_ORIGIN ?? 'https://inflacni-kalkulacka.cz').replace(
-  /\/+$/,
+  /\/+$/u,
   '',
 );
 const beta = process.env.BETA === '1';
