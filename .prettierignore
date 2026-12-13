@@ -8,5 +8,5 @@ docs/
 *.md
 composer.lock
 package-lock.json
-audit.log
+# Existing file with its own style (not reformatted by Prettier)
 .pre-commit-config.yaml
