@@ -1,6 +1,6 @@
 # Inflační kalkulačka – architektura
 
-Stav: návrh (IKA-2), revize 0; vstup: `docs/use-cases.md` (IKA-1, schváleno). Autor: architekt. Datum: 2026-12-13.
+Stav: návrh (IKA-2), revize 1 (review IKA-44); vstup: `docs/use-cases.md` (IKA-1, schváleno). Autor: architekt. Datum: 2026-12-13.
 
 Dokument říká, **jak** web postavit. Co má dělat, je v `docs/use-cases.md`; odkazy typu UC-01, AC-02.5, NF-14, OQ-02 míří tam. Co jsem neověřil (hosting, licence, přesné datové sady), je označeno **[NEOVĚŘENO]**.
 
@@ -12,7 +12,7 @@ Dokument říká, **jak** web postavit. Co má dělat, je v `docs/use-cases.md`;
 |---|---|
 | Architektura | **Čistě statický web** (HTML + TypeScript → JS bundle, data jako statické JSON soubory, build krok povolen). **Žádný serverový kód v základním návrhu.** Veškerá logika výpočtu existuje v **jediné implementaci (TypeScript)**. **Rozhodnutí vlastníka: žádná serverová část a žádné API** (kap. 2.4); náhledy odkazů jsou generické, `format=json` se nepodporuje. |
 | Build | Vite 6+ (build + dev server), Node 22 LTS jen v CI a pro vývojáře; na hostingu Node není potřeba. |
-| UI | Vanilla TS (malé render funkce, žádný framework), Bootstrap 5 **jen CSS** (self-hosted z npm, bez Bootstrap JS), vlastní tenká CSS vrstva. |
+| UI a styly | Vanilla TS (malé render funkce, žádný framework). **Bez Bootstrapu a bez CSS frameworku** (rozhodnutí vlastníka): ručně psané moderní CSS s design tokeny (CSS custom properties), světlý i tmavý režim, viz 2.5. |
 | Graf | **Chart.js 4**, tree-shaken (jen Line, Bar, scales, Tooltip, Legend, Filler) + 2 malé vlastní pluginy (referenční/svislá čára). |
 | Data | Neměnné JSON balíky `data/<YYYY-MM-DD>/…` + `data/manifest.json`, součást repozitáře a nasazené jako statické soubory (jediný zdroj pravdy pro kalkulačku, metodiku i budoucí export). |
 | Testy | Vitest (jednotkové, V0 fixtury, legacy sada), Playwright + axe (e2e, přístupnost), Lighthouse CI (výkon). |
@@ -60,7 +60,8 @@ Zamítnuté alternativy:
 │   ├── texts/                # šablony vět, citace (jedno místo, NF-26)
 │   ├── chart/                # obaly nad Chart.js
 │   ├── ui/                   # stav, render, formuláře, tabulka, lišty, tlačítka
-│   └── styles/
+│   └── styles/               # tokens.css, base.css, components/*.css (design systém, 2.5)
+├── styleguide.html           # stránka stylů, jen v `vite build --mode styleguide`, ne do produkčního dist/
 ├── public/                   # kopíruje se beze změny do dist/
 │   ├── data/                 # manifest.json + <verze>/…  (viz kap. 6)
 │   ├── robots.txt, sitemap.xml   # (cache hlavičky jsou věc nginx konfigurace, viz 10.3)
@@ -95,6 +96,20 @@ Zamítnuté alternativy:
 | (F2) OG obrázek s grafem | Nelze; odloženo. |
 
 **Možné budoucí rozšíření (bez úkolů):** Pokud by se někdy ukázaly náhledy s výsledkem nebo výpočetní API jako nutné, realistická cesta je malá Go služba podle vzoru `prime-numbers.info` (Docker image `FROM scratch` ~17 MB, ~41 MB RSS, GHCR, ruční „Release“ workflow, `pn-swap`, nginx proxy na loopback; změna vhostu přes repo SRE se souhlasem vlastníka). Výpočet by se tam musel buď zrcadlit (hlídat golden testy proti TypeScriptu), nebo sdílet přes edge funkci v TypeScriptu. PHP-FPM se nedoporučuje (sdílený pool zahlcený floodem scraperů v 10/2026). Go se nepoužije pro build.
+
+### 2.5 Stylování a design systém (rozhodnutí vlastníka: bez Bootstrapu)
+
+Bootstrap se v původním webu použil jen z neznalosti frontendu. Nový web má být **krásná, moderní aplikace**, ne šablona z frameworku. Zvolený přístup:
+
+- **Ručně psané moderní CSS** bez frameworku, členěné `@layer reset, tokens, base, components, utilities`. Používáme to, co prohlížeče z NF-29 umí nativně: custom properties, `clamp()` pro fluidní typografii a spacing, grid a flex, container queries, `:focus-visible`, `color-scheme`, `prefers-color-scheme`, `prefers-reduced-motion`.
+- **Design tokeny** (`src/styles/tokens.css`): barvy (povrchy, text, akcent, stavové ok/varování/chyba/info, prognóza), **datové barvy grafů** (`--chart-1..6`, `--chart-forecast`, osy, mřížka), typografie (fluidní měřítko, `tabular-nums` pro čísla), spacing (základ 4 px), radius, stíny, motion. Tmavý režim přepisuje jen hodnoty tokenů; ruční přepínač je později možný přes `data-theme` bez změny komponent.
+- **Komponenty jako CSS třídy + HTML vzory** (tlačítka, pole formulářů, karta s výsledkem, tabulka, lišty a výstrahy, přepínač scénářů, štítek prognózy, patička, kostra stránky), dokumentované na `styleguide.html` (další vstup Vite jen v režimu `styleguide`, do produkčního `dist/` nejde; ověřuje se axe a Lighthouse).
+- **Grafy** čtou barvy z tokenů (`src/chart/theme.ts`, `getComputedStyle(:root)`), takže světlý/tmavý režim a paleta jsou na jednom místě; prognóza se nikdy nerozlišuje jen barvou (NF-05).
+- **Fonty:** systémový font stack, bez externích fontů a CDN (NF-13, žádná cena na výkon). Vlastní variabilní font jen na přání vlastníka (self-hosted woff2 subset, ~30 kB), ne v MVP.
+- **Rozpočet (NF-12):** CSS < 20 kB gzip, JS < 150 kB gzip, hlídá `size-limit` v CI (IKA-23).
+- **Úkol:** IKA-45 (Design systém) jde hned po scaffoldu IKA-5 paralelně s datovými úkoly; na něm závisí všechny UI a chart úkoly.
+
+Zdůvodnění: framework (Bootstrap, Tailwind, utility knihovny) by přinesl vzhled, který vlastník nechce, a desítky kB CSS, z nichž web použije zlomek; aplikace má ~10 komponent, na které stačí vlastní CSS s tokeny. Dává plnou kontrolu nad vzhledem, tmavým režimem a grafy a nepřidává závislost. Cena: komponenty se píšou ručně a přístupnost se musí ověřovat sama (axe v CI).
 
 ---
 
@@ -157,27 +172,30 @@ AppState = {
 | **OQ-03** Historie | **Přijato doporučení designu:** `replaceState` při každé změně (debounce 150 ms), `pushState` pouze po „potvrzení“ (blur / Enter / změna selectu / klik na rok v tabulce nebo grafu) a nejvýše 1× za ustálenou změnu (debounce 1 s). Stav se při `popstate` vždy znovu spočítá z URL. | Jednoduché, a Zpět nevrací mezistavy při psaní (AC-03.4). |
 | **OQ-04** `format=json` | **Rozhodnuto vlastníkem: nepodporuje se.** Stránka se otevře normálně, `format` se ignoruje a JS ho z URL odstraní; JSON se nevrací. UC-13 (API) mimo rozsah; `/data/<verze>/*.json` jsou interní zdroj webu. | Dnešní JSON vrací `result: null`. Před cutoverem jen informativně zkontrolovat logy. |
 | **OQ-05** Délka URL | **Měkký limit 2 000 znaků kanonické URL, tvrdý 8 000.** Nad měkkým limitem: výpočet běží, URL se zapisuje, ale zobrazí se výstraha „Odkaz je dlouhý a nemusí fungovat ve všech aplikacích; zkraťte řady nebo použijte rozsahy“. Nad tvrdým: URL se nepřepisuje, „Kopírovat odkaz“ je zakázáno s vysvětlením. Bez komprese. | 100 řádků ≈ 1 500 znaků (UC-02) projde. Čitelnost a ruční editace URL jsou cennější než komprese; Apache má výchozí limit řádku požadavku 8 190. |
-| **OQ-06** Předgenerované stránky | **Ne v MVP.** Do `sitemap.xml` jen `/` a `/metodika/`.  | Nekonečný prostor dotazů, riziko duplicit; přínos pro SEO nepotvrzen. Revize po F2 podle dat z analytiky. |
+| **OQ-06** Předgenerované stránky | **Ne v MVP.** Do `sitemap.xml` jen `/` a `/metodika/`.  | Nekonečný prostor dotazů, riziko duplicit; přínos pro SEO nepotvrzen. Případná revize po F2 podle dat ze Search Console. |
 | **OQ-07** Aktualizace dat | **Ruční PR s nástrojem + automatické upozornění.** Skript `scripts/data/new-version` stáhne/načte zdroj (ČSÚ CSV, ČNB prognóza), vytvoří **celou kopii** nové verze a doplní manifest; člověk zkontroluje diff a přiloží PR; CI spustí validaci schématu a testy. Měsíční GitHub Action (cron) jen otevře issue „Zkontrolovat nová data ČSÚ“, pokud se změnilo datum vydání zdroje. Celé kopie verzí (desítky kB). Detail v kap. 6.5. | Důvěryhodnost dat je pro média klíčová – člověk musí schválit. NF-22 (do 7 dní) splní issue-notifikace. |
-| **OQ-08** Zmizí „Úspory“ | **Potvrzení vlastníka doporučeno** (výchozí postup = přijato doporučení designu): „Úspory“ v MVP chybí, `view=drawer` je Později; opravená čísla (460 → 466 Kč) se uvedou v changelogu metodiky. | Dnešní číslo je metodicky chybné (0.3/1). **Needs owner decision (potvrzení)**, doporučená volba: přijmout. |
+| **OQ-08** Zmizí „Úspory“ | **Potvrzení vlastníka doporučeno** (výchozí postup = přijato doporučení designu): „Úspory“ v MVP chybí, `view=drawer` je Později; opravená čísla (460 → 466 Kč) se uvedou v changelogu metodiky. **Rozhodnuto vlastníkem (2026-12-13): potvrzeno** - „Úspory“ vypuštěny, změna 460 → 466 Kč přijata. | Dnešní číslo je metodicky chybné (0.3/1). **Needs owner decision (potvrzení)**, doporučená volba: přijmout. |
 | **OQ-09** Zdroj prognózy / `max_year` | Prognóza: **ČNB (čtvrtletní „Prognóza“ – CPI, průměr roku)**, jinak MF „Makroekonomická predikce“ jako záloha. Za horizontem prognózy předpoklad 2 % (cíl ČNB). `max_year` = poslední rok prognózy + dopočet do 2 % tak, aby `max_year ≈ rok publikace + 7…10` (V0 pevně 2033 = beze změny dnešní chování). Volí se při přípravě verze, zapisuje do `version.json`. | Beze změny oproti doporučení designu; formát to umožňuje bez kódu. |
 | **OQ-10** Čistá mzda | **Později**; nepočítat vlastním modelem. Pokud, pak jen z ověřeného oficiálního zdroje (ne zdroj ČSÚ pro roční řadu čisté mzdy neověřen **[NEOVĚŘENO]**). | Riziko chyb a kritiky; mimo MVP. |
-| **OQ-11** CPI: zaokrouhlené míry vs. indexy | **V0 = dnešní tabulka (zaokrouhlené míry na 0,1 %) beze změny**, aby testy a legacy sedly. **První aktualizace po V0 přechází na přesnější zdroj** (ČSÚ indexy; model dat to umí – `kind: "rate"` i `kind: "level"`, viz 6.2). Legacy odkazy bez `data` se počítají z aktuální verze (vědomé, UC-03/A3). **Needs owner decision (potvrzení)**: souhlas s tím, že čísla legacy odkazů se po první aktualizaci mohou o desetiny % změnit; doporučení: souhlasit a zapsat do changelogu. | Přesnost zdroje; reprodukovatelnost zajišťuje `data=`. |
+| **OQ-11** CPI: zaokrouhlené míry vs. indexy | **V0 = dnešní tabulka (zaokrouhlené míry na 0,1 %) beze změny**, aby testy a legacy sedly. **První aktualizace po V0 přechází na přesnější zdroj** (ČSÚ indexy; model dat to umí – `kind: "rate"` i `kind: "level"`, viz 6.2). Legacy odkazy bez `data` se počítají z aktuální verze (vědomé, UC-03/A3). **Needs owner decision (potvrzení)**: souhlas s tím, že čísla legacy odkazů se po první aktualizaci mohou o desetiny % změnit; doporučení: souhlasit a zapsat do changelogu. **Rozhodnuto vlastníkem (2026-12-13): potvrzeno** - V0 beze změny (parita s legacy); první nová verze může změnit čísla 2024/2025. | Přesnost zdroje; reprodukovatelnost zajišťuje `data=`. |
 | **OQ-12** Revize dat | Každá revize = **nová verze** (nikdy editace staré). `version.json` má `changelog` (strojově i lidsky čitelný); Metodika ho zobrazuje; citace nese id verze. U řad, které se zpětně revidují (HDP, F2), se v metadatech uvede `revisions: true`. | Plyne z 1.1. |
-| **OQ-13** Licence | Z veřejných zdrojů: otevřená data ČSÚ (data.csu.gov.cz, podmínky užití dat.gov.cz: „neobsahuje autorská díla…“, volné užití s uvedením zdroje); na stránce ČSÚ „CC BY 4.0“ – **[NEOVĚŘENO]** přesné znění pro každou datovou sadu. Povinnost: u každé řady uvádět „Zdroj: ČSÚ“ + dataset + datum stažení; to už požadují UC-05/11. Prognóza ČNB: citovat zdroj a datum vydání **[NEOVĚŘENO]** licenční podmínky. **Needs owner decision** (ověřit, než se datové soubory veřejně dokumentují jako „API“); doporučení: uvést CC BY 4.0 + odkaz na podmínky ČSÚ a v Metodice mít sekci „Licence“. | – |
-| **OQ-14** Embed | Samostatná statická stránka **`/embed/`** (`embed/index.html`, stejný bundle s režimem `embed`), ne parametr hlavní stránky. Hlavička CSP `frame-ancestors *` jen pro `/embed/` přes nginx (`add_header Content-Security-Policy "frame-ancestors *"` jen pro `location /embed/`; změna vhostu = úkol s *owner approval*). Hlavní stránka může dostat `X-Frame-Options: SAMEORIGIN`. F2. | Oddělený CSP, jednodušší analytika (AC-10.2). |
-| **OQ-15** Analytika | **Needs owner decision.** Doporučení: **GoatCounter** (hostovaný, bez cookies, zdarma pro nekomerční užití; vlastní události přes `window.goatcounter.count`) – alternativně Plausible (placený) nebo self-host Umami (potřeba Node/DB, na FTP hostingu nelze). Záložně: pouze přístupové logy (neumí události NF-28). Implementace: jediný modul `ui/analytics.ts` s no-op fallbackem a vypnutím při `navigator.doNotTrack`. | Nutná volba služby a účtu na straně vlastníka. |
-| **OQ-16** Datová sada `wage` | **ČSÚ „Mzdy, náklady práce – časové řady“ (produkt `pmz_cr`, kód 110030-26)**, tab. 1 „Průměrná hrubá měsíční mzda a průměrný počet zaměstnanců (na přepočtené počty)“, roční data; otevřená data: DataStat sada **MZDR** (`https://data.csu.gov.cz/opendata/sady/MZDR`, kumulace 1–4Q = rok, od roku 2000 – **ověřeno ve vyhledávání, obsah nestažen**). Pro 1993–1999 je třeba starší řada (ČSÚ „Časové řady základních ukazatelů statistiky práce“, tab. 40 – národní hospodářství, fyzické osoby, 1993–2008) → **metodický zlom (fyzické vs. přepočtené osoby, OKEČ vs. CZ-NACE)**. **Rozhodnutí:** `wage` začíná **rokem 2000** (v MVP bez zlomu), zlom 1993–1999 se neřeší; `first_year` v metadatech řady určuje nabídku let (UC-07/A1: „Řada je dostupná od roku 2000“). Medián (`wage_median`) F2. **Needs owner decision (potvrzení)**: souhlas s `wage` od roku 2000; doporučení: souhlasit (alternativa: spojit s řadou 1993–1999 a zobrazit poznámku o zlomu). **[NEOVĚŘENO]**: že MZDR obsahuje agregát „národní hospodářství celkem“ za rok a jeho přesný kód. | Vyhnutí se nepřesné spojené řadě; poctivé metadaty. |
+| **OQ-13** Licence | Z veřejných zdrojů: otevřená data ČSÚ (data.csu.gov.cz, podmínky užití dat.gov.cz: „neobsahuje autorská díla…“, volné užití s uvedením zdroje); na stránce ČSÚ „CC BY 4.0“ – **[NEOVĚŘENO]** přesné znění pro každou datovou sadu. Povinnost: u každé řady uvádět „Zdroj: ČSÚ“ + dataset + datum stažení; to už požadují UC-05/11. Prognóza ČNB: citovat zdroj a datum vydání **[NEOVĚŘENO]** licenční podmínky. **Needs owner decision** (ověřit, než se datové soubory veřejně dokumentují jako „API“); doporučení: uvést CC BY 4.0 + odkaz na podmínky ČSÚ a v Metodice mít sekci „Licence“. **Rozhodnuto vlastníkem (2026-12-13): doporučený postup přijat**; znění licence/atribuce musí implementující úkol (IKA-30) ověřit proti skutečným podmínkám ČSÚ/ČNB (akceptační kritérium), bez samostatné brány vlastníka. | – |
+| **OQ-14** Embed | Samostatná statická stránka **`/embed/`** (`embed/index.html`, stejný bundle s režimem `embed`), ne parametr hlavní stránky. Hlavička CSP `frame-ancestors *` jen pro `/embed/` přes nginx (`add_header Content-Security-Policy "frame-ancestors *"` jen pro `location /embed/`; změna vhostu = úkol s *owner approval*). Hlavní stránka může dostat `X-Frame-Options: SAMEORIGIN`. F2. | Oddělený CSP, jednodušší CSP (AC-10.2). |
+| **OQ-15** Analytika | **Rozhodnuto vlastníkem (2026-12-13): žádná analytika.** Web nemá žádný měřicí skript, cookies ani události; NF-27/NF-28 se neimplementují; v CSP se nepočítá s žádnými externími doménami. | Soukromí, výkon, jednoduchost. |
+| **OQ-16** Datová sada `wage` | **ČSÚ „Mzdy, náklady práce – časové řady“ (produkt `pmz_cr`, kód 110030-26)**, tab. 1 „Průměrná hrubá měsíční mzda a průměrný počet zaměstnanců (na přepočtené počty)“, roční data; otevřená data: DataStat sada **MZDR** (`https://data.csu.gov.cz/opendata/sady/MZDR`, kumulace 1–4Q = rok, od roku 2000 – **ověřeno ve vyhledávání, obsah nestažen**). Pro 1993–1999 je třeba starší řada (ČSÚ „Časové řady základních ukazatelů statistiky práce“, tab. 40 – národní hospodářství, fyzické osoby, 1993–2008) → **metodický zlom (fyzické vs. přepočtené osoby, OKEČ vs. CZ-NACE)**. **Rozhodnutí:** `wage` začíná **rokem 2000** (v MVP bez zlomu), zlom 1993–1999 se neřeší; `first_year` v metadatech řady určuje nabídku let (UC-07/A1: „Řada je dostupná od roku 2000“). Medián (`wage_median`) F2. **Needs owner decision (potvrzení)**: souhlas s `wage` od roku 2000; doporučení: souhlasit (alternativa: spojit s řadou 1993–1999 a zobrazit poznámku o zlomu). **[NEOVĚŘENO]**: že MZDR obsahuje agregát „národní hospodářství celkem“ za rok a jeho přesný kód. **Rozhodnuto vlastníkem (2026-12-13): potvrzeno** - `wage` z ČSÚ MZDR od roku 2000; přesný kód datové sady ověří IKA-32 při implementaci. | Vyhnutí se nepřesné spojené řadě; poctivé metadaty. |
 
-### 4.1 Vyžaduje rozhodnutí vlastníka (souhrn)
+### 4.1 Rozhodnutí vlastníka (souhrn, 2026-12-13)
 
-| OQ | Co | Doporučená volba |
-|---|---|---|
-| OQ-08 | „Úspory“ zmizí z MVP, čísla se opraví | Přijmout |
-| OQ-11 | Po první aktualizaci se legacy čísla mohou lehce změnit; přechod na přesnější indexy ČSÚ | Přijmout |
-| OQ-13 | Licenční podmínky ČSÚ/ČNB pro datové soubory a CSV | Ověřit, uvést CC BY / zdroj |
-| OQ-15 | Nástroj analytiky (účet, případně platba) | GoatCounter |
-| OQ-16 | `wage` od roku 2000 | Přijmout |
+| OQ | Rozhodnutí |
+|---|---|
+| OQ-02, OQ-04 | Čistě statický web bez serverové části; generické og, `format=json` se nepodporuje (2.4). |
+| OQ-08 | Potvrzeno: „Úspory“ vypuštěny, 460 → 466 Kč přijato. |
+| OQ-11 | Potvrzeno: V0 beze změny, první nová verze může změnit 2024/2025. |
+| OQ-13 | Doporučený postup přijat; znění licence ověří IKA-30 proti skutečným podmínkám. |
+| OQ-15 | Žádná analytika. |
+| OQ-16 | Potvrzeno: `wage` z ČSÚ MZDR od 2000. |
+| Styly | Bez Bootstrapu, vlastní CSS s tokeny (2.5). |
+| Nginx / produkce | **Zatím neschváleno**; změny vhostu (IKA-26, IKA-53, IKA-54) zůstávají `owner-approval`. |
 
 ### 4.2 Poznámky recenzenta (kap. 4.5 / UC-07)
 
@@ -292,7 +310,7 @@ Soubory publikované verze se **nikdy nemění**; validační skript v CI porovn
   "values": {
     "1993": { "v": 20.8 },
     "2025": { "v": 2.6 },
-    "2026": { "v": 2.2, "status": "forecast", "source": "ČNB", "issued": "2026-11" },
+    "2026": { "v": 2.2, "status": "forecast", "source": "ČNB", "issued": "2026-11" }  /* hodnota issued je ILUSTRATIVNÍ; skutečné datum vydání prognózy určí úkol IKA-7 (nebo pole vynechá) */,
     "2027": { "v": 2.0, "status": "assumption", "source": "cíl ČNB" }
   }
 }
@@ -351,10 +369,11 @@ Alternativa při překročení rozpočtu: uPlot + ruční plugin pro sloupce (ro
 |---|---|---|---|
 | Jednotkové – jádro | Vitest | `calc/*` s fixturou **V0** a **TEST-W** (`W(2000)=10000`, `W(2025)=40000`); AC-01.1–01.3, 02.1, 02.2, 04.1, 06.0, 06.3, 07.5–07.8; vlastnost `k·k⁻¹ = 1` (fast-check nebo smyčka přes všechny páry let) | AC |
 | Jednotkové – URL | Vitest | `url/serialise` (pořadí, vynechání defaultů, čísla), `url/values` (AC-02.5 – 4 uvedené případy + náhodné round-trip), UC-12 tabulka (řádek = test, AC-12.1) | 4.5 |
-| Legacy sada | Vitest | `tests/fixtures/legacy-urls.json`: **≥ 15** záznamů `{query, expectedMode, expectedCanonical, expectedMain}`. Očekávané hodnoty se **vygenerují jednorázově starým PHP** (`scripts/legacy-golden.php` volá `Calculator`/`Parser`) a commitnou; AC-06C.1/.2. Obsahuje: příklady z 0.2; `%3B`/`%0A`/`%0D%0A`; české čísla (`12 345,67`, `10+000.24`); chybějící `year`/`target`/`value`; `values=` prázdné; `values`+`value` současně; `format=json`, `format=xml`; roky na hranicích 1993, 2033; neplatné (`year=2040`); odkazy z tabulek. | AC-06C |
+| Legacy sada | Vitest | `tests/fixtures/legacy-urls.json`: **≥ 15** záznamů `{query, expectedMode, expectedCanonical, expectedMain}`. Starý PHP (`scripts/legacy-golden.php` volá `Calculator`/`Parser`, IKA-47) vygeneruje **jen hlavní výsledek** (`expectedMain`); `expectedMode` a `expectedCanonicalQuery` se **odvodí ručně** podle use-cases 6.2. Výsledek nesmí záviset na datu spuštění: u URL bez `year`/`target` generátor dostane pevné datum, nebo se očekávání odvodí ručně z V0 (`last_final_year` = 2025). Chybí-li PHP: Docker `php:8.3-cli` nebo jednorázový workflow se `setup-php`. AC-06C.1/.2. Obsahuje: příklady z 0.2; `%3B`/`%0A`/`%0D%0A`; české čísla (`12 345,67`, `10+000.24`); chybějící `year`/`target`/`value`; `values=` prázdné; `values`+`value` současně; `format=json`, `format=xml`; roky na hranicích 1993, 2033; neplatné (`year=2040`); odkazy z tabulek. | AC-06C |
 | Formát a texty | Vitest | tabulka čísel (kap. 8), `plural` (1, 2, 5, 21, 22, 25), záporné, šablony (AC-05.4) | NF-25 |
 | Datová integrita | Vitest + skript v CI | schema validace verzí; neměnnost; shoda V0 s `YEAR_TABLE`; `first_year ≤ last_final_year ≤ max_year` | NF-32 |
 | E2E | Playwright (Chromium, + WebKit a Firefox v nočním běhu) proti `dist/` obslouženému statickým serverem (`vite preview`) | UC-01…03, 12 scénáře; AC-01.4 (měřit < 200 ms), 01.7, 01.8, 02.3 (paste), 02.6 (100 položek), 03.1–03.4, 12.2, 12.3 (žádná chyba v konzoli), legacy sada v prohlížeči; **axe-core** na všech stavech (NF-05, NF-09) | AC |
+| E2E data | `npm run build:e2e` | Proměnná `E2E_DATA_DIR=tests/fixtures/data` při buildu zkopíruje fixture (V0, TEST-W) místo `public/data` do `dist-e2e/`; `vite preview` obsluhuje `dist-e2e/`. **E2E nikdy neběží proti `public/data`** (po publikaci V1 by se změnila čísla). Noční běh WebKit a Firefox (NF-29) definuje IKA-23. | NF-29 |
 | Výkon | Lighthouse CI (mobile, Slow 4G) + `size-limit` | NF-10, NF-12; práh jako varování → později chyba | NF |
 | Vizuální | ručně / screenshoty v e2e na 320 a 375 px (bez porovnávání) | NF-01, NF-02 | |
 
@@ -372,7 +391,7 @@ Pokrytí: cíl 90 % řádků v `src/calc`, `src/url`, `src/format`, `src/texts` 
 
 ### 10.2 Cílový stav
 
-`code-quality.yaml` (PR a push do `main`, týdenní cron jako dnes):
+`code-quality.yaml` (PR a push do `main`, týdenní cron jako dnes). **Základní Node CI (kroky 1-4 + build) přichází hned po scaffoldu (IKA-46)**, aby všechny další úkoly měly lint/test/build kontrolu; e2e, size-limit, Lighthouse a noční běh WebKit/Firefox (NF-29) přidává IKA-23:
 
 1. `setup-node` (22) + `npm ci`.
 2. `npm run lint` (ESLint + Prettier check + `tsc --noEmit`).
@@ -384,17 +403,17 @@ Pokrytí: cíl 90 % řádků v `src/calc`, `src/url`, `src/format`, `src/texts` 
 8. Codecov upload (lcov z Vitestu).
 9. `pre-commit` zůstává (JSON/YAML/whitespace); PHP hooky a PHP kroky CI (composer, phpcs, phpunit) se **odstraní při cutoveru** spolu se starým `www/`.
 
-`deploy.yaml`: po CI na `main`: `npm ci && npm run build`, FTP-Deploy-Action s `local-dir: ./dist/`, **stejné `server-dir`** jako dnes (aktivuje se až při cutoveru, kap. 11). Do cutoveru: `workflow_dispatch` nasazující na zkušební podadresář `.../www/beta/` (bude dostupný jen pokud ho nginx vhost obslouží – ověřit; jinak se zkouší lokálně přes `vite preview` a po úpravě vhostu viz 10.3). FTP akce nesmí vynechat `data/**`, `dangerous-clean-slate` zůstává vypnutý. Hosting lze později nahradit jen výměnou deploy kroku.
+`deploy.yaml`: po CI na `main`: `npm ci && npm run build`, FTP-Deploy-Action s `local-dir: ./dist/`, **stejné `server-dir`** jako dnes (aktivuje se až při cutoveru, kap. 11). Do cutoveru: `workflow_dispatch` nasazující na zkušební podadresář `.../www/beta/` (IKA-24, hned po scaffoldu; vyžaduje `FTP_*` secrets, jinak skončí popisem pro vlastníka). **Base path:** Vite `base: './'`, data a manifest se načítají přes `dataUrl()` relativně k `document.baseURI`, `replaceState` zachovává `location.pathname`, canonical se skládá z `location.origin + location.pathname`, statický canonical v `index.html` bere `SITE_ORIGIN`; beta build (`BETA=1`) má `noindex`. Funkčnost v `/beta/` ověřuje IKA-52. FTP akce nesmí vynechat `data/**`, `dangerous-clean-slate` zůstává vypnutý. Hosting lze později nahradit jen výměnou deploy kroku.
 
 ### 10.3 Změny na serveru (nginx) – vyžadují souhlas vlastníka
 
-Na sdíleném produkčním stroji (`ubuntu-512mb-nyc1-01`, konfigurace v repu `sre-taking-care-of-servers`; **toto repo je pro architekta jen ke čtení**). Samostatný úkol IKA-26 (tag `owner-approval`), nic z toho se nedělá bez schválení:
+Na sdíleném produkčním stroji (`ubuntu-512mb-nyc1-01`, konfigurace v repu `sre-taking-care-of-servers`; **toto repo je pro architekta jen ke čtení**). Nic se na stroji neděje bez schválení vlastníka. Úkoly: IKA-26 (návrh + žádost, bez závislostí), IKA-53 (aplikace fáze A), IKA-54 (fáze D), všechny `owner-approval`.
 
-1. Vhost `inflacni-kalkulacka.cz`: `index index.html;`, `location / { try_files $uri $uri/ /index.html; }` (query string se ignoruje), odstranit `location ~ \.php$` a `fastcgi_cache` (a zvážit, zda ponechat snippet `block-bots.conf` a `limit_req`), `error_page`/`busy.conf` už není potřeba.
-2. Cache hlavičky: `/assets/` `Cache-Control: public, max-age=31536000, immutable`; `/data/<YYYY-MM-DD>/` totéž; `/data/manifest.json`, `/index.html` `no-cache`; gzip/brotli pro `.json`, `.js`, `.css`, `.html`.
-3. Případně CSP pro `/embed/` (F2) a nová pravidla pro `/beta/` v době zkušebního provozu.
-4. Rollback: záloha vhostu, `nginx -t`, reload; stará PHP verze zůstává v tagu `legacy-php-final`.
-5. Po přepnutí: smazat starý `index.php` ze serveru (přes FTP), ověřit `curl` na ≥ 15 legacy URL.
+**Fáze A - zpětně kompatibilní (před nasazením `dist/`):** `index index.html index.php;`, `try_files $uri $uri/ /index.php?$args` (PHP zatím funguje dál), `location ~ \.php$` a `fastcgi_cache` **zatím ponechat**; cache hlavičky: `/assets/` a `/data/<YYYY-MM-DD>/` `Cache-Control: public, max-age=31536000, immutable`, `/data/manifest.json` a `index.html` `no-cache`; gzip/brotli pro `.json`, `.js`, `.css`, `.html`.
+
+**Fáze D - po cutoveru:** nejdřív smazat ze serveru zbylé `*.php` a `vendor/`; potom `location / { try_files $uri $uri/ /index.html; }`, odstranit `location ~ \.php$` a `fastcgi_cache` a **povinně** `location ~ \.php$ { return 404; }` (bez PHP location by nginx zbylé `.php` soubory, např. `Calculator.php`, vydával jako text). Zvážit ponechání `block-bots.conf` a `limit_req`.
+
+Případně CSP pro `/embed/` (F2). Rollback: záloha vhostu, `nginx -t`, reload; stará PHP verze je v tagu `legacy-php-final` (redeploy).
 
 Makefile: `check-all` rozšířit o npm cíle; `check-web` po cutoveru nahradit e2e testem (každá legacy URL vrací 200; AC-06C.3).
 
@@ -407,10 +426,14 @@ Principy: stejná doména, stejná cesta `/`, stejné query parametry; **žádn�
 | Fáze | Obsah | Kritérium |
 |---|---|---|
 | 0 | Dnešní `www/` zůstává v produkci beze změny. Vývoj nového kódu mimo `www/`. | Žádný zásah do provozu. |
-| 1 | Jádro (data V0, calc, url, legacy, format, texty) + testy proti legacy sadě generované starým PHP. | Legacy sada zelená. |
-| 2 | UI + graf + statické SEO; build do `dist/`; zkušební nasazení (podadresář `/beta/` nebo lokální `vite preview`); ruční kontrola mobil. | e2e zelené, Lighthouse měřeno. |
-| 3 | **Cutover** (jediný krok, zpětně vratný): deploy změnit na `dist/`; do `main` smazat `www/*.php`, composer, PHP kroky CI a PHP hooky; `check-web` přepsat; ověřit, že hosting vrací `index.html` pro `/?…` a že na serveru nezůstal starý `index.php` (smazat přes FTP); **předpoklad: hotový IKA-26 (nginx vhost) se souhlasem vlastníka**; zkontrolovat přístupové logy (OQ-04); odeslat `sitemap.xml` do Search Console. Záloha: tag `legacy-php-final` na posledním commitu se starým webem + ruční rollback = redeploy toho tagu. | Všech ≥ 15 legacy URL a odkazy z `README` vrací 200 a očekávaný výsledek na produkci. |
-| 4 | Sledování 2 týdny (Search Console – pokrytí/404, analytika), opravy. | Žádný nárůst 404. |
+| 1 | Jádro (data V0, calc, url, legacy, format, texty) + testy proti legacy sadě generované starým PHP (IKA-47). | Legacy sada zelená. |
+| 2 | Design systém, UI + graf + statické SEO; build do `dist/`; **beta** v `/beta/` (IKA-24 workflow, IKA-52 ověření dat a base path); IKA-26 návrh vhostu a souhlas vlastníka. | e2e zelené, beta funguje s daty. |
+| 3 | **Nginx fáze A** (IKA-53): vhost zpětně kompatibilní, PHP dál funguje. | Web beze změny chování. |
+| 4 | **Cutover** (IKA-25): merge (deploy workflow nasazuje `dist/`, smazat PHP z repa, tag `legacy-php-final` předem) -> deploy `dist/` (ověřit, že FTP sync-state smazal staré soubory a je tu `index.html`) -> **ověřit ≥ 15 legacy URL na produkci**. | Všech ≥ 15 legacy URL vrací 200 a očekávaný výsledek. |
+| 5 | **Nginx fáze D** (IKA-54): smazat zbylé `*.php`/`vendor` na serveru, pak odstranit PHP location a `fastcgi_cache`, přidat `return 404` pro `\.php$`. | `/Calculator.php` vrací 404, legacy URL dál fungují. |
+| 6 | Sledování 2 týdny (Search Console), opravy; sitemap do Search Console. | Žádný nárůst 404. |
+
+**Metodika a cutover (rozhodnutí):** cutover je MVP-1 a **neobsahuje stránku Metodika** (UC-11 je MVP-2). Patička (IKA-48), `<noscript>` a `sitemap.xml` (IKA-21) proto na `/metodika/` neodkazují; odkaz a položku v sitemap přidá IKA-30 (který závisí na IKA-25). Produkce tak nikdy neodkazuje na neexistující stránku.
 
 Chování po cutoveru, které se **vědomě liší**: „Úspory“ nahrazeny (OQ-08); `format=json` ignorován (OQ-04); `format=<jiné>` už nedává 301, ale HTML 200 (JS nastaví canonical na čistou URL); neplatný vstup už nevrací HTTP 400, ale 200 s hláškou (UC-12). Náhledy odkazů mají do případného zavedení 2.4 generický text.
 
@@ -435,8 +458,8 @@ Klíče úkolů jsou v todo aplikaci (projekt `inflacni-kalkulacka`).
 
 | UC / NF / OQ | Moduly | Úkoly |
 |---|---|---|
-| UC-01 | `calc/convert`, `texts`, `chart/single`, `ui` (single) | IKA-8, IKA-14, IKA-16, IKA-17 |
-| UC-02 | `url/values`, `calc/multi`, `chart/multi`, `ui` (multi) | IKA-10, IKA-18, IKA-19 |
+| UC-01 | `calc/convert`, `texts`, `chart/single`, `ui` (single, tabulka) | IKA-8, IKA-14, IKA-16, IKA-49, IKA-17 |
+| UC-02 | `url/values`, `calc/multi`, `chart/multi`, `ui` (multi, režim a a b) | IKA-10, IKA-18, IKA-50, IKA-19 |
 | UC-03 | `url/*`, `data/loader`, `ui/history`, `ui` (lišty), `ui/meta` | IKA-11, IKA-13, IKA-15, IKA-20, IKA-21 |
 | UC-04 | `calc/growth`, `texts`, `chart/growth`, `ui` | IKA-27, IKA-28 |
 | UC-05 | `texts/citation`, `ui` | IKA-29 |
@@ -445,25 +468,30 @@ Klíče úkolů jsou v todo aplikaci (projekt `inflacni-kalkulacka`).
 | UC-11, NF-17, NF-18 | build metodiky, `sitemap.xml`, schema.org | IKA-30 |
 | UC-12 | `calc/validate`, `url/state`, `texts/errors`, `ui` | IKA-11, IKA-15, IKA-16 |
 | UC-13 | **mimo rozsah** (rozhodnutí vlastníka, 2.4); datové soubory slouží jen webu | IKA-7 |
-| kap. 6 (legacy) | `url/legacy` | IKA-12, IKA-22, IKA-25 |
-| NF-01…NF-09 (mobil, a11y) | `ui`, CSS | IKA-15, IKA-16, IKA-18, IKA-21 |
-| NF-10…NF-13 (výkon) | build, size-limit | IKA-5, IKA-22, IKA-23 |
+| kap. 6 (legacy) | `url/legacy`, golden sada | IKA-47, IKA-12, IKA-22, IKA-25 |
+| NF-01…NF-09 (mobil, a11y) | `ui`, `styles` (design systém 2.5) | IKA-45, IKA-48, IKA-16, IKA-18, IKA-51 |
+| NF-10…NF-13 (výkon) | build, size-limit | IKA-5, IKA-45, IKA-23 |
 | NF-14…NF-16 | `ui/meta`, `index.html` (generické og, 2.4) | IKA-21 |
-| NF-19 | cutover, nginx vhost | IKA-26, IKA-25 |
-| NF-20, NF-21, NF-24, NF-32 | `data/*`, patička | IKA-6, IKA-7, IKA-13, IKA-15 |
+| NF-19 | cutover, nginx vhost | IKA-26, IKA-53, IKA-25, IKA-54 |
+| NF-23 | `data` (`issued` u prognózy), `texts` | IKA-7, IKA-14 |
+| NF-29 | e2e Chromium na PR, WebKit + Firefox v nočním běhu | IKA-22, IKA-23 |
+| NF-30 | bez JS: noscript + indexovatelný text (OQ-01) | IKA-21 |
+| NF-20, NF-21, NF-24, NF-32 | `data/*`, patička | IKA-6, IKA-7, IKA-13, IKA-48 |
 | NF-22 | skript + cron | IKA-31, IKA-35 |
 | NF-25, NF-26 | `format`, `texts` | IKA-9, IKA-14 |
-| NF-27, NF-28, OQ-15 | `ui/analytics` | IKA-36 |
+| NF-27, NF-28, OQ-15 | **neimplementuje se** (rozhodnutí vlastníka: žádná analytika) | - |
 | NF-31 | datový formát, `calc/series`, `texts` | IKA-6, IKA-8, IKA-33 |
-| OQ-11, OQ-16 | datová verze s wage | IKA-32 |
+| OQ-11, OQ-16 | datová verze s wage (potvrzeno vlastníkem) | IKA-32 |
 | UC-08/09/10, UC-04/A1 (F2), Později | – | IKA-38–IKA-42 (placeholdery, `later`) |
 
 ### 13.1 Přehled úkolů
 
-MVP-1 (`mvp1`, priorita high): IKA-5 scaffold; IKA-6 formát dat + schéma + validátor; IKA-7 data V0; IKA-8 výpočetní jádro single; IKA-9 formát a parsování čísel; IKA-10 `values` + multi výpočet; IKA-11 URL stav; IKA-12 legacy parser + sada; IKA-13 loader dat; IKA-14 texty vět; IKA-15 aplikační kostra (stav, URL sync, patička); IKA-16 UI single; IKA-17 graf single; IKA-18 UI multi; IKA-19 graf multi; IKA-20 sdílení a lišty verzí; IKA-21 statické SEO a meta (JS aktualizace, noscript); IKA-22 e2e + a11y; IKA-23 CI; IKA-24 build a deploy (beta); IKA-26 nginx vhost pro statický web (**owner approval**); IKA-25 cutover.
+Plný graf závislostí: `$T graph -p inflacni-kalkulacka` (todo aplikace); níže jen seznam po skupinách.
 
-MVP-2 (`mvp2`, priorita medium): IKA-27 growth výpočet + texty; IKA-28 growth UI + graf; IKA-29 citace; IKA-30 Metodika + sitemap; IKA-31 nástroj na nové verze dat; IKA-32 datová verze s `wage` (a CPI ČSÚ); IKA-33 podpora více řad ve výpočtu a textech (+TEST-W); IKA-34 výběr řady v UI + 2. řada v grafu; IKA-35 automat. kontrola nových dat; IKA-36 analytika; IKA-37 e2e MVP-2.
+MVP-1 (`mvp1`, high): IKA-5 scaffold (base path); **IKA-45 design systém (hned po IKA-5, paralelně s daty)**; IKA-46 základní Node CI; IKA-47 legacy golden generátor; IKA-6 formát dat; IKA-7 data V0; IKA-8 výpočetní jádro + chyby; IKA-9 formát čísel; IKA-10 `values` + multi; IKA-11 URL stav; IKA-12 legacy parser; IKA-13 loader; IKA-14 texty; IKA-48 layout a patička; IKA-15 aplikační kostra; IKA-16 UI Jedna částka; IKA-49 tabulka let; IKA-17 graf single; IKA-18 UI Částky po letech (režim a); IKA-50 režim b; IKA-19 graf multi; IKA-20 sdílení a lišty; IKA-21 SEO a meta; IKA-22 e2e část 1; IKA-51 e2e část 2; IKA-23 CI e2e/size-limit/Lighthouse/noční; IKA-24 beta deploy; IKA-52 beta smoke; IKA-26 nginx návrh (**owner approval**); IKA-53 nginx fáze A (**owner approval**); IKA-25 cutover; IKA-54 nginx fáze D (**owner approval**).
 
-Později (`later`, priorita low): IKA-38 export PNG/CSV (UC-09); IKA-39 embed (UC-10); IKA-40 další řady + `express` (UC-07, UC-08); IKA-41 `mode=trend` (UC-04/A1); IKA-42 měsíční přesnost, `view=drawer`, ceny zboží, měny (UC-14…16, UC-01/A2). Serverová část / API se nezavádí (2.4), proto žádný úkol.
+MVP-2 (`mvp2`, medium): IKA-27 growth výpočet + texty; IKA-28 growth UI + graf; IKA-29 citace; IKA-30 Metodika + odkaz v patičce + sitemap (znění licence ověřit proti podmínkám ČSÚ/ČNB, akceptační kritérium); IKA-31 nástroj nové verze dat; IKA-32 datová verze V1 s `wage` (OQ-11, OQ-16 potvrzeny); IKA-33 více řad (+TEST-W); IKA-34 výběr řady + 2. řada v grafu; IKA-35 kontrola nových dat; IKA-37 e2e MVP-2.
 
-Zjednodušené pořadí: S01 → S02 → S03 → (S04, S05) → S06 → S07 → S08, S09 → S10 → S11 → S12 → S13 → S14 → S15 → S16, S17 → S18 → S19 → S20 → S21; poté MVP-2.
+Později (`later`, low): IKA-38 export PNG/CSV (UC-09); IKA-39 embed (UC-10); IKA-40 další řady + `express`; IKA-41 `mode=trend`; IKA-42 měsíční přesnost, `view=drawer`, ceny zboží, měny. Serverová část / API se nezavádí (2.4).
+
+Vlastnictví (aby se úkoly nepřekrývaly): typy chyb a `calc/validate` = IKA-8, české texty chyb = IKA-11, loader jen vrací data o verzích (IKA-13); `index.html` SEO obsah, JSON-LD, robots, sitemap a `ui/meta.ts` = IKA-21, IKA-15 vytváří jen kostru; styly, patička a layout = IKA-45/IKA-48.
