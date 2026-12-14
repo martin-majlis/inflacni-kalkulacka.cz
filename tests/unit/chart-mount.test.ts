@@ -38,8 +38,8 @@ vi.mock('chart.js', () => {
       fake.updates += 1;
     }
   }
-  const parts = ['CategoryScale', 'LinearScale', 'LineController'];
-  const others = ['LineElement', 'PointElement', 'Tooltip'];
+  const parts = ['BarController', 'BarElement', 'CategoryScale', 'LinearScale'];
+  const others = ['LineController', 'LineElement', 'PointElement', 'Tooltip'];
   return {
     Chart,
     ...Object.fromEntries([...parts, ...others].map((name) => [name, { id: name }])),

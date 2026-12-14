@@ -5,6 +5,8 @@
 import type { ValueStatus } from '../data/types';
 import { fmtCoef, fmtKc } from '../format/number';
 import { element } from './dom';
+import { createMultiChartPanel } from './multi-chart';
+import { multiChartView } from './multi-chart-data';
 import type { MultiRowView, MultiView } from './multi-model';
 import { announcer } from './single-result';
 
@@ -162,6 +164,7 @@ function createMultiResult(onRow: OnRow): MultiResultPanel {
   const card = createCard();
   const invalid = element('p', 'panel muted', INVALID);
   const table = createTable(onRow);
+  const chart = createMultiChartPanel();
   const explanation = element('section', 'explain');
   const explanationText = element('p');
   explanation.append(element('h2', 'explain__title', 'Co to znamená'), explanationText);
@@ -169,8 +172,8 @@ function createMultiResult(onRow: OnRow): MultiResultPanel {
   live.setAttribute('role', 'status');
   const announce = announcer(live);
   const root = element('div', 'multi-result stack');
-  // The chart and the share buttons go between the card and the table.
-  root.append(card.element, invalid, table.element, explanation, live);
+  // The share buttons go between the chart and the table.
+  root.append(card.element, invalid, chart.element, table.element, explanation, live);
 
   return {
     element: root,
@@ -179,6 +182,7 @@ function createMultiResult(onRow: OnRow): MultiResultPanel {
       table.element.hidden = view === undefined;
       explanation.hidden = view === undefined;
       invalid.hidden = view !== undefined;
+      chart.show(view && multiChartView(view));
       if (view !== undefined) {
         card.fill(view);
         table.fill(view);

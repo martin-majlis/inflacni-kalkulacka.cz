@@ -1,0 +1,164 @@
+/**
+ * Bar chart of the "amounts by year" scenario (UC-02): for every year the nominal amount beside its
+ * value in prices of the target year. Gets finished numbers and texts, computes nothing.
+ */
+import type { ChartConfiguration, ChartType, Plugin } from 'chart.js';
+import { baseOptions, mountChart, tooltipCallbacks, yearScales } from './common';
+import type { ChartTheme } from './theme';
+
+/** Size of one tile of the hatching and width of its stripe, in px. */
+const TILE = 5;
+const STRIPE = 1.75;
+/** Room above the bars for the label of the target year. */
+const TOP = 24;
+
+interface MultiChartYear {
+  readonly year: number;
+  /** Null for a year without an amount. */
+  readonly nominal: number | null;
+  readonly real: number | null;
+  /** Forecast or assumption: the bars are hatched. */
+  readonly estimated: boolean;
+  readonly title: string;
+  readonly details: readonly string[];
+}
+
+interface MultiChartData {
+  /** Consecutive years, the target one among them. */
+  readonly years: readonly MultiChartYear[];
+  readonly target: number;
+  readonly targetLabel: string;
+}
+
+/** The vertical line at the target year and its label. */
+interface TargetLineOptions {
+  readonly index: number;
+  readonly text: string;
+  readonly color: string;
+  readonly font: string;
+}
+
+declare module 'chart.js' {
+  // The type parameter has to repeat the one of the augmented interface.
+  interface PluginOptionsByType<TType extends ChartType> {
+    targetLine?: TargetLineOptions;
+  }
+}
+
+/** Behind the bars, so that it runs between the two bars of the target year. */
+const targetLine: Plugin<'bar'> = {
+  id: 'targetLine',
+  beforeDatasetsDraw: (
+    { ctx, chartArea, scales, width },
+    _args,
+    options: Readonly<TargetLineOptions>,
+  ) => {
+    const x = scales.x?.getPixelForValue(options.index);
+    if (x === undefined || !Number.isFinite(x)) {
+      return;
+    }
+    ctx.save();
+    ctx.strokeStyle = options.color;
+    ctx.fillStyle = options.color;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, chartArea.top - 6);
+    ctx.lineTo(x, chartArea.bottom);
+    ctx.stroke();
+    ctx.font = options.font;
+    ctx.textBaseline = 'bottom';
+    const half = ctx.measureText(options.text).width / 2;
+    // The first and last year are at the edge; the label stays inside the canvas.
+    ctx.textAlign = 'center';
+    ctx.fillText(options.text, Math.max(half, Math.min(x, width - half)), chartArea.top - 8);
+    ctx.restore();
+  },
+};
+
+/** Diagonal stripes in the series colour; the plain colour where a canvas cannot make them. */
+function hatch(color: string, background: string): CanvasPattern | string {
+  const tile = document.createElement('canvas');
+  tile.width = TILE;
+  tile.height = TILE;
+  const ctx = tile.getContext('2d');
+  if (ctx === null) {
+    return color;
+  }
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, TILE, TILE);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = STRIPE;
+  ctx.beginPath();
+  // The corner strokes continue the diagonal across the edges of the tile.
+  for (const shift of [-TILE, 0, TILE]) {
+    ctx.moveTo(shift, TILE);
+    ctx.lineTo(shift + TILE, 0);
+  }
+  ctx.stroke();
+  return ctx.createPattern(tile, 'repeat') ?? color;
+}
+
+function barDataset(
+  years: readonly MultiChartYear[],
+  key: 'nominal' | 'real',
+  { color, background }: { readonly color: string; readonly background: string },
+) {
+  const stripes = years.some((year) => year.estimated) ? hatch(color, background) : color;
+  return {
+    data: years.map((year) => year[key]),
+    backgroundColor: years.map((year) => (year.estimated ? stripes : color)),
+    borderColor: color,
+    // The outline keeps the shape of a hatched bar.
+    borderWidth: years.map((year) => (year.estimated ? 1 : 0)),
+    categoryPercentage: 0.85,
+    barPercentage: 1,
+  };
+}
+
+function multiChartConfig(data: MultiChartData, theme: ChartTheme): ChartConfiguration<'bar'> {
+  const { years, target, targetLabel } = data;
+  const { tooltip, font, ...options } = baseOptions(theme);
+  const background = theme.surface;
+  return {
+    type: 'bar',
+    data: {
+      labels: years.map((year) => String(year.year)),
+      datasets: [
+        barDataset(years, 'nominal', { color: theme.nominal, background }),
+        barDataset(years, 'real', { color: theme.line, background }),
+      ],
+    },
+    options: {
+      ...options,
+      font,
+      layout: { padding: { top: TOP, right: 8 } },
+      scales: yearScales(theme),
+      plugins: {
+        tooltip: {
+          ...tooltip,
+          // One entry per year: its lines cover both bars.
+          filter: ({ datasetIndex }) => datasetIndex === 0,
+          callbacks: tooltipCallbacks(years),
+        },
+        targetLine: {
+          index: years.findIndex((year) => year.year === target),
+          text: targetLabel,
+          color: theme.text,
+          font: `600 ${String(font.size)}px ${font.family}`,
+        },
+      },
+    },
+    plugins: [targetLine],
+  };
+}
+
+/** Returns the function that draws (and redraws) the chart on the canvas. */
+function renderMultiChart(canvas: HTMLCanvasElement): (data: MultiChartData) => void {
+  const draw = mountChart<'bar'>(canvas);
+  return (data) => {
+    draw((theme) => multiChartConfig(data, theme));
+  };
+}
+
+export { hatch, multiChartConfig, renderMultiChart, targetLine };
+export type { MultiChartData };

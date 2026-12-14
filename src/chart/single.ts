@@ -3,8 +3,7 @@
  * the series. Gets finished numbers and texts, computes nothing.
  */
 import type { ChartConfiguration } from 'chart.js';
-import { fmtShort } from '../format/number';
-import { baseOptions, mountChart } from './common';
+import { baseOptions, mountChart, tooltipCallbacks, yearScales } from './common';
 import type { ChartTheme } from './theme';
 
 /** Dash of the estimated part of the line (use-cases 4.4). */
@@ -60,16 +59,7 @@ function pluginOptions(
   tooltip: ReturnType<typeof baseOptions>['tooltip'],
 ) {
   return {
-    tooltip: {
-      ...tooltip,
-      callbacks: {
-        title: (items: readonly { readonly dataIndex: number }[]) =>
-          points[items[0]?.dataIndex ?? -1]?.title ?? '',
-        label: (item: { readonly dataIndex: number }) => [
-          ...(points[item.dataIndex]?.details ?? []),
-        ],
-      },
-    },
+    tooltip: { ...tooltip, callbacks: tooltipCallbacks(points) },
     referenceLine: { value: reference, color: theme.nominal },
     pointLabels: {
       labels: points.flatMap(({ label }, index) =>
@@ -106,8 +96,6 @@ function singleChartConfig(
   onSelect: (year: number) => void,
 ): ChartConfiguration<'line'> {
   const { tooltip, font, ...options } = baseOptions(theme);
-  const axis = { border: { color: theme.grid }, grid: { color: theme.grid } };
-  const ticks = { color: theme.axis, font };
   return {
     type: 'line',
     data: {
@@ -120,19 +108,7 @@ function singleChartConfig(
       font,
       // Room for the label of the highest point.
       layout: { padding: { top: 28, right: 8 } },
-      scales: {
-        x: {
-          ...axis,
-          grid: { display: false },
-          // Years must not touch each other on a phone.
-          ticks: { ...ticks, maxRotation: 0, autoSkipPadding: 12 },
-        },
-        y: {
-          ...axis,
-          beginAtZero: true,
-          ticks: { ...ticks, callback: (value) => fmtShort(Number(value)) },
-        },
-      },
+      scales: yearScales(theme),
       plugins: pluginOptions(data, theme, tooltip),
     },
   };

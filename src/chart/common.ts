@@ -1,8 +1,10 @@
 /**
  * Shared part of all charts: registration of the used Chart.js pieces only, the reference line and
- * point label plugins, theme changes and reduced motion. A bar chart registers its own controller.
+ * point label plugins, theme changes and reduced motion.
  */
 import {
+  BarController,
+  BarElement,
   CategoryScale,
   Chart,
   LinearScale,
@@ -12,6 +14,7 @@ import {
   Tooltip,
 } from 'chart.js';
 import type { ChartConfiguration, ChartType, Plugin } from 'chart.js';
+import { fmtShort } from '../format/number';
 import { readTheme } from './theme';
 import type { ChartTheme } from './theme';
 
@@ -119,6 +122,8 @@ const pointLabels: Plugin = {
 // Not test setup: Chart.js needs its parts registered once, when the module loads.
 // oxlint-disable-next-line vitest/require-hook
 Chart.register(
+  BarController,
+  BarElement,
   CategoryScale,
   LinearScale,
   LineController,
@@ -151,6 +156,36 @@ function baseOptions(theme: ChartTheme) {
       titleFont: font,
       bodyFont: font,
     },
+  };
+}
+
+/** Axes of a chart of years: every year of the x axis, amounts in short form on the y axis. */
+function yearScales(theme: ChartTheme) {
+  const axis = { border: { color: theme.grid }, grid: { color: theme.grid } };
+  const ticks = { color: theme.axis, font: { family: theme.font, size: FONT_SIZE } };
+  return {
+    x: {
+      ...axis,
+      grid: { display: false },
+      // Years must not touch each other on a phone.
+      ticks: { ...ticks, maxRotation: 0, autoSkipPadding: 12 },
+    },
+    y: {
+      ...axis,
+      beginAtZero: true,
+      ticks: { ...ticks, callback: (value: number | string) => fmtShort(Number(value)) },
+    },
+  };
+}
+
+/** Title and lines of a tooltip, taken from the year under the pointer. */
+function tooltipCallbacks(
+  years: readonly { readonly title: string; readonly details: readonly string[] }[],
+) {
+  return {
+    title: (items: readonly { readonly dataIndex: number }[]) =>
+      years[items[0]?.dataIndex ?? -1]?.title ?? '',
+    label: (item: { readonly dataIndex: number }) => [...(years[item.dataIndex]?.details ?? [])],
   };
 }
 
@@ -193,4 +228,4 @@ function mountChart<TType extends ChartType>(
   };
 }
 
-export { baseOptions, mountChart, placeLabel };
+export { baseOptions, mountChart, placeLabel, tooltipCallbacks, yearScales };
