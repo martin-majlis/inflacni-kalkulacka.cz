@@ -110,7 +110,16 @@ describe('convertMulti', () => {
       realSum: 0,
       diffPct: null,
       rows: [],
+      hasForecast: false,
+      forecastYears: [],
     });
+  });
+
+  it('reports the forecast years between the entries and the target', () => {
+    expect(convertMulti([{ year: 2024, amount: 1 }], 2027, cpi).forecastYears).toStrictEqual([
+      { year: 2026, status: 'forecast' },
+      { year: 2027, status: 'assumption' },
+    ]);
   });
 
   it('throws RangeError for years outside the series', () => {

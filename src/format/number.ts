@@ -74,9 +74,20 @@ function fmtCoef(value: number): string {
   return withSign(toFixed(value, 3), '×');
 }
 
+/** Coefficient as used in sentences: `2,145krát`. */
+function fmtTimes(value: number): string {
+  return withSign(toFixed(value, 3), 'krát');
+}
+
 /** Drops trailing zeros of the decimal part: `1,00` -> `1`, `1,50` -> `1,5`. */
 function trimZeros(text: string): string {
   return text.includes(',') ? text.replace(/,?0+$/u, '') : text;
+}
+
+/** Percent without a trailing zero decimal, for stated assumptions: `2 %`, `2,5 %`. */
+function fmtPercentShort(value: number): string {
+  const fixed = toFixed(value, 1);
+  return withSign({ ...fixed, text: trimZeros(fixed.text) }, `${NBSP}%`);
 }
 
 function shortParts(abs: number): { readonly fixed: Fixed; readonly unit: string } {
@@ -107,4 +118,4 @@ function fmtShort(value: number): string {
   return withSign({ negative: value < 0, text: trimZeros(fixed.text) }, `${NBSP}${unit}${NBSP}Kč`);
 }
 
-export { fmtCoef, fmtKc, fmtKcDecimal, fmtPercent, fmtShort };
+export { fmtCoef, fmtKc, fmtKcDecimal, fmtPercent, fmtPercentShort, fmtShort, fmtTimes };
