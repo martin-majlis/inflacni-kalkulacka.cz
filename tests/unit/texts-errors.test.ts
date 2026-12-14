@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeError } from '../../src/texts/errors';
+import { describeDuplicateYear, describeError, describeIgnored } from '../../src/texts/errors';
 import { parseQuery } from '../../src/url/state';
 import type { UrlError } from '../../src/url/types';
 import { V0_ID } from '../fixtures/v0';
@@ -62,16 +62,16 @@ describe('describeError (UC-12 texts)', () => {
   });
 
   it('unknown mode, series, express and view offer the default', () => {
-    for (const [query, field, name] of [
-      ['mode=x', 'mode', 'scénář (mode)'],
-      ['mode=single&series=x', 'series', 'řada (series)'],
-      ['mode=single&express=x', 'express', 'vyjádření (express)'],
-      ['mode=single&view=x', 'view', 'zobrazení (view)'],
+    for (const [query, field, name, value] of [
+      ['mode=x', 'mode', 'scénář (mode)', 'single'],
+      ['mode=single&series=x', 'series', 'řada (series)', undefined],
+      ['mode=single&express=x', 'express', 'vyjádření (express)', undefined],
+      ['mode=single&view=x', 'view', 'zobrazení (view)', undefined],
     ] as const) {
       expect(describeError(first(query))).toStrictEqual({
         field,
         text: `Hodnota „x“ parametru ${name} není známá.`,
-        fix: { label: 'Použít výchozí hodnotu', param: field, value: undefined },
+        fix: { label: 'Použít výchozí hodnotu', param: field, value },
       });
     }
   });
@@ -101,6 +101,20 @@ describe('describeError (UC-12 texts)', () => {
 
     expect(describeError(first(`mode=multi&values=${tooLong}`)).text).toBe(
       'Zadání je neplatné: zadání je příliš dlouhé.',
+    );
+  });
+
+  it('the ignored-rows warning uses the Czech plural (UC-02/A5)', () => {
+    expect([1, 2, 5].map((count) => describeIgnored(count))).toStrictEqual([
+      '1 řádek byl ignorován.',
+      '2 řádky byly ignorovány.',
+      '5 řádků bylo ignorováno.',
+    ]);
+  });
+
+  it('a duplicate year has a notice (UC-02/A2)', () => {
+    expect(describeDuplicateYear({ year: 2005, count: 2 })).toBe(
+      'Rok 2005 je zadán 2×, částky byly sečteny.',
     );
   });
 

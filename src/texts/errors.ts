@@ -2,7 +2,8 @@
  * Czech texts of the errors of UC-12 (NF-26). Errors are data (`UrlError`: code, field, params);
  * this is the only place that turns them into sentences. Pure.
  */
-import type { ParamError, UrlError, ValuesItemReason } from '../url/types';
+import { plural } from '../format/plural';
+import type { DuplicateYear, ParamError, UrlError, ValuesItemReason } from '../url/types';
 
 /** A one-click correction offered next to the message ("Použít rok 1993"). */
 interface ErrorFix {
@@ -116,7 +117,12 @@ function describeParamError(error: ParamError): ErrorMessage {
     return {
       field: error.field,
       text: `Hodnota „${error.params.value}“ parametru ${PARAM_NAMES[error.field]} není známá.`,
-      fix: { label: 'Použít výchozí hodnotu', param: error.field, value: undefined },
+      // Removing `mode` would make the URL a legacy one with other defaults (IKA-12).
+      fix: {
+        label: 'Použít výchozí hodnotu',
+        param: error.field,
+        value: error.field === 'mode' ? 'single' : undefined,
+      },
     };
   }
   if (error.code === 'VALUES_ITEM') {
@@ -142,4 +148,19 @@ function describeError(
   return describeParamError(error);
 }
 
-export { describeError };
+/** Warning of UC-02/A5 shown with the result when `count` items of `values` were ignored. */
+function describeIgnored(count: number): string {
+  const what = plural(count, [
+    'řádek byl ignorován',
+    'řádky byly ignorovány',
+    'řádků bylo ignorováno',
+  ]);
+  return `${String(count)} ${what}.`;
+}
+
+/** Notice of UC-02/A2 for a year entered more than once. */
+function describeDuplicateYear({ year, count }: DuplicateYear): string {
+  return `Rok ${String(year)} je zadán ${String(count)}×, částky byly sečteny.`;
+}
+
+export { describeDuplicateYear, describeError, describeIgnored };

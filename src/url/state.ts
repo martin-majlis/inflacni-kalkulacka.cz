@@ -20,13 +20,15 @@ import { DEFAULT_SERIES, DEFAULT_VALUE, DEFAULT_YEAR, MODES, PARAMS, VIEWS } fro
 import type {
   AppState,
   CommonState,
-  ValuesItemParams,
+  DuplicateYear,
   ParamError,
   ParsedQuery,
   UrlError,
+  ValuesItemError,
   View,
 } from './types';
-import { parseCanonicalValues, validateEntries } from './values';
+import { countDuplicates, itemErrors, multiTarget, sumErrors } from './multi';
+import { normaliseAmount, parseCanonicalValues, validateEntries } from './values';
 
 /** Documented values of `express` (use-cases 8): series, `eur`, `item:<id>`. */
 const EXPRESS = /^(?:wage|wage_median|min_wage|gdp|pension|eur|item:[a-z0-9_]+)$/u;
@@ -113,7 +115,7 @@ function parseValue(raw: string | undefined): Piece<number> {
   }
   const result = parseAmount(raw);
   if (result.ok) {
-    return { value: result.value, errors: NO_ERRORS };
+    return { value: normaliseAmount(result.value), errors: NO_ERRORS };
   }
   if (result.code === 'too_large') {
     return { value: Number.POSITIVE_INFINITY, errors: NO_ERRORS };
@@ -187,17 +189,19 @@ interface ParsedState {
   /** Only meaningful when `errors` is empty. */
   readonly state: AppState;
   readonly errors: readonly UrlError[];
+  readonly warnings: readonly ValuesItemError[];
+  readonly duplicateYears: readonly DuplicateYear[];
 }
 
-function targetOf(query: Query, meta: SeriesMeta | undefined): Piece<number> {
-  return parseYear(query.target, 'target', meta?.lastFinalYear ?? Number.NaN);
+function targetOf(query: Query, fallback: number | undefined): Piece<number> {
+  return parseYear(query.target, 'target', fallback ?? Number.NaN);
 }
 
 function parseSingle(query: Query, ctx: UrlContext, common: Common): ParsedState {
   const meta = metaOf(ctx, common);
   const value = parseValue(query.value);
   const year = parseYear(query.year, 'year', DEFAULT_YEAR);
-  const target = targetOf(query, meta);
+  const target = targetOf(query, meta?.lastFinalYear);
   const amount = Number.isNaN(value.value) ? {} : { amount: value.value };
   const checked = common.seriesKnown
     ? validateRequest(
@@ -218,40 +222,33 @@ function parseSingle(query: Query, ctx: UrlContext, common: Common): ParsedState
       target: target.value,
     },
     errors: [...value.errors, ...year.errors, ...target.errors, ...checked],
+    warnings: [],
+    duplicateYears: [],
   };
-}
-
-function valuesErrors(entryCount: number, items: readonly ValuesItemParams[]): readonly UrlError[] {
-  if (entryCount === 0 && items.length === 0) {
-    return [{ code: 'VALUES_EMPTY', field: 'values', params: {} }];
-  }
-  return items.map(({ item, reason, text }): UrlError => ({
-    code: 'VALUES_ITEM',
-    field: 'values',
-    params: { item, reason, text },
-  }));
 }
 
 function parseMulti(query: Query, ctx: UrlContext, common: Common): ParsedState {
   const meta = metaOf(ctx, common);
-  const target = targetOf(query, meta);
   const parsed = parseCanonicalValues(query.values ?? '');
+  const values = mergeEntries(parsed.entries).map(({ year, amount }) => ({
+    year,
+    amount: normaliseAmount(amount),
+  }));
+  const target = targetOf(query, meta && multiTarget(parsed.entries, meta));
+  const items = itemErrors(parsed);
   let checked: readonly UrlError[] = NO_ERRORS;
   if (meta !== undefined) {
     // Always validate before canonicalValues (years outside 4 digits, see IKA-10 note).
     const targetYear = Number.isNaN(target.value) ? meta.firstYear : target.value;
-    checked = validateEntries(parsed.entries, targetYear, meta);
+    checked = [...validateEntries(parsed.entries, targetYear, meta), ...sumErrors(values)];
   } else if (common.seriesKnown) {
     checked = validateRequest({ series: common.series, years: [] }, validationContext(ctx));
   }
   return {
-    state: {
-      mode: 'multi',
-      ...commonState(common, ctx),
-      values: mergeEntries(parsed.entries),
-      target: target.value,
-    },
-    errors: [...target.errors, ...valuesErrors(parsed.entries.length, parsed.errors), ...checked],
+    state: { mode: 'multi', ...commonState(common, ctx), values, target: target.value },
+    errors: [...target.errors, ...items.errors, ...checked],
+    warnings: items.warnings,
+    duplicateYears: countDuplicates(parsed.entries),
   };
 }
 
@@ -270,6 +267,8 @@ function parseQuery(search: Search, ctx: UrlContext): ParsedQuery {
   return {
     state: errors.length === 0 ? parsed.state : undefined,
     errors,
+    warnings: parsed.warnings,
+    duplicateYears: parsed.duplicateYears,
     unknownParams: Object.keys(query).filter((name) => !known.has(name)),
     hasMode: query.mode !== undefined,
     version: ctx.version,

@@ -91,14 +91,29 @@ type ParamError =
       readonly params: Readonly<Record<string, never>>;
     };
 
-type ValuesItemParams = Extract<ParamError, { code: 'VALUES_ITEM' }>['params'];
-
 type UrlError = CalcError | ParamError;
+
+/** A year entered `count` times; the amounts were summed (UC-02/A2). */
+interface DuplicateYear {
+  readonly year: number;
+  readonly count: number;
+}
+
+type ValuesItemError = Extract<ParamError, { code: 'VALUES_ITEM' }>;
 
 interface ParsedQuery {
   /** Undefined when there are errors: no result is shown then (UC-12). */
   readonly state: AppState | undefined;
+  /** Blocking errors. */
   readonly errors: readonly UrlError[];
+  /**
+   * Non-blocking errors: items of `values` that were ignored while other items are valid
+   * (UC-02/A5). The caller must show them with the "N ignored" warning and must not rewrite the
+   * URL from `state`, so that the bad items are not silently lost.
+   */
+  readonly warnings: readonly ValuesItemError[];
+  /** Years of `values` entered more than once (UC-02/A2), ascending. */
+  readonly duplicateYears: readonly DuplicateYear[];
   /** Names of parameters that are not part of the canonical URL (`utm_*`, `fbclid`, ...). */
   readonly unknownParams: readonly string[];
   /** The query had a `mode` (otherwise it is a legacy URL, IKA-12). */
@@ -110,10 +125,11 @@ export { DEFAULT_SERIES, DEFAULT_VALUE, DEFAULT_YEAR, MODES, PARAMS, VIEWS };
 export type {
   AppState,
   CommonState,
+  DuplicateYear,
   ParamError,
   ParsedQuery,
   UrlError,
-  ValuesItemParams,
+  ValuesItemError,
   ValuesItemReason,
   View,
 };

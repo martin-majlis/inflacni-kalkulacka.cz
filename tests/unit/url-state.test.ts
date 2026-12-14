@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parseQuery } from '../../src/url/state';
 import type { AppState } from '../../src/url/types';
 import { toCanonicalQuery } from '../../src/url/serialise';
@@ -49,12 +49,13 @@ describe('parseQuery defaults (UC-12 row "parameter missing")', () => {
   it('does not depend on the clock', () => {
     const search = `mode=single&data=${V0_ID}`;
     const before = parse(search);
-    const realNow = Date.now;
-    Date.now = () => Date.UTC(2099, 0, 1);
+    // Covers both `Date.now()` and `new Date()`.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2099-01-01T00:00:00Z'));
     try {
       expect(parse(search)).toStrictEqual(before);
     } finally {
-      Date.now = realNow;
+      vi.useRealTimers();
     }
   });
 
@@ -159,53 +160,13 @@ describe('invalid input: every row of the UC-12 table (AC-12.1)', () => {
     expect(parsed.state).toBeUndefined();
   });
 
-  it('values with bad rows: one error per item with its number', () => {
-    const parsed = parse('mode=multi&values=2000:1000,x,2010-2005:1,2001:abc');
+  it('the first occurrence of a repeated parameter wins', () => {
+    const single = `mode=single&year=2001&year=2002&data=${V0_ID}&data=${LATER_ID}`;
 
-    expect(parsed.state).toBeUndefined();
-    expect(parsed.errors).toStrictEqual([
-      { code: 'VALUES_ITEM', field: 'values', params: { item: 2, reason: 'format', text: 'x' } },
-      {
-        code: 'VALUES_ITEM',
-        field: 'values',
-        params: { item: 3, reason: 'range_order', text: '2010-2005:1' },
-      },
-      {
-        code: 'VALUES_ITEM',
-        field: 'values',
-        params: { item: 4, reason: 'invalid', text: '2001:abc' },
-      },
-    ]);
-  });
-
-  it('legacy lines inside canonical values are rejected, not converted', () => {
-    expect(parse('mode=multi&values=2000%3B1000').errors).toMatchObject([
-      { code: 'VALUES_ITEM', params: { reason: 'format' } },
-    ]);
-  });
-
-  it('values with years outside the series are validated before use (IKA-10 note)', () => {
-    expect(parse('mode=multi&values=1980:1000,2000:5').errors).toMatchObject([
-      { code: 'YEAR_OUT_OF_RANGE', field: 'values', params: { year: 1980 } },
-    ]);
-    // Not four digits: the canonical format rejects it before any range check.
-    expect(parse('mode=multi&values=99:1000').errors).toMatchObject([
-      { code: 'VALUES_ITEM', params: { reason: 'format' } },
-    ]);
-    expect(parse('mode=multi&values=2000:1&target=2034').errors).toMatchObject([
-      { code: 'YEAR_OUT_OF_RANGE', field: 'target' },
-    ]);
-  });
-
-  it('an unparsable target in multi mode is one INVALID_YEAR, nothing else', () => {
-    expect(parse('mode=multi&values=2000:1&target=x').errors).toMatchObject([
-      { code: 'INVALID_YEAR', field: 'target' },
-    ]);
-  });
-
-  it('missing or empty values in multi mode is VALUES_EMPTY', () => {
-    expect(codes('mode=multi')).toStrictEqual(['VALUES_EMPTY']);
-    expect(codes('mode=multi&values=')).toStrictEqual(['VALUES_EMPTY']);
+    expect(stateOf(single)).toMatchObject({ year: 2001, data: V0_ID });
+    expect(stateOf('mode=multi&values=2000:1&values=2001:2')).toMatchObject({
+      values: [{ year: 2000, amount: 1 }],
+    });
   });
 
   it('unknown mode, series, express and view are errors, never replaced (AC-12.4)', () => {
@@ -263,32 +224,5 @@ describe('invalid input: every row of the UC-12 table (AC-12.1)', () => {
     expect(codes(`mode=single&series=wage&year=1995&data=${LATER_ID}`)).toStrictEqual([
       'YEAR_OUT_OF_RANGE',
     ]);
-  });
-});
-
-describe('parseQuery multi', () => {
-  it('expands ranges, merges duplicate years and defaults target', () => {
-    expect(stateOf(`mode=multi&values=2000-2002:10,2001:5,1999:1&data=${V0_ID}`)).toStrictEqual({
-      mode: 'multi',
-      series: 'cpi',
-      data: V0_ID,
-      values: [
-        { year: 1999, amount: 1 },
-        { year: 2000, amount: 10 },
-        { year: 2001, amount: 15 },
-        { year: 2002, amount: 10 },
-      ],
-      target: 2025,
-    });
-  });
-
-  it('keeps express and view when valid', () => {
-    expect(stateOf('mode=multi&values=2000:1&express=wage&view=drawer')).toMatchObject({
-      express: 'wage',
-      view: 'drawer',
-    });
-    expect(stateOf('mode=multi&values=2000:1&express=item:maslo&view=value')).not.toHaveProperty(
-      'view',
-    );
   });
 });

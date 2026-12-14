@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { toCanonicalQuery } from '../../src/url/serialise';
 import { parseQuery } from '../../src/url/state';
 import type { AppState } from '../../src/url/types';
@@ -91,12 +91,13 @@ describe('toCanonicalQuery (use-cases 4.5)', () => {
   });
 
   it('is deterministic and does not read the clock', () => {
-    const realNow = Date.now;
-    Date.now = () => 0;
+    const before = toCanonicalQuery(SINGLE);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2099-01-01T00:00:00Z'));
     try {
-      expect(toCanonicalQuery(SINGLE)).toBe(toCanonicalQuery(SINGLE));
+      expect(toCanonicalQuery(SINGLE)).toBe(before);
     } finally {
-      Date.now = realNow;
+      vi.useRealTimers();
     }
   });
 });
@@ -124,6 +125,21 @@ describe('round trip parse(serialise(s)) = s', () => {
       expect(toCanonicalQuery(back)).toBe(query);
     },
   );
+
+  it.each([
+    ['multi', 'values=2000:0.1,2000:0.2', 'values=2000:0.3'],
+    ['single', 'value=123456789012345.67', 'value=123456789012346'],
+    ['single', 'value=0.0000000000000000000000001', 'value=0.0000000000000000000000001'],
+    ['single', 'value=-0.000000125', 'value=-0.000000125'],
+    ['multi', 'values=2000:0.0000000000000000000000001', 'values=2000:0.0000000000000000000000001'],
+    ['multi', 'values=2000:999999999999999.9', 'values=2000:1000000000000000'],
+  ])('%s %s is normalised once and then stable', (mode, input, written) => {
+    const search = `mode=${mode}&${input}&data=${V0_ID}`;
+    const state = defined(parseQuery(search, contextFor(search)).state);
+
+    expect(toCanonicalQuery(state)).toContain(`&${written}&`);
+    expect(roundTrip(state)).toStrictEqual(state);
+  });
 
   it('serialise(parse(q)) = q for canonical queries', () => {
     for (const query of [
