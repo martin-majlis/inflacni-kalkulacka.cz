@@ -1,4 +1,5 @@
-import { coefficient } from './convert';
+import { coefficient, flaggedYears } from './convert';
+import type { FlaggedYear } from './convert';
 import type { Series } from './series';
 
 /** An amount of one year (UC-02). */
@@ -25,6 +26,9 @@ interface MultiResult {
   readonly diffPct: number | null;
   /** One row per year, ascending. */
   readonly rows: readonly MultiRow[];
+  readonly hasForecast: boolean;
+  /** Forecast or assumption years influencing any of the conversions, ascending. */
+  readonly forecastYears: readonly FlaggedYear[];
 }
 
 /** Sums amounts of the same year and sorts by year (`-0` cannot appear: sums start from +0). */
@@ -50,11 +54,16 @@ function convertMulti(entries: readonly Entry[], target: number, series: Series)
   series.level(target);
   const nominalSum = rows.reduce((sum: number, row: MultiRow) => sum + row.nominal, 0);
   const realSum = rows.reduce((sum: number, row: MultiRow) => sum + row.real, 0);
+  // All conversions end in `target`, so their spans together cover one interval.
+  const years = [target, ...rows.map((row: MultiRow) => row.year)];
+  const forecastYears = flaggedYears(series, Math.min(...years), Math.max(...years));
   return {
     nominalSum,
     realSum,
     diffPct: nominalSum === 0 ? null : (realSum / nominalSum - 1) * 100,
     rows,
+    hasForecast: forecastYears.length > 0,
+    forecastYears,
   };
 }
 

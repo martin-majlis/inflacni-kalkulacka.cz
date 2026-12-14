@@ -92,5 +92,5 @@ function yearTable(series: Series, amount: number, from: number): YearRow[] {
   return rows;
 }
 
-export { coefficient, convertSingle, yearTable };
+export { coefficient, convertSingle, flaggedYears, yearTable };
 export type { FlaggedYear, SingleRequest, SingleResult, YearRow };

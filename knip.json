@@ -6,7 +6,8 @@
     "tests/unit/**/*.test.ts",
     "src/data/types.ts",
     "src/calc/*.ts",
-    "src/format/*.ts"
+    "src/format/*.ts",
+    "src/texts/*.ts"
   ],
   "project": ["src/**/*.ts", "tests/**/*.ts", "*.ts", "scripts/**/*.ts"]
 }
