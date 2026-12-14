@@ -18,11 +18,16 @@ const FILE = {
   },
 };
 
-const VIEW = singleChartView(FILE, { amount: 1000, from: 2000, to: 2002 }, 'Věta.');
+const VIEW = singleChartView(
+  FILE,
+  { amount: 1000, from: 2000, to: 2002 },
+  { description: 'Věta.' },
+);
 
 const THEME: ChartTheme = {
   line: 'line',
   nominal: 'nominal',
+  compare: 'compare',
   forecast: 'forecast',
   grid: 'grid',
   axis: 'axis',
@@ -71,7 +76,11 @@ describe('singleChartView', () => {
 });
 
 describe('amounts converted from an estimated year', () => {
-  const view = singleChartView(FILE, { amount: 1000, from: 2003, to: 2000 }, 'Věta.');
+  const view = singleChartView(
+    FILE,
+    { amount: 1000, from: 2003, to: 2000 },
+    { description: 'Věta.' },
+  );
 
   it('are estimates in final years too, all but the source year itself (use-cases 4.4)', () => {
     expect(view.points.map((point) => point.estimated)).toStrictEqual([true, true, true, false]);

@@ -1,10 +1,11 @@
 /**
- * Switch between the scenarios (the `mode` of the URL), built on native radios, and the empty slot
- * of the series selection (UC-07). What a switch writes is in `scenario-memory`.
+ * Switch between the scenarios (the `mode` of the URL), built on native radios, and the series
+ * selection (UC-07). What a switch writes is in `scenario-memory`.
  */
 import { element } from './dom';
 import { modeOf, observe, remembered, switchScenario } from './scenario-memory';
 import type { Memory, Mode } from './scenario-memory';
+import { createSeriesPicker } from './series-picker';
 import type { ParamPatch, ViewModel } from './store';
 
 const SCENARIOS: readonly Mode[] = ['single', 'multi', 'growth'];
@@ -49,11 +50,11 @@ function createScenarioSwitch(onSwitch: (patch: ParamPatch) => void): ScenarioSw
     fieldset.append(label);
     return input;
   });
-  const series = element('div');
-  series.dataset.slot = 'series';
-  series.hidden = true;
+  const series = createSeriesPicker((id) => {
+    onSwitch({ series: id });
+  });
   const root = element('div', 'scenario');
-  root.append(fieldset, series);
+  root.append(fieldset, series.element);
   return {
     element: root,
     remember: (model) => {
@@ -61,6 +62,7 @@ function createScenarioSwitch(onSwitch: (patch: ParamPatch) => void): ScenarioSw
     },
     update: (model) => {
       current = model;
+      series.update(model);
       memory = observe(model, memory);
       const mode = modeOf(model);
       for (const input of inputs) {

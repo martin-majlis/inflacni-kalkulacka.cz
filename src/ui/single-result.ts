@@ -2,6 +2,7 @@
  * Result of the "one amount" scenario: big number, sentences, forecast label and the explanation,
  * plus the polite announcement for screen readers (NF-07).
  */
+import { inYearHeading } from '../texts/series';
 import { element } from './dom';
 import type { SingleView } from './single-model';
 
@@ -41,6 +42,8 @@ interface Card {
   readonly value: HTMLElement;
   readonly sentence: HTMLElement;
   readonly secondary: HTMLElement;
+  /** By consumer prices, under a result of another series (UC-07). */
+  readonly comparison: HTMLElement;
 }
 
 /** `id` names the heading of the card, so that the cards of all scenarios can be in the page. */
@@ -55,8 +58,10 @@ function createCard(id: string): Card {
   const value = element('p', 'result__value num');
   const sentence = element('p', 'result__sentence');
   const secondary = element('p', 'result__secondary');
-  card.append(heading, value, sentence, secondary);
-  return { card, label, tag, value, sentence, secondary };
+  const comparison = element('p', 'result__comparison num');
+  comparison.hidden = true;
+  card.append(heading, value, sentence, secondary, comparison);
+  return { card, label, tag, value, sentence, secondary, comparison };
 }
 
 interface CardTexts {
@@ -65,11 +70,12 @@ interface CardTexts {
   readonly sentence: string;
   readonly secondary: string | null;
   readonly forecastNote: { readonly label: string } | null;
+  readonly comparison: string | null;
 }
 
 function fillCard(
   parts: Card,
-  { label, headline, sentence, secondary, forecastNote }: CardTexts,
+  { label, headline, sentence, secondary, forecastNote, comparison }: CardTexts,
 ): void {
   parts.card.classList.toggle('result--forecast', forecastNote !== null);
   parts.label.textContent = label;
@@ -81,6 +87,8 @@ function fillCard(
   parts.sentence.textContent = sentence;
   parts.secondary.textContent = secondary;
   parts.secondary.hidden = secondary === null;
+  parts.comparison.textContent = comparison;
+  parts.comparison.hidden = comparison === null;
 }
 
 interface Explained {
@@ -127,8 +135,8 @@ function createResultPanel(...between: readonly HTMLElement[]): ResultPanel {
   const parts = createCard('single-result-label');
   return resultPanel<SingleView>(
     parts,
-    ({ target, texts }) => {
-      fillCard(parts, { ...texts, label: `V cenách roku ${String(target)}` });
+    ({ target, terms, texts, comparison }) => {
+      fillCard(parts, { ...texts, comparison, label: inYearHeading(terms, target) });
     },
     between,
   );

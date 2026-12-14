@@ -8,6 +8,7 @@ import type { InputMode, MultiMessages } from './multi-model';
 import { rowsOfValues } from './multi-table-model';
 import { createMultiResult } from './multi-result';
 import type { OnRow } from './multi-result';
+import { shownSeries, withRangeFix } from './multi-series';
 import { seriesFile } from './single-model';
 import type { Change, ViewModel } from './store';
 
@@ -66,8 +67,8 @@ function createMultiScenario(onChange: OnChange, onRow: OnRow): MultiScenario {
       if (file !== undefined) {
         form.sync(multiInputs(model), file, { change, mode: modeFor(model, 'commit') });
       }
-      form.showErrors(messages, onFix);
-      result.show(multiView(model));
+      form.showErrors(withRangeFix(model, messages), onFix);
+      result.show(multiView(model), shownSeries(model));
     },
     leave: () => {
       chosen = undefined;

@@ -4,12 +4,14 @@
  */
 import type { SeriesFile } from '../data/types';
 import type { ErrorMessage } from '../texts/errors';
+import { targetFieldLabel } from '../texts/series';
 import { element } from './dom';
 import type { OnFix } from './errors';
 import {
   amountInput,
   errorPresenter,
   field,
+  relabel,
   reformat,
   selectYear,
   syncAmount,
@@ -128,8 +130,9 @@ function layout({ amount, from, to, target }: Controls, ...middle: readonly HTML
   const form = element('form', 'panel single-form');
   form.noValidate = true;
   form.setAttribute('aria-label', 'Zadání částek po letech');
-  form.append(range, ...middle, field('V cenách roku', target));
-  return { form, range };
+  const targetField = field(targetFieldLabel(), target);
+  form.append(range, ...middle, targetField);
+  return { form, range, targetField };
 }
 
 /** The note of a list of different amounts; the focus follows its button to the amount. */
@@ -207,7 +210,7 @@ function createMultiForm({ onChange, onReplace, onMode }: Handlers): MultiForm {
   const modes = createModes(onMode);
   const list = createList(amount, onReplace);
   const table = createMultiTable(tableEdit(controls, onChange));
-  const { form, range } = layout(controls, list.element, table.element);
+  const { form, range, targetField } = layout(controls, list.element, table.element);
   form.prepend(modes.element);
   listen(form, controls, onChange);
 
@@ -217,6 +220,7 @@ function createMultiForm({ onChange, onReplace, onMode }: Handlers): MultiForm {
     reset: table.reset,
     sync: (inputs, file, { change, mode }) => {
       fill(yearOptions(file));
+      relabel(targetField, targetFieldLabel(file.terms));
       modes.sync(mode);
       const same = mode === 'range' ? inputs.range : undefined;
       range.hidden = same === undefined;

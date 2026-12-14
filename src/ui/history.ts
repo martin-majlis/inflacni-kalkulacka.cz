@@ -103,13 +103,16 @@ function unsharedQuery(model: ViewModel, win: Window, change: Change): string | 
   if (change === 'load') {
     return undefined;
   }
-  if (modeOf(model) !== 'single') {
+  // A year the series does not have is a whole entry: a change of the series must not undo it.
+  const { errors } = model.parsed;
+  const outside = errors.length > 0 && errors.every((error) => error.code === 'YEAR_OUT_OF_RANGE');
+  if (modeOf(model) !== 'single' || outside) {
     return model.query;
   }
-  const shown = new URLSearchParams(win.location.search).get('mode');
-  return change === 'commit' && new URLSearchParams(model.query).get('mode') !== shown
-    ? model.query
-    : undefined;
+  const shown = new URLSearchParams(win.location.search);
+  const next = new URLSearchParams(model.query);
+  const switched = ['mode', 'series'].some((name) => next.get(name) !== shown.get(name));
+  return change === 'commit' && switched ? model.query : undefined;
 }
 
 /** A link over the hard limit is not written to the address bar (OQ-05). */

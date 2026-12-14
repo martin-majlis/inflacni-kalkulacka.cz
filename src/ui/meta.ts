@@ -3,11 +3,12 @@
  * for visitors and crawlers running JavaScript; the generic texts are in index.html.
  */
 import { fmtKc } from '../format/number';
+import { inYear } from '../texts/series';
 import { PARAMS } from '../url/types';
 import { growthView } from './growth-model';
 import { multiView } from './multi-model';
 import { shareUrl } from './share';
-import { singleView } from './single-model';
+import { seriesFile, singleView } from './single-model';
 import type { ViewModel } from './store';
 
 const SITE_NAME = 'Inflační kalkulačka';
@@ -46,7 +47,8 @@ function resultTexts(model: ViewModel): PageTexts | undefined {
   }
   const { headline, sentence, forecastNote } = multi.texts;
   const period = first === last ? `z roku ${String(first)}` : `z let ${first}–${last}`;
-  const to = `${headline} v cenách roku ${String(multi.target)}${estimate(forecastNote !== null)}`;
+  const mark = estimate(forecastNote !== null);
+  const to = `${headline} ${inYear(seriesFile(model)?.terms, multi.target)}${mark}`;
   return { title: `Částky ${period} = ${to} | ${SITE_NAME}`, description: sentence };
 }
 

@@ -13,13 +13,15 @@ function createGrowthResult(): GrowthResultPanel {
   const parts = createCard('growth-result-label');
   const real = element('p', 'result__secondary');
   const average = element('p', 'result__secondary');
-  parts.card.append(real, average);
+  // The comparison closes the card, after the lines of this scenario.
+  parts.card.append(real, average, parts.comparison);
   const chart = createGrowthChartPanel();
   const panel = resultPanel<GrowthView>(
     parts,
-    ({ label, texts }) => {
+    ({ label, texts, comparison }) => {
       fillCard(parts, {
         label,
+        comparison,
         headline: texts.headline,
         sentence: texts.sentence,
         secondary: texts.nominalLine,

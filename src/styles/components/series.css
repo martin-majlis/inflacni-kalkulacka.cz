@@ -1,0 +1,34 @@
+/*
+ * Choice of the series (UC-07): a row of its own under the scenario switch, and the second series
+ * in results and chart legends.
+ */
+.series-picker {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.series-picker .select {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.series-picker__info {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.result__comparison {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* The second series of a chart: a thinner line (a narrower square for bars). */
+.swatch--compare {
+  --swatch: var(--chart-3);
+}
+
+.chart__legend .swatch--compare:not(.swatch--bar)::before {
+  height: 2px;
+}

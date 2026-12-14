@@ -19,6 +19,8 @@ interface SingleChartPoint {
   readonly label: string | null;
   readonly title: string;
   readonly details: readonly string[];
+  /** By consumer prices, where the chosen series is another one; null for a year CPI lacks. */
+  readonly compare?: { readonly amount: number; readonly estimated: boolean } | null;
 }
 
 interface SingleChartData {
@@ -57,13 +59,42 @@ function lineDataset(data: SingleChartData, theme: ChartTheme) {
   };
 }
 
+/** The second series: thinner than the chosen one, dashed where it is estimated as well. */
+function compareDataset({ points }: SingleChartData, theme: ChartTheme) {
+  return {
+    data: points.map((point) => point.compare?.amount ?? null),
+    borderColor: theme.compare,
+    backgroundColor: theme.compare,
+    borderWidth: 2,
+    pointRadius: 0,
+    pointHoverRadius: 4,
+    segment: {
+      borderDash: ({ p0DataIndex, p1DataIndex }: Segment) =>
+        points[p0DataIndex]?.compare?.estimated === true ||
+        points[p1DataIndex]?.compare?.estimated === true
+          ? DASH
+          : undefined,
+    },
+  };
+}
+
+function datasets(data: SingleChartData, theme: ChartTheme) {
+  const compared = data.points.some((point) => (point.compare ?? null) !== null);
+  return [lineDataset(data, theme), ...(compared ? [compareDataset(data, theme)] : [])];
+}
+
 function pluginOptions(
   { points, reference }: SingleChartData,
   theme: ChartTheme,
   tooltip: ReturnType<typeof baseOptions>['tooltip'],
 ) {
   return {
-    tooltip: { ...tooltip, callbacks: tooltipCallbacks(points) },
+    tooltip: {
+      ...tooltip,
+      // One entry per year: its lines cover both series.
+      filter: ({ datasetIndex }: { readonly datasetIndex: number }) => datasetIndex === 0,
+      callbacks: tooltipCallbacks(points),
+    },
     referenceLine: { value: reference, color: theme.nominal },
     pointLabels: {
       labels: points.flatMap(({ label }, index) =>
@@ -104,7 +135,7 @@ function singleChartConfig(
     type: 'line',
     data: {
       labels: data.points.map((point) => String(point.year)),
-      datasets: [lineDataset(data, theme)],
+      datasets: datasets(data, theme),
     },
     options: {
       ...options,

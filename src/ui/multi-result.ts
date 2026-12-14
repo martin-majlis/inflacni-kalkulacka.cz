@@ -5,9 +5,11 @@
 import { weakestStatus } from '../calc/convert';
 import type { ValueStatus } from '../data/types';
 import { fmtCoef, fmtKc } from '../format/number';
+import { inYearHeading } from '../texts/series';
 import { element } from './dom';
 import { createMultiChartPanel } from './multi-chart';
 import { multiChartView } from './multi-chart-data';
+import type { ChartSeries } from './multi-chart-data';
 import type { MultiRowView, MultiView } from './multi-model';
 import { announcer } from './single-result';
 
@@ -22,8 +24,15 @@ type OnRow = (row: MultiRowView, target: number) => void;
 
 interface MultiResultPanel {
   readonly element: HTMLDivElement;
-  readonly show: (view: MultiView | undefined) => void;
+  readonly show: (view: MultiView | undefined, series?: ShownSeries) => void;
 }
+
+/** The chosen series and the comparison of its result with consumer prices (UC-07). */
+interface ShownSeries extends ChartSeries {
+  readonly comparison: string | null;
+}
+
+const NO_SERIES: ShownSeries = { name: '', comparison: null };
 
 interface Sum {
   readonly box: HTMLElement;
@@ -62,16 +71,20 @@ function createCard() {
   sums.append(nominal.box, real.box);
   const sentence = element('p', 'result__sentence');
   const secondary = element('p', 'result__secondary');
-  card.append(heading, sums, sentence, secondary);
+  const comparison = element('p', 'result__comparison num');
+  card.append(heading, sums, sentence, secondary, comparison);
 
   return {
     element: card,
-    fill: ({ target, texts, nominalSum, realSum }: MultiView): void => {
+    fill: (view: MultiView, series: ShownSeries): void => {
+      const { target, texts, nominalSum, realSum } = view;
+      comparison.textContent = series.comparison;
+      comparison.hidden = series.comparison === null;
       card.classList.toggle('result--forecast', texts.forecastNote !== null);
       tag.textContent = texts.forecastNote?.label ?? '';
       tag.hidden = texts.forecastNote === null;
       fillSum(nominal, 'Nominální součet', nominalSum);
-      fillSum(real, `V cenách roku ${String(target)}`, realSum);
+      fillSum(real, inYearHeading(series.terms, target), realSum);
       sentence.textContent = texts.sentence;
       secondary.textContent = texts.secondary;
     },
@@ -158,9 +171,9 @@ function createTable(onRow: OnRow) {
 
   return {
     element: wrap,
-    fill: (view: MultiView): void => {
+    fill: (view: MultiView, terms: ShownSeries['terms']): void => {
       shown = view;
-      real.textContent = `V cenách roku ${String(view.target)} (Kč)`;
+      real.textContent = `${inYearHeading(terms, view.target)} (Kč)`;
       body.replaceChildren(...view.rows.map((row) => bodyRow(row)));
       foot.replaceChildren(totalRow(view));
     },
@@ -184,15 +197,15 @@ function createMultiResult(onRow: OnRow): MultiResultPanel {
 
   return {
     element: root,
-    show: (view) => {
+    show: (view, series = NO_SERIES) => {
       card.element.hidden = view === undefined;
       table.element.hidden = view === undefined;
       explanation.hidden = view === undefined;
       invalid.hidden = view !== undefined;
-      chart.show(view && multiChartView(view));
+      chart.show(view && multiChartView(view, series));
       if (view !== undefined) {
-        card.fill(view);
-        table.fill(view);
+        card.fill(view, series);
+        table.fill(view, series.terms);
         explanationText.textContent = view.texts.explanation;
       }
       announce(view === undefined ? '' : `${view.texts.headline}. ${view.texts.sentence}`);
@@ -201,4 +214,4 @@ function createMultiResult(onRow: OnRow): MultiResultPanel {
 }
 
 export { createMultiResult };
-export type { OnRow };
+export type { OnRow, ShownSeries };

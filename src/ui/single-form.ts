@@ -4,12 +4,14 @@
  */
 import type { SeriesFile } from '../data/types';
 import type { ErrorMessage } from '../texts/errors';
+import { targetFieldLabel } from '../texts/series';
 import { element } from './dom';
 import type { OnFix } from './errors';
 import {
   amountInput,
   errorPresenter,
   field,
+  relabel,
   reformat,
   selectYear,
   syncAmount,
@@ -58,7 +60,8 @@ function createSingleForm(onChange: OnChange): SingleForm {
   const group = element('div', 'input-group');
   group.append(amount, element('span', 'input-group__unit', 'Kč'));
   const years = element('div', 'single-form__years');
-  years.append(field('Z roku', year), field('V cenách roku', target));
+  const targetField = field(targetFieldLabel(), target);
+  years.append(field('Z roku', year), targetField);
   const form = element('form', 'panel single-form');
   form.noValidate = true;
   form.setAttribute('aria-label', 'Zadání přepočtu');
@@ -70,6 +73,7 @@ function createSingleForm(onChange: OnChange): SingleForm {
     element: form,
     sync: (inputs, file, change) => {
       fill(yearOptions(file));
+      relabel(targetField, targetFieldLabel(file.terms));
       selectYear(year, inputs.year);
       selectYear(target, inputs.target);
       syncAmount(amount, inputs.amount, change);

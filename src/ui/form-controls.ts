@@ -31,6 +31,14 @@ function field(label: string, control: Control, content: Element = control): HTM
   return node;
 }
 
+/** Changes the label of a `field`, e.g. with the meaning of the series. */
+function relabel(node: Element, label: string): void {
+  const caption = node.querySelector('.field__label');
+  if (caption !== null) {
+    caption.textContent = label;
+  }
+}
+
 /** `id` is the prefix of the scenario, so that both forms can be in the page. */
 function yearSelect(id: string, name: string): HTMLSelectElement {
   const select = element('select', 'select num');
@@ -163,6 +171,7 @@ export {
   errorPresenter,
   field,
   reformat,
+  relabel,
   selectYear,
   syncAmount,
   yearFiller,

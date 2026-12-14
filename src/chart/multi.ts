@@ -6,6 +6,8 @@ import type { ChartConfiguration, ChartType, Plugin } from 'chart.js';
 import { baseOptions, hatch, mountChart, tooltipCallbacks, yearScales } from './common';
 import type { ChartTheme } from './theme';
 
+/** Dash of the estimated part of a line (use-cases 4.4). */
+const DASH = [6, 5];
 /** Room above the bars for the label of the target year. */
 const TOP = 24;
 
@@ -18,6 +20,8 @@ interface MultiChartYear {
   readonly estimated: boolean;
   readonly title: string;
   readonly details: readonly string[];
+  /** By consumer prices, where the chosen series is another one. */
+  readonly compare?: { readonly amount: number; readonly estimated: boolean };
 }
 
 interface MultiChartData {
@@ -25,6 +29,11 @@ interface MultiChartData {
   readonly years: readonly MultiChartYear[];
   readonly target: number;
   readonly targetLabel: string;
+}
+
+interface Segment {
+  readonly p0DataIndex: number;
+  readonly p1DataIndex: number;
 }
 
 /** The vertical line at the target year and its label. */
@@ -100,18 +109,47 @@ function realDataset(
   };
 }
 
-function multiChartConfig(data: MultiChartData, theme: ChartTheme): ChartConfiguration<'bar'> {
+/** The second series is a line over the bars, so that it differs by shape and not by colour only. */
+function compareDataset(years: readonly MultiChartYear[], color: string) {
+  return {
+    type: 'line' as const,
+    data: years.map((year) => year.compare?.amount ?? null),
+    borderColor: color,
+    backgroundColor: color,
+    borderWidth: 2,
+    pointStyle: 'rectRot' as const,
+    pointRadius: 3,
+    order: -1,
+    segment: {
+      borderDash: ({ p0DataIndex, p1DataIndex }: Segment) =>
+        years[p0DataIndex]?.compare?.estimated === true ||
+        years[p1DataIndex]?.compare?.estimated === true
+          ? DASH
+          : undefined,
+    },
+  };
+}
+
+function datasets(years: readonly MultiChartYear[], theme: ChartTheme) {
+  const compared = years.some((year) => year.compare !== undefined);
+  return [
+    nominalDataset(years, theme.nominal),
+    realDataset(years, { color: theme.line, background: theme.surface }),
+    ...(compared ? [compareDataset(years, theme.compare)] : []),
+  ];
+}
+
+function multiChartConfig(
+  data: MultiChartData,
+  theme: ChartTheme,
+): ChartConfiguration<'bar' | 'line'> {
   const { years, target, targetLabel } = data;
   const { tooltip, font, ...options } = baseOptions(theme);
-  const background = theme.surface;
   return {
     type: 'bar',
     data: {
       labels: years.map((year) => String(year.year)),
-      datasets: [
-        nominalDataset(years, theme.nominal),
-        realDataset(years, { color: theme.line, background }),
-      ],
+      datasets: datasets(years, theme),
     },
     options: {
       ...options,
@@ -141,7 +179,7 @@ function multiChartConfig(data: MultiChartData, theme: ChartTheme): ChartConfigu
 function renderMultiChart(
   canvas: HTMLCanvasElement,
 ): (data: MultiChartData, still?: boolean) => void {
-  const draw = mountChart<'bar'>(canvas);
+  const draw = mountChart<'bar' | 'line'>(canvas);
   return (data, still) => {
     draw((theme) => multiChartConfig(data, theme), still);
   };

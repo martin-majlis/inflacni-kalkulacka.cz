@@ -6,15 +6,13 @@ import { LOAD_FAILED } from '../texts/errors';
 import { createVersionBanners } from './banners';
 import { renderNotice, showErrors } from './errors';
 import type { OnFix } from './errors';
-import { forecastNote, renderFooter } from './footer';
+import { footerFor } from './footer-model';
 import { getLayoutSlots } from './layout';
 import { createScenarioSwitch } from './scenario-switch';
 import { createScenarios } from './scenarios';
 import { createSharing } from './share';
 import { pinTarget } from './single';
 import type { Change, ParamPatch, ViewModel } from './store';
-
-const REPO_URL = 'https://github.com/martin-majlis/inflacni-kalkulacka.cz';
 
 /** Replaces the notices only when they differ, so that screen readers do not hear them again. */
 function showAlerts(root: HTMLElement, nodes: readonly HTMLElement[], errors: HTMLElement): void {
@@ -25,24 +23,6 @@ function showAlerts(root: HTMLElement, nodes: readonly HTMLElement[], errors: HT
     root.dataset.signature = signature;
     root.replaceChildren(...nodes, ...errors.children);
   }
-}
-
-/** The footer describes the data version and the series the result is computed from. */
-function footerFor({ parsed, version, series }: ViewModel): HTMLElement | undefined {
-  const file =
-    series.find((item) => item.id === parsed.state?.series) ??
-    series.find((item) => item.id === 'cpi');
-  if (file === undefined) {
-    return undefined;
-  }
-  return renderFooter({
-    dataVersionId: version.id,
-    updatedAt: version.published,
-    sources: [file.source],
-    repoUrl: REPO_URL,
-    lastFinalYear: file.last_final_year,
-    forecastNote: forecastNote(file.values),
-  });
 }
 
 function updateFooter(model: ViewModel): void {
@@ -58,6 +38,7 @@ function focusControl(param: string): void {
   const { calculator, switcher } = getLayoutSlots();
   // All scenarios are in the page: the controls of the hidden ones are skipped.
   const control = [
+    ...switcher.querySelectorAll<HTMLElement>(`[name="${param}"]`),
     ...calculator.querySelectorAll<HTMLElement>(`[name="${param}"]`),
     ...calculator.querySelectorAll<HTMLElement>('[name="value"], [name="amount-a"]'),
     ...switcher.querySelectorAll<HTMLElement>('input:checked'),

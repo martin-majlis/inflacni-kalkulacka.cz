@@ -66,4 +66,4 @@ async function open(query: string, loader = loaderWith()) {
 const spaced = (text: string | null | undefined): string | null =>
   text?.replaceAll(' ', ' ') ?? null;
 
-export { TEST_W, expressWageLoader, flatsLoader, open, shortWageLoader, spaced };
+export { TEST_W, expressWageLoader, flatsLoader, loaderWith, open, shortWageLoader, spaced };
