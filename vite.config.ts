@@ -7,15 +7,28 @@ const siteOrigin = (process.env.SITE_ORIGIN ?? 'https://inflacni-kalkulacka.cz')
 );
 const beta = process.env.BETA === '1';
 
-// Substitutes build-time variables in index.html (static canonical, beta noindex).
+/** Tags naming the public address of the page: the beta is not at the root of the site. */
+const SITE_URL_TAGS = /\s*<(?:link\s+rel="canonical"|meta\s+property="og:url")[^>]*>/gu;
+
+interface HtmlOptions {
+  readonly origin: string;
+  readonly isBeta: boolean;
+}
+
+/**
+ * Substitutes build-time variables in index.html. A beta is noindex and has no static canonical
+ * or `og:url`, which would point to the production page; `ui/meta` adds them from the address.
+ */
+function transformHtml(html: string, { origin, isBeta }: HtmlOptions): string {
+  return (isBeta ? html.replaceAll(SITE_URL_TAGS, '') : html)
+    .replaceAll('%SITE_ORIGIN%', origin)
+    .replace('<!--BETA_ROBOTS-->', isBeta ? '<meta name="robots" content="noindex" />' : '');
+}
+
 function htmlVars(): Plugin {
   return {
     name: 'html-vars',
-    transformIndexHtml(html) {
-      return html
-        .replaceAll('%SITE_ORIGIN%', siteOrigin)
-        .replace('<!--BETA_ROBOTS-->', beta ? '<meta name="robots" content="noindex" />' : '');
-    },
+    transformIndexHtml: (html) => transformHtml(html, { origin: siteOrigin, isBeta: beta }),
   };
 }
 
@@ -40,3 +53,5 @@ export default defineConfig(({ mode }: Readonly<ConfigEnv>) => ({
     },
   },
 }));
+
+export { transformHtml };

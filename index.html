@@ -3,10 +3,50 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Inflační kalkulačka</title>
-    <meta name="description" content="Inflační kalkulačka" />
+    <title>Inflační kalkulačka – kolik má dnes hodnotu částka z minulosti</title>
+    <meta
+      name="description"
+      content="Spočítejte, kolik by stála částka z minulosti v cenách jiného roku. Vychází z údajů ČSÚ o inflaci v Česku od roku 1993, zdarma a bez cookies."
+    />
     <link rel="canonical" href="%SITE_ORIGIN%/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Inflační kalkulačka" />
+    <meta property="og:locale" content="cs_CZ" />
+    <meta property="og:url" content="%SITE_ORIGIN%/" />
+    <meta
+      property="og:title"
+      content="Inflační kalkulačka – kolik má dnes hodnotu částka z minulosti"
+    />
+    <meta
+      property="og:description"
+      content="Spočítejte, kolik by stála částka z minulosti v cenách jiného roku. Vychází z údajů ČSÚ o inflaci v Česku od roku 1993, zdarma a bez cookies."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta
+      name="twitter:title"
+      content="Inflační kalkulačka – kolik má dnes hodnotu částka z minulosti"
+    />
+    <meta
+      name="twitter:description"
+      content="Spočítejte, kolik by stála částka z minulosti v cenách jiného roku. Vychází z údajů ČSÚ o inflaci v Česku od roku 1993, zdarma a bez cookies."
+    />
     <!--BETA_ROBOTS-->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Inflační kalkulačka",
+        "url": "%SITE_ORIGIN%/",
+        "description": "Spočítejte, kolik by stála částka z minulosti v cenách jiného roku. Vychází z údajů ČSÚ o inflaci v Česku od roku 1993, zdarma a bez cookies.",
+        "inLanguage": "cs",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Vyžaduje JavaScript",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CZK" }
+      }
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">Přeskočit na obsah</a>
@@ -28,12 +68,35 @@
         <div id="slot-calculator" class="calc">
           <noscript>
             <p class="no-js">
-              Kalkulačka potřebuje zapnutý JavaScript. Zapněte ho prosím v prohlížeči.
+              Kalkulačka potřebuje zapnutý JavaScript. Zapněte ho prosím v prohlížeči. Popis výpočtu
+              a příklad najdete níže na stránce.
             </p>
           </noscript>
           <p class="panel muted" data-placeholder>Kalkulačka se připravuje.</p>
         </div>
       </div>
+
+      <section class="panel" aria-labelledby="about-title">
+        <h2 id="about-title">Jak inflační kalkulačka počítá</h2>
+        <p>
+          Inflace znamená, že ceny v čase rostou a za stejné peníze se toho koupí méně. Kalkulačka
+          přepočte částku z jednoho roku do cen jiného roku, takže uvidíte, kolik peněz byste
+          potřebovali na stejný nákup. Umí jednu částku i částky po jednotlivých letech.
+        </p>
+        <p>
+          Výpočet vychází z průměrné roční míry inflace, kterou pro Česko zveřejňuje Český
+          statistický úřad, a to od roku 1993. Pro roky, za které ještě údaje nejsou, se počítá s
+          prognózou nebo předpokladem a výsledek je tak označený.
+        </p>
+        <p>
+          Příklad: 1&nbsp;000&nbsp;Kč z roku 2000 odpovídá v cenách roku 2025 částce
+          2&nbsp;145&nbsp;Kč.
+        </p>
+        <p>
+          Vše se počítá přímo ve vašem prohlížeči. Zadání se ukládá do adresy stránky, takže
+          výsledek můžete poslat jako odkaz.
+        </p>
+      </section>
     </main>
 
     <footer id="site-footer" class="footer">

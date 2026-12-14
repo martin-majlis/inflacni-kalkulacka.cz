@@ -793,7 +793,7 @@ Po načtení legacy URL se adresní řádek přepíše na kanonickou URL (bez no
 ### 7.4 SEO a sdílení
 
 - NF-14 `<title>`, `meta description`, `og:*`, `twitter:*` odpovídají výsledku (jako dnes) – musí je vidět i crawler bez JS (viz OQ-02).
-- NF-15 `canonical` = kanonická URL (UC-03).
+- NF-15 `canonical` = kanonická URL (UC-03). Výjimka: je-li titulní stránka otevřena bez parametrů kalkulačky (parametry dle 4.5.5; `utm_*` apod. se nepočítají), zůstává `canonical` i `og:url` na `/` (v betě `/beta/`), shodně se statickým HTML a `sitemap.xml`, i když adresní řádek dostane kanonickou query.
 - NF-16 Titulní stránka a `/metodika` mají v HTML textový obsah indexovatelný bez JS (nadpis, popis, příklad výsledku).
 - NF-17 (SHOULD, cíl) `sitemap.xml` s titulní stránkou, metodikou a (volitelně, OQ-06) předgenerovanými populárními dotazy.
 - NF-18 (SHOULD, cíl) Strukturovaná data `schema.org/WebApplication` (+ `Dataset` na metodice).

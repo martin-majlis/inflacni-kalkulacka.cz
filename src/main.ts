@@ -1,6 +1,7 @@
 import './styles/index.css';
 import { createDataLoader } from './data/loader';
 import { syncHistory } from './ui/history';
+import { createMetaUpdater } from './ui/meta';
 import { createRenderer, renderLoadFailure } from './ui/render';
 import { createStore } from './ui/store';
 import type { Change, ParamPatch } from './ui/store';
@@ -22,6 +23,7 @@ async function start(): Promise<void> {
     }),
   );
   syncHistory(store, window, renderLoadFailure);
+  store.subscribe(createMetaUpdater(document, window));
   try {
     await store.load(window.location.search);
   } catch {
