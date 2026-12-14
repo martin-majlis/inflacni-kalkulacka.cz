@@ -1,5 +1,6 @@
 /** Chart.js configuration of the UC-04 chart. */
 import { describe, expect, it, vi } from 'vitest';
+import { hatch } from '../../src/chart/common';
 import { changeLabel, growthChartConfig } from '../../src/chart/growth';
 import type { ChartTheme } from '../../src/chart/theme';
 import { growthView } from '../../src/ui/growth-model';
@@ -47,5 +48,25 @@ describe('growthChartConfig', () => {
     plugin.afterDatasetsDraw({ ctx, width: 300 }, {}, { text: 'změna' });
 
     expect(ctx.fillText).toHaveBeenCalledExactlyOnceWith('změna', 150, 16, 300);
+  });
+});
+
+describe('hatch', () => {
+  it('paints diagonal stripes of the colour over the background', () => {
+    const tile = {
+      fillRect: vi.fn<(...args: readonly unknown[]) => void>(),
+      beginPath: vi.fn<() => void>(),
+      moveTo: vi.fn<(...args: readonly unknown[]) => void>(),
+      lineTo: vi.fn<(...args: readonly unknown[]) => void>(),
+      stroke: vi.fn<() => void>(),
+      createPattern: () => 'pattern',
+    };
+    const context = { ...tile, createPattern: () => 'pattern' };
+    // Only the methods above are used; jsdom has no canvas of its own.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
+
+    expect(hatch('red', 'white')).toBe('pattern');
+    expect(context.stroke).toHaveBeenCalledTimes(1);
   });
 });

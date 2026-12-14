@@ -35,6 +35,17 @@ const fakeLoader: ReturnType<typeof createDataLoader> = {
     Promise.resolve({ found: true, series: CPI, earliestVersionId: versionId }),
 };
 
+/** The newer version revises 2002, so that results of the two versions differ. */
+const revisedLoader: ReturnType<typeof createDataLoader> = {
+  manifest: () => Promise.resolve(MANIFEST),
+  series: (versionId) =>
+    Promise.resolve({
+      found: true,
+      series: versionId === OLD_ID ? CPI : { ...CPI, values: { ...CPI.values, '2002': { v: 20 } } },
+      earliestVersionId: OLD_ID,
+    }),
+};
+
 const years = Array.from({ length: 11 }, (_, index) => String(2000 + index));
 
 /** CPI 2000-2010, long enough for the targets of old links (5 years before or after `year`). */
@@ -53,4 +64,4 @@ const longLoader: ReturnType<typeof createDataLoader> = {
     }),
 };
 
-export { CPI, NEW_ID, OLD_ID, fakeLoader, longLoader };
+export { CPI, NEW_ID, OLD_ID, fakeLoader, longLoader, revisedLoader };

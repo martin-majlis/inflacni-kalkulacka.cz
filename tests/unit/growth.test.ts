@@ -1,10 +1,8 @@
 /** Acceptance criteria of UC-04 on the V0 data and what the form reports, without a browser. */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { growthInputs, growthMessages, growthView } from '../../src/ui/growth-model';
-import { createRenderer } from '../../src/ui/render';
-import type { OnChange } from '../../src/ui/form-controls';
-import { createStore } from '../../src/ui/store';
-import { V0, loader, modelOf } from '../fixtures/v0-app';
+import { find, input, openPage } from '../fixtures/page';
+import { V0, modelOf } from '../fixtures/v0-app';
 import { defined } from './url-helpers';
 
 const plain = (text: string | undefined): string => (text ?? '').replaceAll(' ', ' ');
@@ -106,68 +104,27 @@ describe('growth form', () => {
   });
 });
 
-const PAGE = `<div id="slot-alerts"></div><div id="slot-switcher"></div>
-<div id="slot-calculator"></div><footer id="site-footer"></footer>`;
-
-const control = (id: string): HTMLElement =>
-  defined(document.querySelector<HTMLElement>(`#${id}`) ?? undefined);
-const input = (id: string): HTMLInputElement =>
-  defined(document.querySelector<HTMLInputElement>(`#${id}`) ?? undefined);
-
-async function openPage(search: string) {
-  document.body.innerHTML = PAGE;
-  const store = createStore({ loader });
-  let done = Promise.resolve();
-  let query = '';
-  const onChange = vi.fn<OnChange>((patch, change) => {
-    done = store.update(patch, change);
-  });
-  store.subscribe(createRenderer(onChange));
-  store.subscribe((model) => {
-    query = model.canonical ?? model.query;
-  });
-  await store.load(search);
-
-  return {
-    params: () => Object.fromEntries(new URLSearchParams(query)),
-    choose: async (mode: string): Promise<void> => {
-      const radio = defined(
-        document.querySelector<HTMLInputElement>(`input[value="${mode}"]`) ?? undefined,
-      );
-      radio.checked = true;
-      radio.dispatchEvent(new Event('change'));
-      await done;
-    },
-    enter: async (id: string, value: string, type = 'change'): Promise<void> => {
-      const node = input(id);
-      node.value = value;
-      node.dispatchEvent(new Event(type));
-      await done;
-    },
-  };
-}
-
 describe('growth scenario in the page', () => {
   it('writes every input to the URL without rebuilding the form', async () => {
-    const { enter, params } = await openPage(LINK);
-    const amount = input('growth-amount-a');
+    const { fire, params } = await openPage(LINK);
+    const amount = input('#growth-amount-a');
     amount.focus();
-    await enter('growth-amount-a', '12x', 'input');
+    await fire('#growth-amount-a', 'input', '12x');
 
-    expect(control('growth-amount-a')).toBe(amount);
+    expect(find('#growth-amount-a')).toBe(amount);
     expect(document.activeElement).toBe(amount);
     expect(amount.value).toBe('12x');
     expect(params().values).toBe('2015:12x,2025:46000');
   });
 
   it('lets the comparison year follow the year of B until it is chosen', async () => {
-    const { enter, params } = await openPage(LINK);
-    await enter('growth-year-b', '2024');
+    const { fire, params } = await openPage(LINK);
+    await fire('#growth-year-b', 'change', '2024');
 
     expect(params().target).toBe('2024');
 
-    await enter('growth-target', '2020');
-    await enter('growth-year-b', '2023');
+    await fire('#growth-target', 'change', '2020');
+    await fire('#growth-year-b', 'change', '2023');
 
     expect(params()).toMatchObject({ target: '2020', values: '2015:30000,2023:46000' });
   });
@@ -181,8 +138,8 @@ describe('growth scenario in the page', () => {
   });
 
   it('keeps a third value of a link while the first two are edited', async () => {
-    const { enter, params } = await openPage('?mode=growth&values=2015:1,2020:2,2025:3');
-    await enter('growth-amount-a', '9');
+    const { fire, params } = await openPage('?mode=growth&values=2015:1,2020:2,2025:3');
+    await fire('#growth-amount-a', 'change', '9');
 
     expect(params().values).toBe('2015:9,2020:2,2025:3');
   });
@@ -225,11 +182,9 @@ describe('switching to and from the real change', () => {
   });
 
   it('remembers the two values the user entered', async () => {
-    const { choose, enter, params } = await openPage(
-      '?mode=single&value=500&year=2001&target=2020',
-    );
+    const { choose, fire, params } = await openPage('?mode=single&value=500&year=2001&target=2020');
     await choose('growth');
-    await enter('growth-amount-b', '900');
+    await fire('#growth-amount-b', 'change', '900');
     await choose('multi');
     await choose('growth');
 
@@ -237,12 +192,10 @@ describe('switching to and from the real change', () => {
   });
 
   it('derives the values anew when they were not touched', async () => {
-    const { choose, enter, params } = await openPage(
-      '?mode=single&value=500&year=2001&target=2020',
-    );
+    const { choose, fire, params } = await openPage('?mode=single&value=500&year=2001&target=2020');
     await choose('growth');
     await choose('single');
-    await enter('single-value', '700');
+    await fire('#single-value', 'change', '700');
     await choose('growth');
 
     expect(params().values).toBe('2001:700,2020:700');
