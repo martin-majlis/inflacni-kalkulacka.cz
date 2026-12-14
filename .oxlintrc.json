@@ -21,6 +21,10 @@
   },
   "ignorePatterns": ["dist/", "coverage/", "node_modules/", "www/", "vendor/"],
   "rules": {
+    "typescript/prefer-readonly-parameter-types": [
+      "error",
+      { "allow": [{ "from": "lib", "name": ["Element", "HTMLElement", "Window"] }] }
+    ],
     "regexp/no-super-linear-backtracking": "error",
     "regexp/confusing-quantifier": "error",
     "regexp/control-character-escape": "error",

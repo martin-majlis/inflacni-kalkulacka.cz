@@ -1,0 +1,128 @@
+/**
+ * The only application state (architecture 3, UC-03). The query string is its source: every change
+ * is a new query, parsed and computed again, and announced to the subscribers (history, rendering,
+ * later `ui/meta`). No DOM here.
+ */
+import { convertSingle } from '../calc/convert';
+import type { SingleResult } from '../calc/convert';
+import { convertMulti } from '../calc/multi';
+import type { MultiResult } from '../calc/multi';
+import { buildSeries } from '../calc/series';
+import type { ManifestVersion, SeriesFile } from '../data/types';
+import { toCanonicalQuery } from '../url/serialise';
+import { parseUrl } from '../url/legacy';
+import type { AppState, ParsedQuery } from '../url/types';
+import { loadContext } from './context';
+import type { DataLoader } from './context';
+
+/**
+ * Why the state changed: `load` (page load or history navigation), `input` (the user is still
+ * editing) or `commit` (blur, Enter, select, click).
+ */
+type Change = 'load' | 'input' | 'commit';
+
+interface ViewModel {
+  /** Query the model was computed from, as given (not necessarily canonical). */
+  readonly query: string;
+  /** Reading of a canonical or a legacy URL. */
+  readonly parsed: ParsedQuery;
+  /** Undefined when there is no state (errors). */
+  readonly result: SingleResult | MultiResult | undefined;
+  /** Query to write to the address bar; undefined means the URL must not be rewritten. */
+  readonly canonical: string | undefined;
+  /** Data version used and the series files it contains. */
+  readonly version: ManifestVersion;
+  readonly series: readonly SeriesFile[];
+}
+
+/** Changes of URL parameters; undefined removes the parameter. */
+type ParamPatch = Readonly<Record<string, string | undefined>>;
+
+type Listener = (model: ViewModel, change: Change) => void;
+
+interface Store {
+  /** Replaces the state by the one of a query string. */
+  readonly load: (search: string) => Promise<void>;
+  /** Changes some parameters of the current query. */
+  readonly update: (patch: ParamPatch, change: Exclude<Change, 'load'>) => Promise<void>;
+  readonly subscribe: (listener: Listener) => void;
+}
+
+interface StoreOptions {
+  readonly loader: DataLoader;
+}
+
+function compute(
+  state: AppState,
+  files: readonly SeriesFile[],
+): SingleResult | MultiResult | undefined {
+  const file = files.find((item) => item.id === state.series);
+  if (file === undefined) {
+    return undefined;
+  }
+  const series = buildSeries(file);
+  return state.mode === 'single'
+    ? convertSingle(series, { amount: state.value, from: state.year, to: state.target })
+    : convertMulti(state.values, state.target, series);
+}
+
+async function buildModel(search: string, { loader }: StoreOptions): Promise<ViewModel> {
+  const { context, version, series } = await loadContext(loader, search);
+  const parsed = parseUrl(search, context);
+  const { state } = parsed;
+  return {
+    query: search,
+    parsed,
+    result: state === undefined ? undefined : compute(state, series),
+    // Ignored items of `values` would be lost by a rewrite (UC-02/A5).
+    canonical:
+      state === undefined || parsed.warnings.length > 0 ? undefined : toCanonicalQuery(state),
+    version,
+    series,
+  };
+}
+
+/** The query of `model` with `patch` applied; canonical when the model allows it. */
+function patchQuery(model: ViewModel | undefined, patch: ParamPatch): string {
+  const params = new URLSearchParams(model?.canonical ?? model?.query);
+  for (const [name, value] of Object.entries(patch)) {
+    if (value === undefined) {
+      params.delete(name);
+    } else {
+      params.set(name, value);
+    }
+  }
+  return params.toString();
+}
+
+function createStore(options: StoreOptions): Store {
+  const listeners: Listener[] = [];
+  let current: ViewModel | undefined;
+  let queue: Promise<void> = Promise.resolve();
+
+  // Changes are applied one at a time, in the order they were made.
+  async function enqueue(query: () => string, change: Change): Promise<void> {
+    const previous = queue;
+    const run = (async (): Promise<void> => {
+      await Promise.allSettled([previous]);
+      const model = await buildModel(query(), options);
+      current = model;
+      for (const listener of listeners) {
+        listener(model, change);
+      }
+    })();
+    queue = run;
+    await run;
+  }
+
+  return {
+    load: (search) => enqueue(() => search, 'load'),
+    update: (patch, change) => enqueue(() => patchQuery(current, patch), change),
+    subscribe: (listener) => {
+      listeners.push(listener);
+    },
+  };
+}
+
+export { createStore };
+export type { Change, Store, ViewModel };
