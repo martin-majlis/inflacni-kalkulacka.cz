@@ -1,0 +1,72 @@
+# Monthly look for ČSÚ data newer than the published data version (NF-22, docs/data-update.md).
+# It only opens an issue; a new version is always made and reviewed by a person.
+name: Data watch
+
+on:
+  schedule:
+    # ČSÚ publishes the annual inflation around the 10th of January.
+    - cron: "17 6 14 * *"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only print the decision, open no issue
+        type: boolean
+        default: true
+  # A change of the check is tried out, without an issue, before it is merged.
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/data-watch.yaml
+      - scripts/data/check-upstream.ts
+      - scripts/data/importers/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dry-run:
+    name: Check ČSÚ data (dry run)
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.dry-run)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      # The script has no npm dependencies, so nothing is installed.
+      - name: Compare ČSÚ with the published data
+        run: node scripts/data/check-upstream.ts
+
+  report:
+    name: Check ČSÚ data and open an issue
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry-run)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Compare ČSÚ with the published data and report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/data/check-upstream.ts --create-issue
