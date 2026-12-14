@@ -1,4 +1,6 @@
 /** Page footer: data sources, update date, data version, link to the repository. */
+import type { SeriesValue } from '../data/types';
+import { fmtPercent } from '../format/number';
 
 interface FooterSource {
   readonly institution: string;
@@ -16,6 +18,8 @@ interface FooterInput {
   readonly repoUrl: string;
   /** Last year with final (not forecast) data; omitted when unknown. */
   readonly lastFinalYear?: number;
+  /** Attribution of forecast and assumed years, see `forecastNote`. */
+  readonly forecastNote?: string;
 }
 
 const NBSP = ' ';
@@ -29,6 +33,52 @@ function formatDate(iso: string): string {
   }
   const { year = '', month = '', day = '' } = match.groups ?? {};
   return `${String(Number(day))}.${NBSP}${String(Number(month))}.${NBSP}${year}`;
+}
+
+/** `2024-11` -> `11/2024`; other input is returned unchanged. */
+function formatIssued(issued: string): string {
+  const match = /^(?<year>\d{4})-(?<month>\d{2})$/u.exec(issued);
+  const { year = '', month = '' } = match?.groups ?? {};
+  return match === null ? issued : `${String(Number(month))}/${year}`;
+}
+
+/**
+ * Attribution of the forecast and assumed values of a series, derived from their
+ * `source` and `issued` fields; `undefined` when the series has no such values.
+ */
+function forecastNote(values: Readonly<Record<string, SeriesValue>>): string | undefined {
+  const years = Object.keys(values).toSorted((a, b) => Number(a) - Number(b));
+  const forecastYears: string[] = [];
+  let forecast: SeriesValue | undefined;
+  let assumedYear: string | undefined;
+  let assumed: SeriesValue | undefined;
+  for (const year of years) {
+    const value = values[year];
+    if (value?.source !== undefined && value.status === 'forecast') {
+      forecast ??= value;
+      forecastYears.push(year);
+    } else if (value?.source !== undefined && value.status === 'assumption' && !assumed) {
+      assumed = value;
+      assumedYear = year;
+    }
+  }
+  const parts: string[] = [];
+  if (forecast !== undefined) {
+    const issued =
+      forecast.issued === undefined ? '' : ` (vydáno ${formatIssued(forecast.issued)})`;
+    const range =
+      forecastYears.length > 1
+        ? `roky ${forecastYears.join(', ')}`
+        : `rok ${forecastYears.join('')}`;
+    parts.push(`Prognóza ${forecast.source ?? ''}${issued} pro ${range}`);
+  }
+  if (assumed !== undefined) {
+    const lead = parts.length === 0 ? 'Od' : 'od';
+    parts.push(
+      `${lead} roku ${assumedYear ?? ''} předpoklad (${assumed.source ?? ''}) ${fmtPercent(assumed.v)}`,
+    );
+  }
+  return parts.length === 0 ? undefined : `${parts.join('; ')}.`;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -85,15 +135,17 @@ function renderFooter(input: FooterInput): HTMLElement {
   const version = el('code', input.dataVersionId);
   meta.append(version, '.');
 
+  const note = input.forecastNote === undefined ? undefined : el('p', input.forecastNote);
+
   const links = el('p');
   links.append(
     externalLink(input.repoUrl, 'Zdrojový kód na GitHubu'),
     ' · Bez cookies a bez analytiky.',
   );
 
-  inner.append(sources, meta, links);
+  inner.append(sources, ...(note === undefined ? [] : [note]), meta, links);
   footer.append(inner);
   return footer;
 }
 
-export { renderFooter };
+export { forecastNote, renderFooter };

@@ -1,6 +1,6 @@
 import './styles/index.css';
 import { createDataLoader, currentVersion } from './data/loader';
-import { renderFooter } from './ui/footer';
+import { forecastNote, renderFooter } from './ui/footer';
 import { getLayoutSlots } from './ui/layout';
 
 const REPO_URL = 'https://github.com/martin-majlis/inflacni-kalkulacka.cz';
@@ -22,11 +22,12 @@ async function loadFooter(): Promise<HTMLElement | undefined> {
     sources: [result.series.source],
     repoUrl: REPO_URL,
     lastFinalYear: result.series.last_final_year,
+    forecastNote: forecastNote(result.series.values),
   });
 }
 
-const slots = getLayoutSlots();
 try {
+  const slots = getLayoutSlots();
   const footer = await loadFooter();
   if (footer !== undefined) {
     slots.footer.replaceWith(footer);

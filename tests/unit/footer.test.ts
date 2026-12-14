@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderFooter } from '../../src/ui/footer';
+import { forecastNote, renderFooter } from '../../src/ui/footer';
 import { getLayoutSlots } from '../../src/ui/layout';
 
 const REPO = 'https://github.com/example/repo';
@@ -95,5 +95,46 @@ describe('getLayoutSlots', () => {
     document.querySelector('#slot-alerts')?.remove();
 
     expect(() => getLayoutSlots()).toThrow(/slot-alerts/u);
+  });
+});
+
+describe('forecastNote', () => {
+  it('attributes the forecast with its issue date and the assumption', () => {
+    const note = forecastNote({
+      '2025': { v: 2.6 },
+      '2026': { v: 2.2, status: 'forecast', source: 'ČNB', issued: '2024-11' },
+      '2027': { v: 2, status: 'assumption', source: 'cíl ČNB' },
+      '2028': { v: 2, status: 'assumption', source: 'cíl ČNB' },
+    });
+
+    expect(note).toBe(
+      'Prognóza ČNB (vydáno 11/2024) pro rok 2026; od roku 2027 předpoklad (cíl ČNB) 2,0\u00A0%.',
+    );
+  });
+
+  it('handles several forecast years and a missing issue date', () => {
+    const note = forecastNote({
+      '2026': { v: 2, status: 'forecast', source: 'ČNB' },
+      '2027': { v: 2, status: 'forecast', source: 'ČNB' },
+    });
+
+    expect(note).toBe('Prognóza ČNB pro roky 2026, 2027.');
+  });
+
+  it('handles an assumption only', () => {
+    expect(forecastNote({ '2027': { v: 2, status: 'assumption', source: 'cíl ČNB' } })).toBe(
+      'Od roku 2027 předpoklad (cíl ČNB) 2,0\u00A0%.',
+    );
+  });
+
+  it('is undefined for final values only', () => {
+    expect(forecastNote({ '2025': { v: 2.6 } })).toBeUndefined();
+  });
+
+  it('renders the note in the footer only when given', () => {
+    const base = { dataVersionId: 'v', updatedAt: '2026-12-14', sources: [wage], repoUrl: REPO };
+
+    expect(renderFooter({ ...base, forecastNote: 'Poznámka.' }).textContent).toContain('Poznámka.');
+    expect(renderFooter(base).querySelectorAll('.footer__inner > *')).toHaveLength(3);
   });
 });
