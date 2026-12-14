@@ -8,7 +8,8 @@ import type { SingleResult } from '../calc/convert';
 import { convertMulti } from '../calc/multi';
 import type { MultiResult } from '../calc/multi';
 import { buildSeries } from '../calc/series';
-import type { ManifestVersion, SeriesFile } from '../data/types';
+import { currentVersion } from '../data/loader';
+import type { Manifest, ManifestVersion, SeriesFile } from '../data/types';
 import { toCanonicalQuery } from '../url/serialise';
 import { parseUrl } from '../url/legacy';
 import type { AppState, ParsedQuery } from '../url/types';
@@ -21,6 +22,12 @@ import type { DataLoader } from './context';
  */
 type Change = 'load' | 'input' | 'commit';
 
+/** The same inputs computed from the current data version (UC-03 A1). */
+interface NewerResult {
+  readonly version: ManifestVersion;
+  readonly result: SingleResult | MultiResult;
+}
+
 interface ViewModel {
   /** Query the model was computed from, as given (not necessarily canonical). */
   readonly query: string;
@@ -28,11 +35,16 @@ interface ViewModel {
   readonly parsed: ParsedQuery;
   /** Undefined when there is no state (errors). */
   readonly result: SingleResult | MultiResult | undefined;
-  /** Query to write to the address bar; undefined means the URL must not be rewritten. */
+  /**
+   * Canonical query of the state; undefined with errors or ignored items, which it would lose.
+   * What goes to the address bar is `shareQuery` of `ui/share`.
+   */
   readonly canonical: string | undefined;
   /** Data version used and the series files it contains. */
   readonly version: ManifestVersion;
   readonly series: readonly SeriesFile[];
+  /** Set when `version` is not the current one and the current one can compute the state. */
+  readonly newer: NewerResult | undefined;
 }
 
 /** Changes of URL parameters; undefined removes the parameter. */
@@ -66,6 +78,27 @@ function compute(
     : convertMulti(state.values, state.target, series);
 }
 
+/** A failure must not hide the result of the link, so it only means "nothing to compare with". */
+async function computeNewer(
+  state: AppState,
+  manifest: Manifest,
+  loader: DataLoader,
+): Promise<NewerResult | undefined> {
+  const current = currentVersion(manifest);
+  if (current === undefined || current === state.data) {
+    return undefined;
+  }
+  const query = toCanonicalQuery({ ...state, data: current });
+  try {
+    const { context, version, series } = await loadContext(loader, query);
+    const parsed = parseUrl(query, context);
+    const result = parsed.state === undefined ? undefined : compute(parsed.state, series);
+    return result === undefined ? undefined : { version, result };
+  } catch {
+    return undefined;
+  }
+}
+
 async function buildModel(search: string, { loader }: StoreOptions): Promise<ViewModel> {
   const { context, version, series } = await loadContext(loader, search);
   const parsed = parseUrl(search, context);
@@ -79,6 +112,7 @@ async function buildModel(search: string, { loader }: StoreOptions): Promise<Vie
       state === undefined || parsed.warnings.length > 0 ? undefined : toCanonicalQuery(state),
     version,
     series,
+    newer: state === undefined ? undefined : await computeNewer(state, context.manifest, loader),
   };
 }
 

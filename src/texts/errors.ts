@@ -207,6 +207,31 @@ function describeMissingVersion(requested: string, used: string): string {
   return `Datová verze ${requested} neexistuje, použita verze ${used}.`;
 }
 
+interface NewerData {
+  /** Publication date of the version of the link and of the current one, `YYYY-MM-DD`. */
+  readonly published: string;
+  readonly currentPublished: string;
+  /** Formatted headline numbers of the version of the link and of the current one. */
+  readonly oldAmount: string;
+  readonly newAmount: string;
+}
+
+/** A date that does not break at the end of a line. */
+const unbroken = (id: string): string => czechDate(id).replaceAll(' ', '\u00A0');
+
+/** UC-03 A1. */
+function describeNewerData({
+  published,
+  currentPublished,
+  oldAmount,
+  newAmount,
+}: NewerData): string {
+  return (
+    `Výsledek je spočítán z dat zveřejněných ${unbroken(published)}. ` +
+    `S aktuálními daty (${unbroken(currentPublished)}) vychází ${newAmount} místo ${oldAmount}.`
+  );
+}
+
 const LOAD_FAILED = 'Data se nepodařilo načíst. Zkontrolujte připojení a načtěte stránku znovu.';
 
 export {
@@ -215,6 +240,7 @@ export {
   describeIgnored,
   describeMissingVersion,
   describeMore,
+  describeNewerData,
   describeYearsOutOfRange,
   LOAD_FAILED,
 };
