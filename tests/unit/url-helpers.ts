@@ -23,6 +23,9 @@ const SERIES_BY_VERSION: Record<string, Record<string, SeriesMeta>> = {
   [LATER_ID]: { cpi: CPI, wage: WAGE },
 };
 
+/** Only V0, so that it is the current version (AC-06C.2), whatever public/data holds later. */
+const V0_MANIFEST: Manifest = { schema: 1, versions: MANIFEST.versions.slice(0, 1) };
+
 /** Context as the app builds it: resolve `data`, then take the series of that version. */
 function contextFor(search: string, manifest: Manifest = MANIFEST): UrlContext {
   const version = resolveDataParam(search, manifest);
@@ -37,4 +40,4 @@ function defined<T>(value: T | undefined): T {
   return value;
 }
 
-export { LATER_ID, contextFor, defined };
+export { LATER_ID, V0_MANIFEST, contextFor, defined };

@@ -4,9 +4,7 @@
  * silent replacement of an invalid value - AC-12.4); `toCanonicalQuery` (serialise.ts) is the
  * inverse. Pure: no `Date`, no I/O; defaults come from the data version (AC-03.6).
  *
- * Only the canonical format (a `mode` is present) is parsed here. Legacy URLs (no `mode`) are
- * converted by IKA-12 into a canonical query before they reach `parseQuery`; `hasMode` tells them
- * apart.
+ * `parseQuery` reads the canonical format; `parseUrl` (legacy.ts) also takes URLs without `mode`.
  */
 import { mergeEntries } from '../calc/multi';
 import { validateRequest } from '../calc/validate';
@@ -35,6 +33,7 @@ const EXPRESS = /^(?:wage|wage_median|min_wage|gdp|pension|eur|item:[a-z0-9_]+)$
 const DIGITS = /^\d+$/u;
 
 type Search = string | Readonly<URLSearchParams>;
+type Mode = (typeof MODES)[number];
 
 /** First value of every parameter in the query. Only fixed, known names are looked up. */
 type Query = Readonly<Record<string, string | undefined>>;
@@ -227,9 +226,15 @@ function parseSingle(query: Query, ctx: UrlContext, common: Common): ParsedState
   };
 }
 
-function parseMulti(query: Query, ctx: UrlContext, common: Common): ParsedState {
+/** Items of `values` in either format, not merged. */
+type ParsedItems = Parameters<typeof itemErrors>[0];
+
+function parseMulti(
+  query: Query,
+  ctx: UrlContext,
+  { common, parsed }: { readonly common: Common; readonly parsed: ParsedItems },
+): ParsedState {
   const meta = metaOf(ctx, common);
-  const parsed = parseCanonicalValues(query.values ?? '');
   const values = mergeEntries(parsed.entries).map(({ year, amount }) => ({
     year,
     amount: normaliseAmount(amount),
@@ -252,16 +257,21 @@ function parseMulti(query: Query, ctx: UrlContext, common: Common): ParsedState 
   };
 }
 
-/**
- * Parses a query string (with or without the leading `?`). `state` is set only when there are no
- * errors. Unknown parameters are reported in `unknownParams` and otherwise ignored.
- */
-function parseQuery(search: Search, ctx: UrlContext): ParsedQuery {
-  const query = readQuery(search);
-  const mode = parseEnum(query.mode, 'mode', MODES);
+/** A query of either format, ready to be checked. */
+interface Input {
+  /** Parameters in the canonical spelling; `values` is read by `items`. */
+  readonly query: Query;
+  readonly mode: Piece<Mode>;
+  readonly items: (values: string) => ParsedItems;
+  readonly hasMode: boolean;
+}
+
+function evaluate({ query, mode, items, hasMode }: Input, ctx: UrlContext): ParsedQuery {
   const common = parseCommon(query, ctx);
   const parsed =
-    mode.value === 'single' ? parseSingle(query, ctx, common) : parseMulti(query, ctx, common);
+    mode.value === 'single'
+      ? parseSingle(query, ctx, common)
+      : parseMulti(query, ctx, { common, parsed: items(query.values ?? '') });
   const errors = [...mode.errors, ...common.errors, ...parsed.errors];
   const known = new Set<string>(PARAMS);
   return {
@@ -270,9 +280,21 @@ function parseQuery(search: Search, ctx: UrlContext): ParsedQuery {
     warnings: parsed.warnings,
     duplicateYears: parsed.duplicateYears,
     unknownParams: Object.keys(query).filter((name) => !known.has(name)),
-    hasMode: query.mode !== undefined,
+    hasMode,
     version: ctx.version,
   };
 }
 
-export { parseQuery, resolveDataParam };
+/**
+ * Parses a query string (with or without the leading `?`). `state` is set only when there are no
+ * errors. Unknown parameters are reported in `unknownParams` and otherwise ignored.
+ */
+function parseQuery(search: Search, ctx: UrlContext): ParsedQuery {
+  const query = readQuery(search);
+  const mode = parseEnum(query.mode, 'mode', MODES);
+  const hasMode = query.mode !== undefined;
+  return evaluate({ query, mode, items: parseCanonicalValues, hasMode }, ctx);
+}
+
+export { evaluate, parseQuery, resolveDataParam };
+export type { Search };
