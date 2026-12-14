@@ -139,7 +139,7 @@
   /* Four columns have to fit 320 px without scrolling. */
   .table--years th,
   .table--years td {
-    padding-inline: var(--space-1);
+    padding-inline: calc(var(--space-1) / 2);
     font-size: var(--text-xs);
   }
 
@@ -152,9 +152,9 @@
 
     width: max-content;
     margin: 0 0 var(--space-1);
-    padding-inline: var(--space-1);
+    padding-inline: calc(var(--space-1) / 2);
 
-    font-weight: var(--weight-medium);
+    font-weight: var(--weight-regular);
     text-transform: none;
     letter-spacing: 0;
   }

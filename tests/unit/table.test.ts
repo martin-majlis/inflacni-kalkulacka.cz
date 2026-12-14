@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SeriesFile } from '../../src/data/types';
 import { fmtPercentChange } from '../../src/texts/table';
 import { createRenderer } from '../../src/ui/render';
-import type { OnChange } from '../../src/ui/single-form';
+import type { OnChange } from '../../src/ui/form-controls';
 import { singleTableView } from '../../src/ui/single-table-data';
 import { createStore } from '../../src/ui/store';
 import { createYearTable } from '../../src/ui/table';
@@ -71,6 +71,12 @@ describe('singleTableView', () => {
       '+21,0 %',
     ]);
     expect(plain(row(2002, 2004, 2001).cumulative)).toBe('−9,1 %');
+  });
+
+  it('writes amounts from a million in whole crowns (use-cases 4.3)', () => {
+    const { rows } = singleTableView(FILE, { amount: 1_000_000, from: 2000, to: 2002 });
+
+    expect(plain(rows[2]?.amount)).toBe('1 210 000 Kč');
   });
 
   it('has no change in the first year of the series', () => {
@@ -197,6 +203,26 @@ describe('year table', () => {
       'Zobrazit vše',
       'false',
     ]);
+  });
+
+  it('keeps the button in place when it collapses, not when it expands', () => {
+    const scrollBy = vi.fn<(options: ScrollToOptions) => void>();
+    vi.stubGlobal('scrollBy', scrollBy);
+    const table = createYearTable(vi.fn<OnSelectYear>());
+    table.show(view(2002, 2004));
+    const toggle = toggleOf(table.element);
+    // Read before and after the collapse only.
+    vi.spyOn(toggle, 'getBoundingClientRect')
+      .mockReturnValueOnce(new DOMRect(0, 300))
+      .mockReturnValueOnce(new DOMRect(0, -40));
+    toggle.click();
+
+    expect(scrollBy).not.toHaveBeenCalled();
+
+    toggle.click();
+    vi.unstubAllGlobals();
+
+    expect(scrollBy).toHaveBeenCalledExactlyOnceWith({ top: -340, behavior: 'instant' });
   });
 
   it('is hidden without a result', () => {

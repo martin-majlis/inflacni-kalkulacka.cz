@@ -3,7 +3,7 @@ import { yearTable } from '../calc/convert';
 import type { SingleRequest, YearRow } from '../calc/convert';
 import { buildSeries } from '../calc/series';
 import type { SeriesFile } from '../data/types';
-import { fmtShort } from '../format/number';
+import { fmtKc } from '../format/number';
 import {
   changeHeading,
   cumulativeHeading,
@@ -49,7 +49,7 @@ function toRow(row: YearRow, request: SingleRequest): TableRow {
   const distance = Math.min(Math.abs(year - request.from), Math.abs(year - request.to));
   return {
     year,
-    amount: fmtShort(amount),
+    amount: fmtKc(amount),
     change: inflationPct === null ? NO_VALUE : fmtPercentChange(inflationPct),
     cumulative: fmtPercentChange(cumulativePct),
     tag: STATUS_TAGS[status],

@@ -84,15 +84,23 @@ function fillRow({ row, button, role, tag, cells }: RowParts, data: TableRow): v
   cumulative.textContent = data.cumulative;
 }
 
-/** Shows or hides the far rows; only phones have the button and the hidden rows. */
+/**
+ * Shows or hides the far rows; only phones have the button and the hidden rows. Collapsing keeps the
+ * button where it was, otherwise the page would be left below the table.
+ */
 function createToggle(root: HTMLElement): HTMLButtonElement {
   const toggle = element('button', 'btn btn--secondary year-table__toggle', SHOW_ALL);
   toggle.type = 'button';
   toggle.setAttribute('aria-expanded', 'false');
+  const anchor = createAnchor();
   toggle.addEventListener('click', () => {
+    if (root.classList.contains('year-table--expanded')) {
+      anchor.hold(toggle);
+    }
     const expanded = root.classList.toggle('year-table--expanded');
     toggle.setAttribute('aria-expanded', String(expanded));
     toggle.textContent = expanded ? SHOW_LESS : SHOW_ALL;
+    anchor.restore();
   });
   return toggle;
 }
