@@ -1,7 +1,23 @@
 name: Deploy beta
 
-# Manual only: Actions -> Deploy beta -> Run workflow (see docs/deploy.md).
+# Runs on every push to main that changes the built site, so /beta/ always shows the latest main.
+# Manual run: Actions -> Deploy beta -> Run workflow (see docs/deploy.md).
 on:
+  push:
+    branches:
+      - main
+    # Everything that goes into dist/ or decides how it is built.
+    paths:
+      - index.html
+      - styleguide.html
+      - src/**
+      - public/**
+      - vite.config.ts
+      - tsconfig.json
+      - package.json
+      - package-lock.json
+      - .nvmrc
+      - .github/workflows/deploy-beta.yaml
   workflow_dispatch:
 
 permissions:
