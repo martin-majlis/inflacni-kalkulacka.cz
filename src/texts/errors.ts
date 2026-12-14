@@ -22,6 +22,7 @@ interface ErrorMessage {
 }
 
 type SeriesName = (seriesId: string) => string;
+type ItemParams = Extract<ParamError, { code: 'VALUES_ITEM' }>['params'];
 
 const AMOUNT_EXAMPLES = 'Příklady: 12345; 12 345,67.';
 
@@ -92,14 +93,23 @@ function seriesNotInVersion(
   };
 }
 
-function valuesItem(error: Extract<UrlError, { code: 'VALUES_ITEM' }>): ErrorMessage {
-  const { item, reason, text } = error.params;
-  const why = ITEM_REASONS[reason];
-  return {
-    field: error.field,
-    text:
-      item === 0 ? `Zadání je neplatné: ${why}.` : `Položka ${String(item)} („${text}“): ${why}.`,
-  };
+/** A line of a legacy URL (AC-02.4); its format differs from an item of the canonical `values`. */
+function lineText(line: number, reason: ValuesItemReason, text: string): string {
+  if (reason === 'bad_year') {
+    const [year = ''] = text.split(';');
+    return `Řádek ${String(line)}: rok „${year.trim()}“ není platný.`;
+  }
+  const why = reason === 'format' ? 'očekávaný tvar je rok;hodnota' : ITEM_REASONS[reason];
+  return `Řádek ${String(line)}: „${text}“ – ${why}.`;
+}
+
+function itemText({ item, reason, text, unit }: ItemParams): string {
+  if (item === 0) {
+    return `Zadání je neplatné: ${ITEM_REASONS[reason]}.`;
+  }
+  return unit === 'line'
+    ? lineText(item, reason, text)
+    : `Položka ${String(item)} („${text}“): ${ITEM_REASONS[reason]}.`;
 }
 
 /** Errors found by the URL parser (`ParamError`). */
@@ -126,7 +136,7 @@ function describeParamError(error: ParamError): ErrorMessage {
     };
   }
   if (error.code === 'VALUES_ITEM') {
-    return valuesItem(error);
+    return { field: error.field, text: itemText(error.params) };
   }
   return { field: error.field, text: 'Zadejte aspoň jednu částku s rokem.' };
 }

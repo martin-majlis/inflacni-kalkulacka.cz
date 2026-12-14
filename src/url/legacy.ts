@@ -5,6 +5,8 @@
  * `ParsedQuery`. Invalid rows of `values` stay in it as warnings. Pure: defaults come from the data
  * version, never from today's date.
  */
+import { validateRequest } from '../calc/validate';
+import type { SeriesMeta } from '../calc/validate';
 import { MAX_AMOUNT, parseAmount } from '../format/parse';
 import type { AmountResult } from '../format/parse';
 import type { UrlContext } from './context';
@@ -17,6 +19,8 @@ import type { LineFormat } from './values';
 
 /** `value` of a legacy URL without one (the old `DEFAULT_VALUE_SINGLE`). */
 const LEGACY_VALUE = '10000';
+/** Stands for any amount over the limit (`1e99`), so that it is reported as too large. */
+const TOO_LARGE = String(10 * MAX_AMOUNT);
 /** Old `LOOKAHEAD_YEARS`: the default target is this many years before (or after) `year`. */
 const TARGET_DISTANCE = 5;
 /** Any of these (or `values`, or their array forms) makes a query without `mode` an old link. */
@@ -58,13 +62,16 @@ function canonicalValue(raw: string | undefined): string {
     return LEGACY_VALUE;
   }
   const amount = legacyAmount(raw);
-  return amount.ok ? formatAmount(amount.value) : raw;
+  if (amount.ok) {
+    return formatAmount(amount.value);
+  }
+  return amount.code === 'too_large' ? TOO_LARGE : raw;
 }
 
 interface Years {
   readonly year: string | undefined;
   readonly target: string | undefined;
-  /** Set when `target` cannot be derived because `year` is invalid. */
+  /** Set when `target` cannot be derived because `year` is invalid or outside the series. */
   readonly error: UrlError | undefined;
 }
 
@@ -72,6 +79,19 @@ interface Years {
 function canonicalYear(raw: string): string {
   const year = parseLegacyYear(raw);
   return Number.isNaN(year) ? raw : String(year);
+}
+
+/** Why no target can be derived from `year`; undefined when it is a year of the series. */
+function yearError(year: string, meta: SeriesMeta): UrlError | undefined {
+  const base = parseLegacyYear(year);
+  if (Number.isNaN(base)) {
+    return { code: 'INVALID_YEAR', field: 'year', params: { text: year } };
+  }
+  const [error] = validateRequest(
+    { series: meta.id, years: [{ field: 'year', year: base }] },
+    { series: { [meta.id]: meta }, versionsWithSeries: {} },
+  );
+  return error;
 }
 
 /** 6.2: `year` defaults to the last final year, `target` to 5 years before it (or after). */
@@ -86,14 +106,14 @@ function legacyYears(
   if (raw.target !== undefined) {
     return { year, target: canonicalYear(raw.target), error: undefined };
   }
-  const base = year === undefined ? Number.NaN : parseLegacyYear(year);
-  if (meta === undefined || Number.isNaN(base)) {
-    const error: UrlError | undefined =
-      raw.year === undefined
-        ? undefined
-        : { code: 'INVALID_YEAR', field: 'year', params: { text: raw.year } };
+  if (meta === undefined || year === undefined) {
+    return { year, target: undefined, error: undefined };
+  }
+  const error = yearError(year, meta);
+  if (error !== undefined) {
     return { year, target: undefined, error };
   }
+  const base = parseLegacyYear(year);
   const before = base - TARGET_DISTANCE;
   const target = before < meta.firstYear ? base + TARGET_DISTANCE : before;
   return { year, target: String(target), error: undefined };
@@ -107,7 +127,7 @@ function parseLegacy(search: Search, ctx: UrlContext): ParsedQuery {
   const { format: _ignored, values, value, year, target, ...rest } = readLegacy(search);
   const mode = values === undefined || values.trim() === '' ? 'single' : 'multi';
   const years = legacyYears({ year, target }, ctx);
-  // In single mode the invalid `year` is reported anyway.
+  // In single mode the bad `year` is reported anyway.
   const errors = mode === 'multi' && years.error !== undefined ? [years.error] : [];
   const query = {
     ...rest,
@@ -119,7 +139,7 @@ function parseLegacy(search: Search, ctx: UrlContext): ParsedQuery {
     {
       query,
       mode: { value: mode, errors },
-      // The line number of a bad row is its item number.
+      // A bad row is reported by its line number.
       items: (text) => {
         const lines = parseLines(text, LEGACY_LINES);
         return {
@@ -128,6 +148,7 @@ function parseLegacy(search: Search, ctx: UrlContext): ParsedQuery {
             item: line,
             reason,
             text: row,
+            unit: 'line' as const,
           })),
         };
       },

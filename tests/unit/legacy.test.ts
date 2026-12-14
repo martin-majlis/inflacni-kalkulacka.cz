@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { describeError } from '../../src/texts/errors';
 import { parseLegacy, parseUrl } from '../../src/url/legacy';
 import type { ParsedQuery, UrlError } from '../../src/url/types';
 import { LEGACY_URLS } from '../fixtures/legacy-urls';
@@ -52,11 +53,41 @@ describe('parseLegacy', () => {
 
     expect(parsed.state).toMatchObject({ mode: 'multi', values: [{ year: 2000, amount: 1000 }] });
     expect(parsed.warnings.map((warning) => warning.params)).toStrictEqual([
-      { item: 2, reason: 'format', text: 'garbage' },
-      { item: 3, reason: 'format', text: '2001\t1' },
-      { item: 4, reason: 'invalid', text: '2002;x' },
+      { item: 2, reason: 'format', text: 'garbage', unit: 'line' },
+      { item: 3, reason: 'format', text: '2001\t1', unit: 'line' },
+      { item: 4, reason: 'invalid', text: '2002;x', unit: 'line' },
     ]);
   });
+
+  it('describes bad rows as lines with the old format (AC-02.4)', () => {
+    const parsed = legacy('values=20x0%3B1000%0Agarbage%0A2002%3Bx%0A2000%3B1&target=2025');
+
+    expect(parsed.warnings.map((warning) => describeError(warning).text)).toStrictEqual([
+      'Řádek 1: rok „20x0“ není platný.',
+      'Řádek 2: „garbage“ – očekávaný tvar je rok;hodnota.',
+      'Řádek 3: „2002;x“ – částka není platná.',
+    ]);
+    expect(parsed.state?.mode).toBe('multi');
+  });
+
+  it.each([
+    'year=1980&value=100',
+    'year=1980&values=2000%3B1',
+    'year=2038&values=2000%3B1',
+    'year=2038&value=100',
+  ])('reports only the year when %s has no target', (query) => {
+    const parsed = legacy(query);
+
+    expect(reported(parsed.errors)).toStrictEqual(['YEAR_OUT_OF_RANGE:year']);
+    expect(parsed.state).toBeUndefined();
+  });
+
+  it.each(['1e16', '1e99', '1e400', '1.0E%2B25', '-1e99', '10000000000000000'])(
+    'reports value=%s as too large',
+    (value) => {
+      expect(reported(legacy(`value=${value}`).errors)).toStrictEqual(['AMOUNT_TOO_LARGE:value']);
+    },
+  );
 
   it('accepts exponent notation and odd years in rows, like PHP', () => {
     expect(canonicalOf('values=2e3%3B1e3%0A02001.9%3B2,5E1&target=2025')).toBe(
@@ -65,8 +96,6 @@ describe('parseLegacy', () => {
   });
 
   it.each([
-    ['value=1e99', ['INVALID_AMOUNT:value']],
-    ['value=10000000000000000', ['AMOUNT_TOO_LARGE:value']],
     ['values=2000%3B1e99', ['VALUES_ITEM:values']],
     ['value%5B%5D=1', ['INVALID_AMOUNT:value']],
     ['values%5B%5D=1', ['VALUES_ITEM:values']],
@@ -96,6 +125,19 @@ describe('parseLegacy', () => {
     expect(legacy('value=1&format=xml&utm_source=a').unknownParams).toStrictEqual(['utm_source']);
   });
 });
+
+describe.each(LEGACY_URLS.filter((golden) => golden.query !== ''))(
+  'legacy golden through parseUrl "$query"',
+  (golden) => {
+    it('gives the expected mode, canonical URL and main result', () => {
+      expect(outcome(url(golden.query), golden.expectedMode)).toStrictEqual({
+        mode: golden.expectedMode,
+        canonical: golden.expectedCanonicalQuery,
+        main: golden.expectedMain,
+      });
+    });
+  },
+);
 
 describe('parseUrl', () => {
   it('reads a query with mode as a canonical URL', () => {
