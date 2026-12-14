@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import { createStore } from '../../src/ui/store';
+import type { LegacyParser, ViewModel } from '../../src/ui/store';
+import { NEW_ID, OLD_ID, fakeLoader } from '../fixtures/app';
+import { defined } from './url-helpers';
+
+function setup(legacy?: LegacyParser) {
+  const store = createStore({ loader: fakeLoader, ...(legacy === undefined ? {} : { legacy }) });
+  const seen: [ViewModel, string][] = [];
+  store.subscribe((model, change) => {
+    seen.push([model, change]);
+  });
+  const last = (): ViewModel => defined(seen.at(-1))[0];
+  return { store, seen, last };
+}
+
+describe('store', () => {
+  it('computes defaults with the current data version', async () => {
+    const { store, seen, last } = setup();
+    await store.load('');
+
+    expect(last().canonical).toBe(`mode=single&value=1000&year=2000&target=2002&data=${NEW_ID}`);
+    expect(last().result).toHaveProperty('k', expect.closeTo(1.21));
+    expect(seen.map(([, change]) => change)).toStrictEqual(['load']);
+  });
+
+  it('computes the multi mode', async () => {
+    const { store, last } = setup();
+    await store.load(`?mode=multi&values=2000:100,2001:100&data=${OLD_ID}`);
+
+    expect(last().result).toHaveProperty('nominalSum', 200);
+  });
+
+  it('has no canonical URL and no result when there are errors', async () => {
+    const { store, last } = setup();
+    await store.load('?year=abc&value=xyz');
+
+    expect(last().canonical).toBeUndefined();
+    expect(last().result).toBeUndefined();
+    expect(last().parsed?.errors).toHaveLength(2);
+  });
+
+  it('does not rewrite the URL while items of values are ignored', async () => {
+    const { store, last } = setup();
+    await store.load('?mode=multi&values=2000:100,nonsense');
+
+    expect(last().result).toBeDefined();
+    expect(last().canonical).toBeUndefined();
+
+    await store.update({ target: '2001' }, 'commit');
+
+    expect(last().canonical).toBeUndefined();
+    expect(last().parsed?.warnings).toHaveLength(1);
+
+    await store.update({ values: '2000:100' }, 'commit');
+
+    expect(last().canonical).toBe(`mode=multi&values=2000:100&target=2001&data=${NEW_ID}`);
+  });
+
+  it('applies updates in order on top of the previous state', async () => {
+    const { store, seen, last } = setup();
+    await Promise.all([
+      store.load(`?data=${OLD_ID}`),
+      store.update({ value: 'abc' }, 'input'),
+      store.update({ year: '2001' }, 'commit'),
+    ]);
+
+    expect(seen.map(([, change]) => change)).toStrictEqual(['load', 'input', 'commit']);
+    expect(last().canonical).toBeUndefined();
+
+    await store.update({ value: undefined }, 'commit');
+
+    expect(last().canonical).toBe(`mode=single&value=1000&year=2001&target=2002&data=${OLD_ID}`);
+  });
+
+  it('does not read a legacy link with values before IKA-12', async () => {
+    const { store, last } = setup();
+    await store.load('?target=2002&values=2000%3B10');
+
+    expect(last().parsed).toBeUndefined();
+    expect(last().canonical).toBeUndefined();
+  });
+
+  it('routes queries without mode to the legacy parser', async () => {
+    const searches: string[] = [];
+    const { store } = setup((search, _context, parsed) => {
+      searches.push(search);
+      return parsed;
+    });
+    await store.load('?mode=single');
+    await store.load('?year=2001');
+
+    expect(searches).toStrictEqual(['?year=2001']);
+  });
+});

@@ -1,0 +1,38 @@
+import type { createDataLoader } from '../../src/data/loader';
+import type { Manifest, SeriesFile } from '../../src/data/types';
+
+const OLD_ID = '2026-12-15';
+const NEW_ID = '2027-03-10';
+
+const version = (id: string): Manifest['versions'][number] => ({
+  id,
+  published: id,
+  series: ['cpi'],
+  note: '',
+});
+
+const MANIFEST: Manifest = { schema: 1, versions: [version(OLD_ID), version(NEW_ID)] };
+
+const CPI: SeriesFile = {
+  schema: 1,
+  id: 'cpi',
+  name: 'Inflace',
+  short_name: 'CPI',
+  kind: 'rate',
+  unit: '%',
+  period: 'year',
+  source: { institution: 'ČSÚ', title: 'Inflace', retrieved: OLD_ID },
+  first_year: 2000,
+  last_final_year: 2002,
+  max_year: 2003,
+  notes: [],
+  values: { '2000': { v: 4 }, '2001': { v: 10 }, '2002': { v: 10 }, '2003': { v: 2 } },
+};
+
+const fakeLoader: ReturnType<typeof createDataLoader> = {
+  manifest: () => Promise.resolve(MANIFEST),
+  series: (versionId) =>
+    Promise.resolve({ found: true, series: CPI, earliestVersionId: versionId }),
+};
+
+export { NEW_ID, OLD_ID, fakeLoader };
