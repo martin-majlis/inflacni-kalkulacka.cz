@@ -40,7 +40,8 @@ interface ViewModel {
   /** Undefined when there is no state (errors). */
   readonly result: Result | undefined;
   /**
-   * Canonical query of the state; undefined with errors or ignored items, which it would lose.
+   * Canonical query of the state; undefined with errors, ignored items or duplicate years, which
+   * it would lose.
    * What goes to the address bar is `shareQuery` of `ui/share`.
    */
   readonly canonical: string | undefined;
@@ -113,14 +114,19 @@ async function buildModel(search: string, { loader }: StoreOptions): Promise<Vie
     query: search,
     parsed,
     result: state === undefined ? undefined : compute(state, series),
-    // Ignored items of `values` would be lost by a rewrite (UC-02/A5).
-    canonical:
-      state === undefined || parsed.warnings.length > 0 ? undefined : toCanonicalQuery(state),
+    canonical: state === undefined || keptAsTyped(parsed) ? undefined : toCanonicalQuery(state),
     version,
     series,
     newer: state === undefined ? undefined : await computeNewer(state, context.manifest, loader),
   };
 }
+
+/**
+ * A rewrite would lose what the link holds: ignored items, or the single amounts of a year entered
+ * more than once (summed, without a notice after a reload). An old link is rewritten anyway (UC-02).
+ */
+const keptAsTyped = ({ warnings, duplicateYears, hasMode }: ParsedQuery): boolean =>
+  warnings.length > 0 || (hasMode && duplicateYears.length > 0);
 
 /** The query of `model` with `patch` applied; canonical when the model allows it. */
 function patchQuery(model: ViewModel | undefined, patch: ParamPatch): string {

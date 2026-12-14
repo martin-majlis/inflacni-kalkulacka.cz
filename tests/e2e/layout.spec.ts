@@ -91,6 +91,17 @@ for (const [name, query] of [
     await page.pdf();
 
     await expect(canvas).toHaveAttribute('style', /height/u);
+    // A canvas still of its size on a larger screen stays in its box, clear of the legend (IKA-90).
+    const overflow = await canvas.evaluate((node: HTMLCanvasElement) => {
+      node.style.width = '3000px';
+      node.style.height = '900px';
+      const own = node.getBoundingClientRect();
+      const box = node.parentElement?.getBoundingClientRect();
+      return box === undefined
+        ? Number.NaN
+        : Math.max(own.right - box.right, own.bottom - box.bottom);
+    });
+    expect(overflow).toBeLessThanOrEqual(0.5);
     const painted = await canvas.evaluate((node: HTMLCanvasElement) => {
       const context = node.getContext('2d');
       return context?.getImageData(0, 0, node.width, node.height).data.some((byte) => byte !== 0);
@@ -98,3 +109,16 @@ for (const [name, query] of [
     expect(painted).toBe(true);
   });
 }
+
+test('the table by year with estimates fits a 320 px phone (IKA-79)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('./?mode=multi&values=2000-2030:1000&target=2030');
+  await expect(results(page).first()).toBeVisible();
+
+  const total = page.locator('.multi-table tfoot th');
+  await expect(total.locator('.tag')).toBeVisible();
+  const wider = await page
+    .locator('.table-wrap', { has: page.locator('.multi-table') })
+    .evaluate((node) => node.scrollWidth - node.clientWidth);
+  expect(wider).toBeLessThanOrEqual(0);
+});

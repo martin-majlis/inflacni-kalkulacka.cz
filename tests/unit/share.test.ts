@@ -154,6 +154,29 @@ describe('accessibility of the newer data banner', () => {
   });
 });
 
+describe('the button of the newer data banner', () => {
+  it('stays the same element when the number changes on blur (IKA-78)', async () => {
+    const { store, settled } = await setup(
+      `?mode=single&value=1000&year=2000&target=2025&data=${OLD}`,
+    );
+    const button = defined(
+      [...document.querySelectorAll<HTMLElement>('#slot-alerts button')].at(0),
+    );
+
+    // A click: the press blurs the field, which shows the newest number before the release.
+    await store.update({ value: '50000' }, 'input');
+    await store.update({ value: '50000' }, 'commit');
+
+    expect(text('#slot-alerts')).toContain('místo 107 249 Kč');
+    expect(document.querySelector('#slot-alerts button')).toBe(button);
+
+    button.click();
+    await settled();
+
+    expect(window.location.search).toContain(`value=50000&year=2000&target=2025&data=${NEW}`);
+  });
+});
+
 describe('data version of a link (A2, A3)', () => {
   it('warns about a missing version, uses the nearest newer and rewrites the URL', async () => {
     const { store } = await setup('?mode=single&data=2027-01-01');

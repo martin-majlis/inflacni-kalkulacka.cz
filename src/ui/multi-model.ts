@@ -98,11 +98,11 @@ const modeFor = (values: string): InputMode =>
   values === '' || ONE_RANGE.test(values) ? 'range' : 'table';
 
 function multiInputs(model: ViewModel): MultiInputs {
-  const { state, warnings, hasMode } = model.parsed;
+  const { state, hasMode } = model.parsed;
   if (state?.mode === 'multi') {
     const values = canonicalValues(state.values);
-    // The table keeps the ignored rows, which the canonical text does not have.
-    const raw = warnings.length > 0;
+    // The table keeps ignored and duplicate rows, which the canonical text does not have.
+    const raw = model.canonical === undefined;
     const text = raw ? (new URLSearchParams(model.query).get('values') ?? '').trim() : values;
     return {
       values: text,

@@ -108,12 +108,12 @@ const toMulti = (model: ViewModel, memory: Memory): Switched =>
   multiFrom(model, memory, amountOf(model));
 
 /**
- * A list with errors or ignored items is kept as written. Otherwise only a list of more years:
+ * A list with errors, ignored items or duplicate years is kept as written. Otherwise only a list of more years:
  * one amount always follows the single scenario.
  */
-function keptList({ parsed, query }: ViewModel): Kept {
-  const { state, warnings, hasMode } = parsed;
-  if (state === undefined || warnings.length > 0) {
+function keptList({ parsed, query, canonical }: ViewModel): Kept {
+  const { state, hasMode } = parsed;
+  if (state === undefined || canonical === undefined) {
     const values = new URLSearchParams(query).get('values') ?? '';
     return values === '' ? {} : { values, legacy: !hasMode };
   }

@@ -45,7 +45,7 @@
   padding-inline: var(--space-1);
 }
 
-.multi-table tbody .tag {
+.multi-table .tag {
   margin-left: var(--space-2);
 }
 
@@ -74,7 +74,7 @@
     font-size: var(--text-xs);
   }
 
-  .multi-table tbody .tag {
+  .multi-table .tag {
     display: table;
 
     margin-left: 0;

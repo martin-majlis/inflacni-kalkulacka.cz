@@ -66,11 +66,26 @@ describe('table of the amounts', () => {
     await settled();
 
     expect(table()).toStrictEqual(['2000:1', '2000:2']);
-    expect(url().get('values')).toBe('2000:3');
+    expect(url().get('values')).toBe('2000:1,2000:2');
     expect(text('#slot-alerts')).toContain('Rok 2000 je zadán 2×');
 
     select('target').value = '2020';
     select('target').dispatchEvent(new Event('change'));
+    await settled();
+
+    expect(table()).toStrictEqual(['2000:1', '2000:2']);
+  });
+
+  it('keeps both rows of a year entered twice after a reload and a scenario switch', async () => {
+    const { settled } = await setup(link('2000:1,2000:2'));
+
+    expect(table()).toStrictEqual(['2000:1', '2000:2']);
+    expect(url().get('values')).toBe('2000:1,2000:2');
+    expect(text('#slot-alerts')).toContain('Rok 2000 je zadán 2×');
+
+    find('input[value="single"]').click();
+    await settled();
+    find('input[value="multi"]').click();
     await settled();
 
     expect(table()).toStrictEqual(['2000:1', '2000:2']);
@@ -186,6 +201,35 @@ describe('table of the amounts', () => {
 
     expect(table()).toStrictEqual(['2000:1 000', '2001:1 200,50', '2002:900']);
     expect(url().get('values')).toBe('2000:1000,2001:1200.5,2002:900');
+  });
+
+  it('takes amounts in the currency format of a spreadsheet', async () => {
+    const { settled } = await setup(link('1999:1'));
+    paste(textarea(), '2000\t1 000 Kč\n2001\t1\u00A0200,50\u00A0Kč\n2002\tx Kč');
+    await settled();
+
+    expect(table()).toStrictEqual(['1999:1', '2000:1 000', '2001:1 200,50', '2002:x Kč']);
+    expect(rowError(4)).toContain('„x Kč“');
+
+    commit(enter('amount', 0, '5 Kč'));
+    await settled();
+
+    expect(rowError(1)).toBe('');
+    expect(url().get('values')).toBe('1999:5,2000:1000,2001:1200.5,2002:x Kč');
+  });
+
+  it('empties the paste box with "delete all", also after a refused paste', async () => {
+    const { settled } = await setup(link('2000:5'));
+    textarea().value = '2001;7\n'.repeat(1000);
+    commit(textarea());
+
+    expect(textarea().value).not.toBe('');
+
+    find('.multi-actions .btn--text').click();
+    await settled();
+
+    expect([textarea().value, table()]).toStrictEqual(['', [':']]);
+    expect(text('.multi-table-status')).toBe('');
   });
 
   it('takes rows from the paste box and from text typed into it', async () => {

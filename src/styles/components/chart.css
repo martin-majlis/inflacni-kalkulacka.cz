@@ -26,6 +26,18 @@
   color: var(--chart-axis);
 }
 
+/*
+ * A print does not wait for Chart.js to resize: the canvas can keep its size on the screen, which
+ * is larger than its box on paper, and would cover the legend (IKA-90).
+ */
+@media print {
+  .chart__canvas canvas {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+}
+
 .chart__legend {
   display: flex;
   flex-wrap: wrap;

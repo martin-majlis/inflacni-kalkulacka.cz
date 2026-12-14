@@ -254,7 +254,7 @@ class TableEditor {
   }
 
   private listenButtons(): void {
-    const { list, add, clear } = this.parts;
+    const { list, add, clear, paste } = this.parts;
     add.addEventListener('click', () => {
       if (list.children.length < MAX_ENTRIES) {
         const node = rowNode(EMPTY_ROW);
@@ -264,6 +264,8 @@ class TableEditor {
       }
     });
     clear.addEventListener('click', () => {
+      // Also a text the table has not taken.
+      paste.value = '';
       this.setEditable(true);
       this.show([]);
       this.emit('commit', true);
