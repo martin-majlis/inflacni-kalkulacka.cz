@@ -4,7 +4,7 @@ import type { OnFix } from '../../src/ui/errors';
 import { createRenderer, renderLoadFailure } from '../../src/ui/render';
 import type { OnChange } from '../../src/ui/single-form';
 import { createStore } from '../../src/ui/store';
-import { OLD_ID, fakeLoader } from '../fixtures/app';
+import { OLD_ID, fakeLoader, longLoader } from '../fixtures/app';
 import { defined } from './url-helpers';
 
 const PAGE = `<div id="slot-alerts"></div><div id="slot-switcher"></div>
@@ -12,9 +12,9 @@ const PAGE = `<div id="slot-alerts"></div><div id="slot-switcher"></div>
 
 const text = (selector: string): string => document.querySelector(selector)?.textContent ?? '';
 
-async function setup(search: string) {
+async function setup(search: string, loader = fakeLoader) {
   document.body.innerHTML = PAGE;
-  const store = createStore({ loader: fakeLoader });
+  const store = createStore({ loader });
   let done = Promise.resolve();
   const onChange = vi.fn<OnChange>((patch, change) => {
     done = store.update(patch, change);
@@ -145,6 +145,35 @@ describe('renderer', () => {
 
     expect([amount().value, year().value]).toStrictEqual(['500', '2001']);
     expect(find('.calc__grid')).toHaveProperty('hidden', false);
+  });
+
+  it.each([['abc'], ['']])('keeps the inputs when switching with the amount %j', async (typed) => {
+    const { settled } = await setup('?mode=single&value=5000&year=2001&target=2002');
+    type(amount(), typed);
+    await settled();
+    find('input[value="multi"]').click();
+    await settled();
+    find('input[value="single"]').click();
+    await settled();
+
+    expect([amount().value, chosen('year'), chosen('target')]).toStrictEqual([
+      typed,
+      '2001',
+      '2002',
+    ]);
+  });
+
+  it.each([
+    ['?value=abc', '2009', '2004'],
+    ['?year=2002&value=abc', '2002', '2007'],
+  ])('keeps the target shown for the old link %s', async (search, shownYear, shownTarget) => {
+    const { settled } = await setup(search, longLoader);
+    const before = [chosen('year'), chosen('target')];
+    type(amount(), '500');
+    await settled();
+
+    expect([chosen('year'), chosen('target')]).toStrictEqual(before);
+    expect(before).toStrictEqual([shownYear, shownTarget]);
   });
 
   it('keeps the notice of a missing version after a change', async () => {

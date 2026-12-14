@@ -35,4 +35,22 @@ const fakeLoader: ReturnType<typeof createDataLoader> = {
     Promise.resolve({ found: true, series: CPI, earliestVersionId: versionId }),
 };
 
-export { NEW_ID, OLD_ID, fakeLoader };
+const years = Array.from({ length: 11 }, (_, index) => String(2000 + index));
+
+/** CPI 2000-2010, long enough for the targets of old links (5 years before or after `year`). */
+const longLoader: ReturnType<typeof createDataLoader> = {
+  manifest: () => Promise.resolve(MANIFEST),
+  series: (versionId) =>
+    Promise.resolve({
+      found: true,
+      series: {
+        ...CPI,
+        last_final_year: 2009,
+        max_year: 2010,
+        values: Object.fromEntries(years.map((year) => [year, { v: 2 }])),
+      },
+      earliestVersionId: versionId,
+    }),
+};
+
+export { NEW_ID, OLD_ID, fakeLoader, longLoader };

@@ -2,9 +2,11 @@
  * Switch between "one amount" and "amounts by year" (the `mode` of the URL), built on native radios,
  * and the empty slot of the series selection (UC-07).
  */
-import { canonicalValues, formatAmount } from '../url/values';
+import { parseAmount } from '../format/parse';
 import { DEFAULT_VALUE, DEFAULT_YEAR, MODES } from '../url/types';
+import { canonicalValues, formatAmount } from '../url/values';
 import { element } from './dom';
+import { formInputs, seriesFile, yearOptions } from './single-model';
 import type { ParamPatch, ViewModel } from './store';
 
 type Mode = (typeof MODES)[number];
@@ -16,9 +18,12 @@ const LABELS: Readonly<Record<Mode, string>> = {
 
 /** Inputs of the scenario that was left, so that switching there and back loses nothing. */
 interface Memory {
+  /** The texts of the form, valid or not. */
   readonly single?: { readonly value: string; readonly year: string };
   /** Only a list of more years; one amount always follows the single scenario. */
   readonly values?: string;
+  /** `values` written when the single scenario was left; unchanged, `single` is still true. */
+  readonly sent?: string;
 }
 
 interface Switched {
@@ -36,30 +41,42 @@ function modeOf({ parsed, query }: ViewModel): Mode {
   return params.get('mode') === 'multi' || legacyValues ? 'multi' : 'single';
 }
 
-function toMulti(model: ViewModel | undefined, memory: Memory): Switched {
-  const state = model?.parsed.state;
-  const single =
-    state?.mode === 'single'
-      ? { value: formatAmount(state.value), year: String(state.year) }
-      : undefined;
-  const entry = single ?? { value: String(DEFAULT_VALUE), year: String(DEFAULT_YEAR) };
-  const values = memory.values ?? `${entry.year}:${entry.value}`;
+/** `year:amount` of the form; the default stands in for what is no valid part of a list. */
+function listEntry(model: ViewModel, value: string, year: string): string {
+  const amount = parseAmount(value);
+  const file = seriesFile(model);
+  const offered =
+    file !== undefined && yearOptions(file).some((item) => String(item.year) === year);
+  const written = formatAmount(amount.ok ? amount.value : DEFAULT_VALUE);
+  return `${offered ? year : String(DEFAULT_YEAR)}:${written}`;
+}
+
+function toMulti(model: ViewModel, memory: Memory): Switched {
+  const { amount, year, target } = formInputs(model);
+  const value = typeof amount === 'number' ? formatAmount(amount) : amount;
+  const values = memory.values ?? listEntry(model, value, year);
   return {
-    patch: { mode: 'multi', values, value: undefined, year: undefined },
-    memory: { ...memory, ...(single === undefined ? {} : { single }) },
+    patch: { mode: 'multi', values, value: undefined, year: undefined, target },
+    memory: { ...memory, single: { value, year }, sent: values },
   };
 }
 
-function toSingle(model: ViewModel | undefined, memory: Memory): Switched {
-  const state = model?.parsed.state;
+function toSingle(model: ViewModel, memory: Memory): Switched {
+  const state = model.parsed.state;
   const entries = state?.mode === 'multi' ? state.values : [];
-  const values = entries.length > 1 ? canonicalValues(entries) : undefined;
+  const params = new URLSearchParams(model.canonical ?? model.query);
+  const untouched = params.get('values') === memory.sent;
   const [first] = entries;
-  const only = entries.length === 1 || memory.single === undefined;
-  const inputs =
-    only && first !== undefined
-      ? { value: formatAmount(first.amount), year: String(first.year) }
-      : memory.single;
+  const listed =
+    first === undefined
+      ? undefined
+      : { value: formatAmount(first.amount), year: String(first.year) };
+  let inputs = entries.length === 1 ? listed : (memory.single ?? listed);
+  let values = entries.length > 1 ? canonicalValues(entries) : undefined;
+  if (untouched) {
+    inputs = memory.single;
+    ({ values } = memory);
+  }
   return {
     patch: { mode: 'single', values: undefined, value: inputs?.value, year: inputs?.year },
     memory: {
@@ -92,9 +109,11 @@ function createScenarioSwitch(onSwitch: (patch: ParamPatch) => void): ScenarioSw
   fieldset.append(element('legend', 'visually-hidden', 'Scénář'));
   const inputs = MODES.map((mode) => {
     const [label, input] = radio(mode, () => {
-      const switched = mode === 'multi' ? toMulti(current, memory) : toSingle(current, memory);
-      ({ memory } = switched);
-      onSwitch(switched.patch);
+      if (current !== undefined) {
+        const switched = mode === 'multi' ? toMulti(current, memory) : toSingle(current, memory);
+        ({ memory } = switched);
+        onSwitch(switched.patch);
+      }
     });
     fieldset.append(label);
     return input;

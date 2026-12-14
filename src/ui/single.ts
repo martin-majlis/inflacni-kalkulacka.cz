@@ -41,3 +41,4 @@ function createSingleScenario(onChange: OnChange): SingleScenario {
 }
 
 export { SINGLE_FIELDS, createSingleScenario };
+export { pinTarget } from './single-model';

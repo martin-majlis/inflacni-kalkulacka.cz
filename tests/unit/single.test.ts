@@ -84,6 +84,18 @@ describe('singleView', () => {
     expect(singleView(model)).toBeUndefined();
     expect(formInputs(model)).toStrictEqual({ amount: 10_000, year: '1980', target: '2025' });
   });
+
+  it.each([
+    ['?value=abc', '2020'],
+    ['?year=2000&value=abc', '1995'],
+    ['?year=1995&value=abc', '2000'],
+  ])('shows the target the old link %s will use', async (search, target) => {
+    const model = await modelOf(search);
+    const fixed = await modelOf(search.replace('abc', '500'));
+
+    expect(formInputs(model).target).toBe(target);
+    expect(fixed.parsed.state?.target).toBe(Number(target));
+  });
 });
 
 describe('form and result of the V0 data', () => {

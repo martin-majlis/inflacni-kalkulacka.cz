@@ -65,6 +65,7 @@ function fill(parts: Card, { target, texts }: SingleView): void {
   parts.tag.textContent = forecastNote?.label ?? '';
   parts.tag.hidden = forecastNote === null;
   parts.value.textContent = headline;
+  parts.value.style.setProperty('--chars', String(headline.length));
   parts.value.classList.toggle('result__value--long', headline.length > DISPLAY_LENGTH);
   parts.sentence.textContent = sentence;
   parts.secondary.textContent = secondary;

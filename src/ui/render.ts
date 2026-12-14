@@ -17,7 +17,7 @@ import type { OnFix } from './errors';
 import { forecastNote, renderFooter } from './footer';
 import { getLayoutSlots } from './layout';
 import { createScenarioSwitch, modeOf } from './scenario-switch';
-import { createSingleScenario, SINGLE_FIELDS } from './single';
+import { createSingleScenario, pinTarget, SINGLE_FIELDS } from './single';
 import type { OnChange } from './single-form';
 import type { Change, ViewModel } from './store';
 
@@ -107,18 +107,23 @@ function focusControl(param: string): void {
 
 /** Returns the listener of the store; `onChange` gets what the user changes. */
 function createRenderer(onChange: OnChange): (model: ViewModel, change: Change) => void {
+  let latest: ViewModel | undefined;
+  const apply: OnChange = (patch, change) => {
+    onChange(pinTarget(latest, patch), change);
+  };
   const scenario = createScenarioSwitch((patch) => {
-    onChange(patch, 'commit');
+    apply(patch, 'commit');
   });
-  const single = createSingleScenario(onChange);
+  const single = createSingleScenario(apply);
   const multi = element('p', 'panel muted', MULTI_SOON);
   const missingVersion = versionNotice();
   const onFix: OnFix = ({ param, value }) => {
     focusControl(param);
-    onChange({ [param]: value }, 'commit');
+    apply({ [param]: value }, 'commit');
   };
 
   return (model, change) => {
+    latest = model;
     const { alerts, switcher, calculator } = getLayoutSlots();
     if (!switcher.contains(scenario.element)) {
       switcher.replaceChildren(scenario.element);

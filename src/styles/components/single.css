@@ -36,8 +36,13 @@
 }
 
 /* Sums of a dozen digits and more would otherwise break inside a number. */
+.single-result .result {
+  container-type: inline-size;
+}
+
 .result__value--long {
-  font-size: var(--text-2xl);
+  /* A digit is about 0.65 em wide: the whole sum fits one line of the card. */
+  font-size: min(var(--text-2xl), calc(150cqi / var(--chars, 1)));
 }
 
 .result--forecast {
