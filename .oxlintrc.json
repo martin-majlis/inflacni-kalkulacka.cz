@@ -86,6 +86,7 @@
     "import/no-default-export": "off",
     "eslint/sort-keys": "off",
     "eslint/sort-imports": "off",
+    "eslint/no-duplicate-imports": "off",
     "eslint/func-style": "off",
     "eslint/no-ternary": "off",
     "eslint/one-var": "off",

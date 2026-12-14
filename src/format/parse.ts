@@ -14,7 +14,8 @@ type AmountResult =
   | { readonly ok: false; readonly code: AmountErrorCode };
 
 const SPACES = /\p{Zs}+/gu;
-const NUMBER = /^[+\-\u2212]?\d+(?:[.,]\d+)?$/u;
+// Also `.5`, `,5`, `5.` and `1000,` (legacy PHP `is_numeric` accepted them); `1e3` stays rejected.
+const NUMBER = /^[+\-\u2212]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/u;
 const SIGN = /^[+\-\u2212]/u;
 
 function fail(code: AmountErrorCode): AmountResult {

@@ -122,6 +122,11 @@ describe('parseAmount', () => {
     ['-0,0', 0],
     ['1000000000000000', 1e15],
     ['1,000', 1],
+    ['.5', 0.5],
+    [',5', 0.5],
+    ['5.', 5],
+    ['1000,', 1000],
+    ['-.5', -0.5],
   ])('accepts %j', (input, value) => {
     expect(parseAmount(input)).toStrictEqual({ ok: true, value });
   });
@@ -134,8 +139,10 @@ describe('parseAmount', () => {
     ['Infinity', 'invalid'],
     ['1e5', 'invalid'],
     ['12 Kč', 'invalid'],
-    ['1,', 'invalid'],
-    ['.5', 'invalid'],
+    ['.', 'invalid'],
+    [',', 'invalid'],
+    ['-', 'invalid'],
+    ['.5.', 'ambiguous'],
     ['--5', 'invalid'],
     ['1,000.50', 'ambiguous'],
     ['1.000,50', 'ambiguous'],
