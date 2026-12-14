@@ -6,10 +6,10 @@ tento dokument nemění (vhost a cache hlavičky řeší úkoly nginx, viz `arch
 
 ## Workflow
 
-| Workflow                             | Kdy běží                        | Co dělá                                                       |
-| ------------------------------------ | ------------------------------- | ------------------------------------------------------------- |
-| `.github/workflows/deploy.yaml`      | push do `main`                  | dnes nahraje `./www/` (PHP) do `/inflacni-kalkulacka.cz/www/` |
-| `.github/workflows/deploy-beta.yaml` | jen ručně (`workflow_dispatch`) | build `dist/` + styleguide, upload do `.../www/beta/`         |
+| Workflow                             | Kdy běží                         | Co dělá                                                       |
+| ------------------------------------ | -------------------------------- | ------------------------------------------------------------- |
+| `.github/workflows/deploy.yaml`      | push do `main`                   | dnes nahraje `./www/` (PHP) do `/inflacni-kalkulacka.cz/www/` |
+| `.github/workflows/deploy-beta.yaml` | push do `main` měnící web, ručně | build `dist/` + styleguide, upload do `.../www/beta/`         |
 
 ## Tajemství (repository secrets)
 
@@ -18,7 +18,11 @@ Stejná tajemství používá `deploy.yaml`, beta workflow je jen znovupoužív�
 
 ## Nasazení bety
 
-Actions -> Deploy beta -> Run workflow (větev `main`), nebo z příkazové řádky:
+Automaticky po každém pushi (merge PR) do `main`, který mění web: `index.html`, `styleguide.html`,
+`src/**`, `public/**`, konfigurace buildu (`vite.config.ts`, `tsconfig.json`, `package*.json`, `.nvmrc`)
+nebo samotný workflow. Změny jen v dokumentaci či testech nic nenasazují.
+
+Ručně: Actions -> Deploy beta -> Run workflow (větev `main`), nebo z příkazové řádky:
 
 ```bash
 gh workflow run deploy-beta.yaml
