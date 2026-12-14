@@ -45,7 +45,7 @@ describe('growthView', () => {
     const { chart, label } = await viewOf('?mode=growth&values=2025:46000,2015:30000&target=2025');
 
     expect(chart.bars.map((bar) => bar.axisLabel)).toStrictEqual([
-      ['2015', 'v cenách 2025'],
+      ['2015', 'v cenách', 'roku 2025'],
       ['2025'],
     ]);
     expect(plain(chart.change)).toBe('Reálná změna: −1,4 %');

@@ -1,14 +1,10 @@
-/* The "real change" scenario (UC-04): two values with their years, the comparison year folded. */
+/*
+ * The "real change" scenario (UC-04): two values with their years, the comparison year folded. An
+ * amount has the whole width of the form: a clipped one would read as a smaller number.
+ */
 .growth-form__value {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 6.75rem;
   gap: var(--space-3);
-  align-items: start;
-}
-
-/* A message needs the whole width of the form. */
-.growth-form__value:has([aria-invalid='true']) {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .growth-form__note:empty {

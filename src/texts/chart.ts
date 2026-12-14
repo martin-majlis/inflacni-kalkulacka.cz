@@ -112,7 +112,7 @@ const GROWTH_CHART_TITLE = 'Srovnání ve stejných cenách';
 
 /** Lines of the axis label under one bar of UC-04. */
 const growthBarLabel = (year: number, target: number): readonly string[] =>
-  year === target ? [String(year)] : [String(year), `v cenách ${target}`];
+  year === target ? [String(year)] : [String(year), 'v cenách', `roku ${target}`];
 
 interface ChangeWords {
   readonly terms: SeriesFile['terms'];

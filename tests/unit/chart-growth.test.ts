@@ -28,7 +28,7 @@ describe('growthChartConfig', () => {
     );
     const { data, options } = growthChartConfig(chart, THEME);
 
-    expect(data.labels).toStrictEqual([['2025'], ['2030', 'v cenách 2025']]);
+    expect(data.labels).toStrictEqual([['2025'], ['2030', 'v cenách', 'roku 2025']]);
     expect(data.datasets[0]?.borderWidth).toStrictEqual([0, 1]);
     expect(options?.plugins?.changeLabel?.text).toBe(chart.change);
   });
