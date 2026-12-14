@@ -99,7 +99,7 @@ describe('amounts by year', () => {
     type('1,000.50');
     await settled();
 
-    expect(text('#multi-values-error')).toContain('„1|000.50“');
+    expect(text('#multi-values-error')).toContain('„1,000.50“');
     expect(input().value).toBe('1,000.50');
     expect(find('.multi-result .result')).toHaveProperty('hidden', true);
   });
@@ -121,8 +121,13 @@ describe('amounts by year', () => {
   it('shows a list of different amounts without the fields of the same amount', async () => {
     const { settled } = await setup(`?mode=multi&values=2000:1,2005:500&data=${V0}`);
 
-    expect(find('.multi-list')).toHaveProperty('hidden', false);
+    expect(find('.multi-editor')).toHaveProperty('hidden', false);
     expect(find('#multi-values').closest('[hidden]')).not.toBeNull();
+
+    find('input[value="range"]').click();
+    await settled();
+
+    expect(find('.multi-list')).toHaveProperty('hidden', false);
 
     find('.multi-list button').click();
     await settled();

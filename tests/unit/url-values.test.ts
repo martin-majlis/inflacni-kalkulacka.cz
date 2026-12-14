@@ -106,8 +106,8 @@ describe('parseCanonicalValues', () => {
   it.each([
     ['2000', 'format'],
     ['2000-2005', 'format'],
-    ['20:5', 'format'],
-    ['20x0:5', 'format'],
+    ['20:5', 'bad_year'],
+    ['20x0:5', 'bad_year'],
     ['2000:', 'empty'],
     ['2000:abc', 'invalid'],
     ['2000:1.000.5', 'ambiguous'],

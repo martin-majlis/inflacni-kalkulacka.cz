@@ -89,6 +89,10 @@ function keptList({ parsed, query }: ViewModel): Kept {
     : {};
 }
 
+/** The target of the list that is left. */
+const formTarget = (model: ViewModel): string =>
+  model.parsed.state === undefined ? formInputs(model).target : String(model.parsed.state.target);
+
 function toSingle(model: ViewModel, memory: Memory): Switched {
   const state = model.parsed.state;
   const entries = state?.mode === 'multi' ? state.values : [];
@@ -107,7 +111,14 @@ function toSingle(model: ViewModel, memory: Memory): Switched {
     kept = values === undefined ? {} : { values, ...(legacy === true ? { legacy } : {}) };
   }
   return {
-    patch: { mode: 'single', values: undefined, value: inputs?.value, year: inputs?.year },
+    patch: {
+      mode: 'single',
+      values: undefined,
+      value: inputs?.value,
+      year: inputs?.year,
+      // An old link without a target keeps the one it was computed with.
+      target: formTarget(model),
+    },
     memory: { ...kept, ...(memory.single === undefined ? {} : { single: memory.single }) },
   };
 }

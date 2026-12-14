@@ -1,6 +1,6 @@
 /**
- * Form of the "amounts by year" scenario, mode a) "the same amount every year". Built once like the
- * form of the single scenario; a list of different amounts hides the fields of mode a).
+ * Form of the "amounts by year" scenario: mode a) "the same amount every year" and mode b) the
+ * table (multi-table.ts). Built once like the form of the single scenario.
  */
 import type { SeriesFile } from '../data/types';
 import type { ErrorMessage } from '../texts/errors';
@@ -18,19 +18,33 @@ import {
 } from './form-controls';
 import type { OnChange } from './form-controls';
 import { rangeValues } from './multi-model';
-import type { MultiInputs } from './multi-model';
+import type { InputMode, MultiInputs } from './multi-model';
+import { createMultiTable } from './multi-table';
+import type { Edit } from './multi-table';
 import { yearOptions } from './single-model';
 import type { Change } from './store';
 
 const LIST_NOTE =
-  'Částky se v jednotlivých letech liší. Úpravu po řádcích připravujeme; jednotlivé roky ukazuje tabulka.';
+  'Částky se v jednotlivých letech liší. Upravte je v tabulce po letech, nebo je nahraďte jednou částkou.';
 const BROKEN_NOTE =
   'Zadané částky po letech zůstávají beze změny. Výsledek se ukáže, až bude zadání bez chyb.';
 const REPLACE_LABEL = 'Nahradit stejnou částkou každý rok';
+const MODE_LABELS: readonly (readonly [InputMode, string])[] = [
+  ['range', 'Stejná částka'],
+  ['table', 'Tabulka po letech'],
+];
+
+/** Why the form is updated and which way of entering it shows. */
+interface Shown {
+  readonly change: Change;
+  readonly mode: InputMode;
+}
 
 interface MultiForm {
   readonly element: HTMLFormElement;
-  readonly sync: (inputs: MultiInputs, file: SeriesFile, change: Change) => void;
+  readonly sync: (inputs: MultiInputs, file: SeriesFile, state: Shown) => void;
+  /** Forgets the rows of the table. */
+  readonly reset: () => void;
   readonly showErrors: (messages: readonly ErrorMessage[], onFix: OnFix) => void;
 }
 
@@ -42,13 +56,13 @@ interface Controls {
 }
 
 /**
- * A target that is the default of UC-02 (last final year, or the last year of the range if later)
- * follows the last year. `data-last-final` and `data-to` of `to` keep what was last shown.
+ * A target that is the default of UC-02 (last final year, or the last entered year if later)
+ * follows the last year. `data-last-final` of `to` keeps what was last shown.
  */
-function followedTarget({ to, target }: Controls): string {
+function followedTarget({ to, target }: Controls, before: number, after: number): string {
   const lastFinal = Number(to.dataset.lastFinal);
-  const wasDefault = Number(target.value) === Math.max(lastFinal, Number(to.dataset.to));
-  return wasDefault ? String(Math.max(lastFinal, Number(to.value))) : target.value;
+  const wasDefault = Number(target.value) === Math.max(lastFinal, before);
+  return wasDefault ? String(Math.max(lastFinal, after)) : target.value;
 }
 
 function listen(form: HTMLFormElement, controls: Controls, onChange: OnChange): void {
@@ -83,7 +97,7 @@ function listen(form: HTMLFormElement, controls: Controls, onChange: OnChange): 
       if (Number(from.value) > Number(to.value)) {
         other.value = changed.value;
       }
-      const next = followedTarget(controls);
+      const next = followedTarget(controls, Number(to.dataset.to), Number(to.value));
       to.dataset.to = to.value;
       onChange(patch(next), 'commit');
     });
@@ -103,7 +117,7 @@ function createControls(): Controls {
   };
 }
 
-function layout({ amount, from, to, target }: Controls, list: HTMLElement) {
+function layout({ amount, from, to, target }: Controls, ...middle: readonly HTMLElement[]) {
   const group = element('div', 'input-group');
   group.append(amount, element('span', 'input-group__unit', 'Kč'));
   const years = element('div', 'single-form__years');
@@ -114,7 +128,7 @@ function layout({ amount, from, to, target }: Controls, list: HTMLElement) {
   const form = element('form', 'panel single-form');
   form.noValidate = true;
   form.setAttribute('aria-label', 'Zadání částek po letech');
-  form.append(range, list, field('V cenách roku', target));
+  form.append(range, ...middle, field('V cenách roku', target));
   return { form, range };
 }
 
@@ -132,8 +146,8 @@ function createList(amount: HTMLInputElement, onReplace: () => void) {
   root.append(note, replace);
   return {
     element: root,
-    sync: ({ range, replaceable }: MultiInputs): void => {
-      root.hidden = range !== undefined;
+    sync: ({ range, replaceable }: MultiInputs, mode: InputMode): void => {
+      root.hidden = mode !== 'range' || range !== undefined;
       note.textContent = replaceable ? LIST_NOTE : BROKEN_NOTE;
       replace.hidden = !replaceable;
       if (replaced && range !== undefined) {
@@ -144,28 +158,83 @@ function createList(amount: HTMLInputElement, onReplace: () => void) {
   };
 }
 
-function createMultiForm(onChange: OnChange, onReplace: () => void): MultiForm {
+/** Native radios: which way the amounts are entered. */
+function createModes(onMode: (mode: InputMode) => void) {
+  const fieldset = element('fieldset', 'segmented multi-modes');
+  fieldset.append(element('legend', 'visually-hidden', 'Způsob zadání'));
+  const radios = MODE_LABELS.map(([mode, label]) => {
+    const input = element('input');
+    input.type = 'radio';
+    input.name = 'multi-input';
+    input.value = mode;
+    input.addEventListener('change', () => {
+      onMode(mode);
+    });
+    const node = element('label');
+    node.append(input, element('span', '', label));
+    fieldset.append(node);
+    return input;
+  });
+  return {
+    element: fieldset,
+    sync: (mode: InputMode): void => {
+      for (const input of radios) {
+        input.checked = input.value === mode;
+      }
+    },
+  };
+}
+
+/** An edit of the table, with the target moved along when it was the default one. */
+function tableEdit(controls: Controls, onChange: OnChange): (edit: Edit) => void {
+  return ({ values, change, before, after }) => {
+    const target = followedTarget(controls, before, after);
+    // Shown at once: the next edit may come before the model does.
+    selectYear(controls.target, target);
+    onChange({ mode: 'multi', values, target }, change);
+  };
+}
+
+interface Handlers {
+  readonly onChange: OnChange;
+  readonly onReplace: () => void;
+  readonly onMode: (mode: InputMode) => void;
+}
+
+function createMultiForm({ onChange, onReplace, onMode }: Handlers): MultiForm {
   const controls = createControls();
   const { amount, from, to, target } = controls;
+  const modes = createModes(onMode);
   const list = createList(amount, onReplace);
-  const { form, range } = layout(controls, list.element);
+  const table = createMultiTable(tableEdit(controls, onChange));
+  const { form, range } = layout(controls, list.element, table.element);
+  form.prepend(modes.element);
   listen(form, controls, onChange);
 
   const fill = yearFiller([from, to, target]);
   return {
     element: form,
-    sync: (inputs, file, change) => {
+    reset: table.reset,
+    sync: (inputs, file, { change, mode }) => {
       fill(yearOptions(file));
-      range.hidden = inputs.range === undefined;
+      modes.sync(mode);
+      const same = mode === 'range' ? inputs.range : undefined;
+      range.hidden = same === undefined;
       to.dataset.lastFinal = String(file.last_final_year);
-      to.dataset.to = inputs.range?.to ?? '';
-      if (inputs.range !== undefined) {
-        selectYear(from, inputs.range.from);
-        selectYear(to, inputs.range.to);
-        syncAmount(amount, inputs.range.amount, change);
+      to.dataset.to = same?.to ?? '';
+      if (same !== undefined) {
+        selectYear(from, same.from);
+        selectYear(to, same.to);
+        syncAmount(amount, same.amount, change);
       }
       // After the fields are shown, so that the amount can take the focus.
-      list.sync(inputs);
+      list.sync(inputs, mode);
+      table.element.hidden = mode !== 'table';
+      if (mode === 'table') {
+        table.sync(inputs, file, change);
+      } else {
+        table.reset();
+      }
       selectYear(target, inputs.target);
     },
     showErrors: errorPresenter(form, [amount, from, to, target]),

@@ -36,6 +36,8 @@ describe('amounts by year with errors (IKA-74)', () => {
 
   it('moves the focus to the amount after the replacement', async () => {
     const { settled } = await setup(`?mode=multi&values=2000:1,2005:500&data=${V0}`);
+    find('input[value="range"]').click();
+    await settled();
     find('.multi-list button').focus();
     find('.multi-list button').click();
     await settled();
@@ -84,9 +86,9 @@ describe('amounts by year with errors (IKA-74)', () => {
 describe('multi model', () => {
   it.each([
     ['1 000,50', '2000-2001:1000.5'],
-    ['1,000.50', '2000-2001:1|000.50'],
-    ['1000\t2000', '2000-2001:1000|2000'],
-    ['1000;2000', '2000-2001:1000|2000'],
+    ['1,000.50', '2000-2001:1%2C000.50'],
+    ['1000\t2000', '2000-2001:1000%092000'],
+    ['1000;2000', '2000-2001:1000%3B2000'],
     ['', '2000-2001:'],
   ])('writes the amount %j as one item', (typed, values) => {
     expect(rangeValues('2000', '2001', typed)).toBe(values);

@@ -6,7 +6,21 @@ import { PARAMS } from '../url/types';
 import { element } from './dom';
 import type { ViewModel } from './store';
 
+/** OQ-05: a longer link is warned about; over the hard limit it is neither written nor copied. */
+const SOFT_LIMIT = 2000;
+const HARD_LIMIT = 8000;
+
+type LinkLength = 'ok' | 'long' | 'too_long';
+
+function linkLength(url: string): LinkLength {
+  if (url.length > HARD_LIMIT) {
+    return 'too_long';
+  }
+  return url.length > SOFT_LIMIT ? 'long' : 'ok';
+}
+
 const COPIED = 'Odkaz zkopírován';
+const TOO_LONG = 'Odkaz je příliš dlouhý, nejde zkopírovat ani sdílet.';
 const COPY_FAILED = 'Odkaz se nepodařilo zkopírovat. Zkopírujte ho z pole.';
 
 /** The parts of `navigator` used here; both are missing in some browsers and without HTTPS. */
@@ -95,7 +109,7 @@ function createParts() {
     field.select();
     status.textContent = COPY_FAILED;
   };
-  return { root, copy, share, reset, confirm, fallBack };
+  return { root, copy, share, status, reset, confirm, fallBack };
 }
 
 /** False when there is no clipboard or writing is refused. */
@@ -119,7 +133,7 @@ async function shared(target: ShareTarget, url: string): Promise<boolean> {
 }
 
 function createShareBar(target: ShareTarget = navigator): ShareBar {
-  const { root, copy, share, reset, confirm, fallBack } = createParts();
+  const { root, copy, share, status, reset, confirm, fallBack } = createParts();
   share.hidden = target.share === undefined;
   let current: string | undefined;
 
@@ -156,6 +170,10 @@ function createShareBar(target: ShareTarget = navigator): ShareBar {
       if (url !== current) {
         current = url;
         reset();
+        const blocked = url !== undefined && linkLength(url) === 'too_long';
+        copy.disabled = blocked;
+        share.disabled = blocked;
+        status.textContent = blocked ? TOO_LONG : '';
       }
     },
   };
@@ -176,5 +194,5 @@ function createSharing(): (model: ViewModel, scenario: HTMLElement) => void {
   };
 }
 
-export { createShareBar, createSharing, shareQuery, shareUrl };
+export { createShareBar, createSharing, linkLength, shareQuery, shareUrl };
 export type { ShareTarget };

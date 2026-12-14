@@ -124,7 +124,7 @@ describe('invalid `values` (UC-12, UC-02/A5)', () => {
     ]);
     // Not four digits: the canonical format rejects it before any range check.
     expect(parse('mode=multi&values=99:1000').errors).toMatchObject([
-      { code: 'VALUES_ITEM', params: { reason: 'format' } },
+      { code: 'VALUES_ITEM', params: { reason: 'bad_year' } },
     ]);
     expect(parse('mode=multi&values=2000:1&target=2034').errors).toMatchObject([
       { code: 'YEAR_OUT_OF_RANGE', field: 'target' },

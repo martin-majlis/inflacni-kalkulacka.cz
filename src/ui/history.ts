@@ -3,7 +3,8 @@
  * Editing rewrites the current entry; a confirmed change adds an entry, so that "Back" returns the
  * previously confirmed state. Only the query is written: the path (e.g. /beta/) is kept.
  */
-import { shareQuery } from './share';
+import { modeOf } from './scenario-switch';
+import { linkLength, shareQuery } from './share';
 import type { Change, Store, ViewModel } from './store';
 
 /** Delay of the URL update while the user is editing. */
@@ -93,14 +94,33 @@ class AddressBar {
 }
 
 /**
- * A scenario switch is written also when `shareQuery` gives none (errors): the address would
+ * What is written without a result. A list of the multi scenario is written as typed, errors and
+ * all, so that no row is lost by a reload. A scenario switch is written too: the address would
  * otherwise keep the scenario that was left, and a reload would show that one with other numbers
- * (IKA-16 review). The query is written as it is, so that nothing is lost.
+ * (IKA-16 review).
  */
-function switchedQuery({ query }: ViewModel, win: Window, change: Change): string | undefined {
-  const mode = new URLSearchParams(query).get('mode');
+function unsharedQuery(model: ViewModel, win: Window, change: Change): string | undefined {
+  if (change === 'load') {
+    return undefined;
+  }
+  if (modeOf(model) === 'multi') {
+    return model.query;
+  }
   const shown = new URLSearchParams(win.location.search).get('mode');
-  return change === 'commit' && mode !== shown ? query : undefined;
+  return change === 'commit' && new URLSearchParams(model.query).get('mode') !== shown
+    ? model.query
+    : undefined;
+}
+
+/** A link over the hard limit is not written to the address bar (OQ-05). */
+function writableQuery(model: ViewModel, win: Window, change: Change): string | undefined {
+  const query = shareQuery(model) ?? unsharedQuery(model, win, change);
+  if (query === undefined) {
+    return undefined;
+  }
+  const url = new URL(win.location.href);
+  url.search = query;
+  return linkLength(url.href) === 'too_long' ? undefined : query;
 }
 
 /**
@@ -110,7 +130,7 @@ function switchedQuery({ query }: ViewModel, win: Window, change: Change): strin
 function syncHistory(store: Store, win: Window, onError: (error: unknown) => void): () => void {
   const bar = new AddressBar(win);
   store.subscribe((model, change) => {
-    bar.apply(shareQuery(model) ?? switchedQuery(model, win, change), change);
+    bar.apply(writableQuery(model, win, change), change);
   });
 
   const onPopState = async (): Promise<void> => {

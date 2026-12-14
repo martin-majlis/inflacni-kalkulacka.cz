@@ -69,17 +69,14 @@ function reformat(input: HTMLInputElement): void {
   }
 }
 
-/** Separators that cannot be written into an item of `values` count as one character. */
-const comparable = (text: string): string => text.replaceAll(/[,;\t\r\n]/gu, '|');
-
 function syncAmount(input: HTMLInputElement, amount: number | string, change: Change): void {
   // The user is typing: the field already is ahead of the state.
   if (change === 'input') {
     return;
   }
   if (typeof amount === 'string') {
-    // The URL may hold the text with its separators replaced; keep what was typed.
-    if (comparable(input.value) !== comparable(amount)) {
+    // The URL holds the text trimmed; keep what was typed.
+    if (input.value.trim() !== amount.trim()) {
       input.value = amount;
     }
   } else if (change === 'load' || amountOf(input.value) !== amount) {

@@ -9,11 +9,12 @@ import { multiTexts } from '../texts/sentences';
 import type { ResultTexts } from '../texts/sentences';
 import { DEFAULT_YEAR } from '../url/types';
 import type { UrlError } from '../url/types';
-import { canonicalValues, formatAmount, parseValuesParam } from '../url/values';
-import { seriesFile } from './single-model';
+import { amountCell, canonicalValues, formatAmount, unescapeCell } from '../url/values';
+import { formInputs, seriesFile } from './single-model';
 import type { ParamPatch, ViewModel } from './store';
 
 const MESSAGES_PER_FIELD = 3;
+const NO_VALID_ROW = 'Žádný řádek není platný. Chyby jsou označené v tabulce.';
 /** One `values` item: `2000-2026:1000` (also a single year, `2000:1000`). */
 const ONE_ITEM = /^(?<from>\d{4})(?:-(?<to>\d{4}))?:(?<amount>[^,;\t\r\n]*)$/u;
 
@@ -24,8 +25,20 @@ interface Range {
   readonly amount: number | string;
 }
 
+/** Mode a) "the same amount every year" or mode b) the table. */
+type InputMode = 'range' | 'table';
+
+/** One item with a range: the only `values` that open in mode a) (use-cases UC-02). */
+const ONE_RANGE = /^\d{4}-\d{4}:[^,;\t\r\n]*$/u;
+
 interface MultiInputs {
-  /** Undefined when `values` is a list of different amounts (mode b, the table). */
+  /** The `values` of the URL (canonical when the state is valid). */
+  readonly values: string;
+  /** `values` are the lines of an old link. */
+  readonly legacy: boolean;
+  /** The mode that follows from `values`, used when the user has not chosen one. */
+  readonly mode: InputMode;
+  /** Undefined when `values` is no single amount for a range of years. */
   readonly range: Range | undefined;
   /** The state is valid, so a list can be replaced without losing an amount unseen. */
   readonly replaceable: boolean;
@@ -60,9 +73,7 @@ interface MultiMessages {
 
 /** `from-to:amount` as the form writes it; an invalid amount is kept, to be reported. */
 function rangeValues(from: string, to: string, text: string): string {
-  const parsed = parseAmount(text);
-  // `,` separates items, `;` and tab mean old lines; `|` keeps an invalid text invalid.
-  const amount = parsed.ok ? formatAmount(parsed.value) : text.replaceAll(/[,;\t\r\n]/gu, '|');
+  const amount = amountCell(text);
   return from === to ? `${from}:${amount}` : `${from}-${to}:${amount}`;
 }
 
@@ -78,28 +89,39 @@ function rangeOf(text: string): Range | undefined {
     return undefined;
   }
   const { from = '', to, amount = '' } = groups;
-  const parsed = parseAmount(amount);
-  return { from, to: to ?? from, amount: parsed.ok ? parsed.value : amount };
+  const typed = unescapeCell(amount);
+  const parsed = parseAmount(typed);
+  return { from, to: to ?? from, amount: parsed.ok ? parsed.value : typed };
 }
 
-/** Mode a) for a text with nothing to lose: empty, one item, or no valid item at all. */
-function rangeOfInvalid(text: string, file: SeriesFile | undefined): Range | undefined {
-  const lost = text === '' || parseValuesParam(text).entries.length === 0;
-  return rangeOf(text) ?? (lost ? emptyRange(file, '') : undefined);
-}
+const modeFor = (values: string): InputMode =>
+  values === '' || ONE_RANGE.test(values) ? 'range' : 'table';
 
 function multiInputs(model: ViewModel): MultiInputs {
-  const { state } = model.parsed;
-  const file = seriesFile(model);
+  const { state, warnings, hasMode } = model.parsed;
   if (state?.mode === 'multi') {
-    const range = rangeOf(canonicalValues(state.values));
-    return { range, replaceable: true, target: String(state.target) };
+    const values = canonicalValues(state.values);
+    // The table keeps the ignored rows, which the canonical text does not have.
+    const raw = warnings.length > 0;
+    const text = raw ? (new URLSearchParams(model.query).get('values') ?? '').trim() : values;
+    return {
+      values: text,
+      legacy: raw && !hasMode,
+      mode: modeFor(text),
+      range: raw ? rangeOf(text) : rangeOf(values),
+      replaceable: true,
+      target: String(state.target),
+    };
   }
-  const params = new URLSearchParams(model.query);
+  const values = (new URLSearchParams(model.query).get('values') ?? '').trim();
+  const file = seriesFile(model);
   return {
-    range: rangeOfInvalid((params.get('values') ?? '').trim(), file),
+    values,
+    legacy: !hasMode,
+    mode: modeFor(values),
+    range: values === '' ? emptyRange(file, '') : rangeOf(values),
     replaceable: false,
-    target: params.get('target') ?? String(file?.last_final_year ?? DEFAULT_YEAR),
+    target: formInputs(model).target,
   };
 }
 
@@ -187,12 +209,24 @@ function limited(messages: readonly ErrorMessage[]): ErrorMessage[] {
   return kept;
 }
 
-function multiMessages(model: ViewModel, seriesName: (id: string) => string): MultiMessages {
-  const { range } = multiInputs(model);
+/** In the table the rows carry their own errors; the page only says that there are some. */
+function rowErrorsNote(errors: readonly UrlError[]): ErrorMessage[] {
+  const inRows = errors.some((error) => error.code === 'VALUES_ITEM' && error.params.item > 0);
+  return inRows ? [{ field: 'values', text: NO_VALID_ROW }] : [];
+}
+
+function multiMessages(
+  model: ViewModel,
+  seriesName: (id: string) => string,
+  mode: InputMode = multiInputs(model).mode,
+): MultiMessages {
+  const range = mode === 'range' ? multiInputs(model).range : undefined;
+  const listed = (error: UrlError): boolean =>
+    mode === 'table' && error.code === 'VALUES_ITEM' && error.params.item > 0;
   const { errors } = model.parsed;
   const form: ErrorMessage[] = [];
-  const page: ErrorMessage[] = [];
-  for (const error of errors.filter((item) => !isYearOfList(item))) {
+  const page: ErrorMessage[] = mode === 'table' ? rowErrorsNote(errors) : [];
+  for (const error of errors.filter((item) => !isYearOfList(item) && !listed(item))) {
     const message = describeError(error, seriesName);
     if (error.field === 'target') {
       form.push(message);
@@ -238,4 +272,4 @@ function rowPatch({ year, nominal }: MultiRowView, target: number): ParamPatch {
 }
 
 export { multiInputs, multiMessages, multiView, rangeValues, rowPatch, uniformPatch };
-export type { MultiInputs, MultiMessages, MultiRowView, MultiView };
+export type { InputMode, MultiInputs, MultiMessages, MultiRowView, MultiView };
