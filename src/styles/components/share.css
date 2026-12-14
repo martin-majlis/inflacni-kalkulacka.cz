@@ -15,3 +15,17 @@
   flex-basis: 100%;
   min-width: 0;
 }
+
+/* UC-05: the sentence to copy by hand and the short citation. */
+.share__text {
+  resize: vertical;
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+.share__source {
+  flex-basis: 100%;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
