@@ -24,3 +24,27 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: ./www/
           server-dir: /inflacni-kalkulacka.cz/www/
+
+# PREPARED FOR CUTOVER (IKA-25), NOT ACTIVE. At cutover replace the "Sync files"
+# step above with the steps below (and keep the same server-dir). Details: docs/deploy.md.
+#
+#      - name: Set up Node
+#        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+#        with:
+#          node-version-file: .nvmrc
+#          cache: npm
+#      - run: npm ci
+#      - run: npm run build
+#      - name: Sync files
+#        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
+#        with:
+#          server: ${{ secrets.FTP_SERVER }}
+#          username: ${{ secrets.FTP_USERNAME }}
+#          password: ${{ secrets.FTP_PASSWORD }}
+#          local-dir: ./dist/
+#          server-dir: /inflacni-kalkulacka.cz/www/
+#          exclude: |
+#            **/.git*
+#            **/.git*/**
+#            **/node_modules/**
+#            beta/**

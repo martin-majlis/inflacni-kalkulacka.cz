@@ -1,0 +1,77 @@
+name: Deploy beta
+
+# Manual only: Actions -> Deploy beta -> Run workflow (see docs/deploy.md).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-beta
+  cancel-in-progress: false
+
+jobs:
+  deploy-beta:
+    name: Build and upload to /beta/
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install npm dependencies
+        run: npm ci
+      - name: Build app (BETA=1 adds noindex)
+        env:
+          BETA: "1"
+        run: npm run build
+      - name: Build styleguide into dist/styleguide/
+        env:
+          BETA: "1"
+        run: |
+          npm run build:styleguide
+          mkdir dist/styleguide
+          cp -r dist-styleguide/. dist/styleguide/
+          # Vite copies public/ into every build; the app already has data/ and robots.txt.
+          rm -rf dist/styleguide/data dist/styleguide/robots.txt
+          # /beta/styleguide/ must open without a file name (nginx index.html).
+          cp dist-styleguide/styleguide.html dist/styleguide/index.html
+      - name: Check dist/ before upload
+        run: |
+          grep -q 'name="robots" content="noindex"' dist/index.html
+          grep -q 'name="robots" content="noindex"' dist/styleguide/index.html
+          test -f dist/data/manifest.json
+      # Everything except data/**. Excluded files never enter the sync state,
+      # so this step cannot delete anything under data/.
+      - name: Upload app to /beta/ (without data/)
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./dist/
+          server-dir: /inflacni-kalkulacka.cz/www/beta/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            data/**
+      # Data goes up last (manifest.json points to versions that must exist first).
+      # Own state file: only files this step uploaded earlier can ever be removed.
+      - name: Upload data/ to /beta/data/
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./dist/data/
+          server-dir: /inflacni-kalkulacka.cz/www/beta/data/
+          state-name: .ftp-deploy-sync-state-data.json
