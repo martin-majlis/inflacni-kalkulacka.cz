@@ -5,7 +5,15 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { V0_ID } from '../fixtures/v0';
-import { pasteInto, results, singleForm, test, UPDATE_LIMIT_MS, updateTime } from './helpers';
+import {
+  chartDrawn,
+  pasteInto,
+  results,
+  singleForm,
+  test,
+  UPDATE_LIMIT_MS,
+  updateTime,
+} from './helpers';
 import { amountOf, HUNDRED, HUNDRED_SUMS, openTable, rows, yearOf } from './multi-parts';
 
 test.use({ trace: 'off' });
@@ -15,7 +23,7 @@ const CANONICAL = `mode=single&value=1000&year=2000&target=2025&data=${V0_ID}`;
 async function openSettled(page: Page): Promise<void> {
   await page.goto(`./?${CANONICAL}`);
   await expect(results(page)).toHaveText('2 145 Kč');
-  await expect(page.locator('canvas').first()).toBeVisible();
+  await chartDrawn(page);
   await page.waitForLoadState('networkidle');
 }
 
@@ -48,7 +56,7 @@ test('AC-02.6 / NF-11: a change among 100 rows is shown in time', async ({ page 
   await pasteInto(page, yearOf(page, 1), lines.join('\n'));
   await expect(rows(page)).toHaveCount(100);
   await expect(results(page)).toHaveText(HUNDRED_SUMS);
-  await expect(page.locator('canvas').filter({ visible: true })).toBeVisible();
+  await chartDrawn(page);
   await page.waitForLoadState('networkidle');
 
   const elapsed = await updateTime(page, () => amountOf(page, 100).fill('2099'), {

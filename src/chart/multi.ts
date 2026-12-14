@@ -164,10 +164,12 @@ function multiChartConfig(data: MultiChartData, theme: ChartTheme): ChartConfigu
 }
 
 /** Returns the function that draws (and redraws) the chart on the canvas. */
-function renderMultiChart(canvas: HTMLCanvasElement): (data: MultiChartData) => void {
+function renderMultiChart(
+  canvas: HTMLCanvasElement,
+): (data: MultiChartData, still?: boolean) => void {
   const draw = mountChart<'bar'>(canvas);
-  return (data) => {
-    draw((theme) => multiChartConfig(data, theme));
+  return (data, still) => {
+    draw((theme) => multiChartConfig(data, theme), still);
   };
 }
 

@@ -109,6 +109,22 @@ describe('mountChart', () => {
     expect(fake.charts[0]).toHaveProperty('options.animation', false);
   });
 
+  it('draws at once, without animation, when asked to stand still', () => {
+    fakeBrowser({ reducedMotion: false });
+    const render = renderSingleChart(
+      document.createElement('canvas'),
+      vi.fn<(year: number) => void>(),
+    );
+
+    render(DATA);
+
+    expect(fake.charts[0]).not.toHaveProperty('options.animation', false);
+
+    render(DATA, true);
+
+    expect(fake.charts[0]).toHaveProperty('options.animation', false);
+  });
+
   it('draws nothing without canvas support', () => {
     vi.unstubAllGlobals();
     fake.charts.length = 0;

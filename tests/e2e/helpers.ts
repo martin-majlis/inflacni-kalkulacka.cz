@@ -145,6 +145,13 @@ async function clipboardText(page: Page): Promise<string> {
   return text;
 }
 
+/** Scrolls to the chart and waits until it is drawn: Chart.js sizes the canvas it draws on. */
+async function chartDrawn(page: Page): Promise<void> {
+  const canvas = page.locator('canvas').filter({ visible: true }).first();
+  await canvas.scrollIntoViewIfNeeded();
+  await expect(canvas).toHaveAttribute('style', /height/u);
+}
+
 /** Presses "copy link" and returns what went to the clipboard. */
 async function copyLink(page: Page): Promise<string> {
   await page.getByRole('button', { name: 'Kopírovat odkaz' }).click();
@@ -153,6 +160,7 @@ async function copyLink(page: Page): Promise<string> {
 }
 
 export {
+  chartDrawn,
   collectErrors,
   copyLink,
   messages,

@@ -181,3 +181,24 @@
   border-radius: var(--radius-md);
   background: var(--color-accent-soft);
 }
+
+/*
+ * No layout shift (NF-10): until the script has built the page, keep the room it will take, so that
+ * the static text below stays out of the screen instead of being pushed down (IKA-83).
+ */
+@media (scripting: enabled) {
+  /* The scenario switch: one line of labels, two on a narrow phone. */
+  #slot-switcher:empty {
+    min-height: 3.25rem;
+  }
+
+  #slot-calculator:has(> [data-placeholder]) {
+    min-height: 100vh;
+  }
+}
+
+@media (scripting: enabled) and (width < 25rem) {
+  #slot-switcher:empty {
+    min-height: 4.75rem;
+  }
+}
