@@ -1,8 +1,12 @@
 /**
- * "Copy link" and "Share" (UC-03). The link is the query of the result on screen, which is also
+ * "Copy link" and "Share" (UC-03) and "copy the sentence with its citation" (UC-05). The link is the query of the result on screen, which is also
  * what `ui/history` writes to the address bar (AC-03.2).
  */
+import type { Citation } from '../texts/citation';
 import { PARAMS } from '../url/types';
+import { citationOf } from './citation-model';
+import { writtenRich, writtenText } from './clipboard';
+import type { ClipboardTarget } from './clipboard';
 import { element } from './dom';
 import type { ViewModel } from './store';
 
@@ -22,17 +26,20 @@ function linkLength(url: string): LinkLength {
 const COPIED = 'Odkaz zkopírován';
 const TOO_LONG = 'Odkaz je příliš dlouhý, nejde zkopírovat ani sdílet.';
 const COPY_FAILED = 'Odkaz se nepodařilo zkopírovat. Zkopírujte ho z pole.';
+const CITED = 'Věta s citací zkopírována';
+/** A5. */
+const CITE_FAILED = 'Kopírování není dostupné. Zkopírujte Ctrl+C označený text z pole.';
 
 /** The parts of `navigator` used here; both are missing in some browsers and without HTTPS. */
 interface ShareTarget {
-  readonly clipboard?: { readonly writeText: (text: string) => Promise<void> } | undefined;
+  readonly clipboard?: ClipboardTarget | undefined;
   readonly share?: ((data: Readonly<{ title: string; url: string }>) => Promise<void>) | undefined;
 }
 
 interface ShareBar {
   readonly element: HTMLDivElement;
-  /** `url` of the result on screen; undefined when there is nothing to share. */
-  readonly update: (url: string | undefined) => void;
+  /** `url` and `citation` of the result on screen; undefined when there is nothing to share. */
+  readonly update: (url: string | undefined, citation?: Citation) => void;
 }
 
 const KNOWN: ReadonlySet<string> = new Set(PARAMS);
@@ -79,9 +86,22 @@ function button(kind: 'primary' | 'secondary', label: string): HTMLButtonElement
   return node;
 }
 
-/** The elements of the bar; `reset`, `confirm` and `fallBack` say what happened to the link. */
+/** The button of UC-05, its short citation and the field used when copying fails. */
+function createCitationParts() {
+  const cite = button('secondary', 'Kopírovat větu s citací');
+  const source = element('p', 'share__source');
+  const text = element('textarea', 'input share__text');
+  text.readOnly = true;
+  text.hidden = true;
+  text.rows = 7;
+  text.setAttribute('aria-label', 'Věta s citací');
+  return { cite, source, text };
+}
+
+/** The elements of the bar; `reset`, `confirm` and `fallBack` say what happened. */
 function createParts() {
   const copy = button('primary', 'Kopírovat odkaz');
+  const { cite, source, text } = createCitationParts();
   const share = button('secondary', 'Sdílet');
   const status = element('p', 'share__status');
   status.setAttribute('role', 'status');
@@ -90,36 +110,35 @@ function createParts() {
   field.hidden = true;
   field.setAttribute('aria-label', 'Odkaz na výsledek');
   const root = element('div', 'result__actions share');
-  root.append(copy, share, status, field);
+  root.append(copy, cite, share, status, field, text, source);
 
   const reset = (): void => {
     delete copy.dataset.state;
+    delete cite.dataset.state;
     status.textContent = '';
     field.hidden = true;
+    text.hidden = true;
   };
-  const confirm = (): void => {
-    copy.dataset.state = 'done';
-    status.textContent = COPIED;
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- DOM elements are mutable
+  const confirm = (done: HTMLButtonElement, message: string): void => {
+    done.dataset.state = 'done';
+    status.textContent = message;
   };
-  /** The link could not be handed over: it is shown selected, to be copied by hand. */
-  const fallBack = (url: string): void => {
-    field.value = url;
-    field.hidden = false;
-    field.focus();
-    field.select();
-    status.textContent = COPY_FAILED;
+  /** It could not be handed over: it is shown selected, to be copied by hand. */
+  const fallBack = (
+    // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- DOM elements are mutable
+    box: HTMLInputElement | HTMLTextAreaElement,
+    value: string,
+    message: string,
+  ): void => {
+    box.value = value;
+    box.hidden = false;
+    box.focus();
+    box.select();
+    box.scrollTop = 0;
+    status.textContent = message;
   };
-  return { root, copy, share, status, reset, confirm, fallBack };
-}
-
-/** False when there is no clipboard or writing is refused. */
-async function written({ clipboard }: ShareTarget, url: string): Promise<boolean> {
-  try {
-    await clipboard?.writeText(url);
-  } catch {
-    return false;
-  }
-  return clipboard !== undefined;
+  return { root, copy, cite, share, status, source, field, text, reset, confirm, fallBack };
 }
 
 /** False when sharing failed; closing the share sheet is no failure. */
@@ -132,30 +151,59 @@ async function shared(target: ShareTarget, url: string): Promise<boolean> {
   return true;
 }
 
+type Parts = ReturnType<typeof createParts>;
+
+/** What each button does; `current` tells whether the result is still the one of the click. */
+function createActions(
+  target: ShareTarget,
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- DOM elements are mutable
+  parts: Parts,
+  current: () => string | undefined,
+) {
+  const { copy, cite, field, text, reset, confirm, fallBack } = parts;
+  return {
+    copyLink: async (url: string): Promise<void> => {
+      reset();
+      if (!(await writtenText(target.clipboard, url))) {
+        fallBack(field, url, COPY_FAILED);
+      } else if (url === current()) {
+        // Otherwise the state has changed meanwhile: it would be about another link.
+        confirm(copy, COPIED);
+      }
+    },
+    copyCitation: async (url: string, citation: Citation): Promise<void> => {
+      reset();
+      if (!(await writtenRich(target.clipboard, citation))) {
+        fallBack(text, citation.text, CITE_FAILED);
+      } else if (url === current()) {
+        confirm(cite, CITED);
+      }
+    },
+    shareLink: async (url: string): Promise<void> => {
+      reset();
+      if (!(await shared(target, url))) {
+        fallBack(field, url, COPY_FAILED);
+      }
+    },
+  };
+}
+
 function createShareBar(target: ShareTarget = navigator): ShareBar {
-  const { root, copy, share, status, reset, confirm, fallBack } = createParts();
+  const parts = createParts();
+  const { root, copy, cite, share, status, source, reset } = parts;
   share.hidden = target.share === undefined;
   let current: string | undefined;
-
-  const copyLink = async (url: string): Promise<void> => {
-    reset();
-    if (!(await written(target, url))) {
-      fallBack(url);
-    } else if (url === current) {
-      // Otherwise the state has changed meanwhile: it would be about another link.
-      confirm();
-    }
-  };
-  const shareLink = async (url: string): Promise<void> => {
-    reset();
-    if (!(await shared(target, url))) {
-      fallBack(url);
-    }
-  };
+  let cited: Citation | undefined;
+  const { copyLink, copyCitation, shareLink } = createActions(target, parts, () => current);
 
   copy.addEventListener('click', () => {
     if (current !== undefined) {
       void copyLink(current);
+    }
+  });
+  cite.addEventListener('click', () => {
+    if (current !== undefined && cited !== undefined) {
+      void copyCitation(current, cited);
     }
   });
   share.addEventListener('click', () => {
@@ -166,12 +214,17 @@ function createShareBar(target: ShareTarget = navigator): ShareBar {
 
   return {
     element: root,
-    update: (url) => {
+    update: (url, citation) => {
+      cited = citation;
+      cite.hidden = citation === undefined;
+      source.hidden = citation === undefined;
+      source.textContent = citation?.short ?? '';
       if (url !== current) {
         current = url;
         reset();
         const blocked = url !== undefined && linkLength(url) === 'too_long';
         copy.disabled = blocked;
+        cite.disabled = blocked;
         share.disabled = blocked;
         status.textContent = blocked ? TOO_LONG : '';
       }
@@ -190,7 +243,8 @@ function createSharing(): (model: ViewModel, scenario: HTMLElement) => void {
     if (card !== null && bar.element.parentElement !== card) {
       card.append(bar.element);
     }
-    bar.update(shareUrl(model, window.location.href));
+    const url = shareUrl(model, window.location.href);
+    bar.update(url, url === undefined ? undefined : citationOf(model, url));
   };
 }
 

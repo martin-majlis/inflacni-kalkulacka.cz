@@ -1,5 +1,5 @@
 /** The "copy link" and "share" buttons of UC-03, with a made-up clipboard and Web Share API. */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createShareBar } from '../../src/ui/share';
 import type { ShareTarget } from '../../src/ui/share';
 import { defined } from './url-helpers';
@@ -85,5 +85,70 @@ describe('share bar', () => {
     await vi.waitFor(() => {
       expect(field().value).toBe(LINK);
     });
+  });
+});
+
+const CITATION = { text: 'Věta. Zdroj.', html: '<p>Věta. Zdroj.</p>', short: 'Zdroj: ČSÚ' };
+
+const box = (): HTMLTextAreaElement =>
+  defined(document.querySelector<HTMLTextAreaElement>('.share__text') ?? undefined);
+
+/** Stands in for `ClipboardItem`, which jsdom does not have. */
+class Item {
+  readonly types: readonly string[];
+
+  constructor(data: Readonly<Record<string, Blob>>) {
+    this.types = Object.keys(data);
+  }
+}
+
+describe('copying the sentence with its citation (UC-05)', () => {
+  it('writes HTML and plain text and confirms it', async () => {
+    vi.stubGlobal('ClipboardItem', Item);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const write = vi.fn<(items: ClipboardItem[]) => Promise<void>>(() => Promise.resolve());
+    const share = bar({ clipboard: { write } });
+    share.update(LINK, CITATION);
+
+    press('Kopírovat větu s citací');
+
+    await vi.waitFor(() => {
+      expect(text('[role="status"]')).toBe('Věta s citací zkopírována');
+    });
+
+    expect(write.mock.calls[0]?.[0][0]?.types).toStrictEqual(['text/plain', 'text/html']);
+    expect(text('.share__source')).toBe('Zdroj: ČSÚ');
+  });
+
+  it('writes plain text without ClipboardItem', async () => {
+    const writeText = vi.fn<(value: string) => Promise<void>>(() => Promise.resolve());
+    bar({ clipboard: { writeText } }).update(LINK, CITATION);
+
+    press('Kopírovat větu s citací');
+
+    await vi.waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(CITATION.text);
+    });
+  });
+
+  it('shows the text selected without a clipboard (A5) until the result changes', async () => {
+    const share = bar({});
+    share.update(LINK, CITATION);
+
+    press('Kopírovat větu s citací');
+
+    await vi.waitFor(() => {
+      expect([box().hidden]).toStrictEqual([false]);
+    });
+
+    expect(box().value).toBe(CITATION.text);
+    expect(document.activeElement).toBe(box());
+    expect(text('[role="status"]')).toContain('Ctrl+C');
+
+    share.update(`${LINK}&value=5`, CITATION);
+
+    expect([box().hidden]).toStrictEqual([true]);
   });
 });

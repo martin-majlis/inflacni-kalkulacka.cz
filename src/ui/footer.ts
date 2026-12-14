@@ -148,4 +148,4 @@ function renderFooter(input: FooterInput): HTMLElement {
   return footer;
 }
 
-export { forecastNote, renderFooter };
+export { forecastNote, formatDate, renderFooter };
