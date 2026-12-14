@@ -16,12 +16,17 @@ const LABELS: Readonly<Record<Mode, string>> = {
   multi: 'Částky po letech',
 };
 
+/** A list of the multi scenario that the single one cannot stand for. */
+interface Kept {
+  readonly values?: string;
+  /** `values` are the lines of an old link, which has no `mode`. */
+  readonly legacy?: boolean;
+}
+
 /** Inputs of the scenario that was left, so that switching there and back loses nothing. */
-interface Memory {
+interface Memory extends Kept {
   /** The texts of the form, valid or not. */
   readonly single?: { readonly value: string; readonly year: string };
-  /** Only a list of more years; one amount always follows the single scenario. */
-  readonly values?: string;
   /** `values` written when the single scenario was left; unchanged, `single` is still true. */
   readonly sent?: string;
 }
@@ -41,24 +46,47 @@ function modeOf({ parsed, query }: ViewModel): Mode {
   return params.get('mode') === 'multi' || legacyValues ? 'multi' : 'single';
 }
 
-/** `year:amount` of the form; the default stands in for what is no valid part of a list. */
+/**
+ * The same amount from the year of the form to the last final one (UC-02 mode a); the default
+ * stands in for what is no valid part of a list.
+ */
 function listEntry(model: ViewModel, value: string, year: string): string {
   const amount = parseAmount(value);
   const file = seriesFile(model);
   const offered =
     file !== undefined && yearOptions(file).some((item) => String(item.year) === year);
-  const written = formatAmount(amount.ok ? amount.value : DEFAULT_VALUE);
-  return `${offered ? year : String(DEFAULT_YEAR)}:${written}`;
+  const from = offered ? Number(year) : DEFAULT_YEAR;
+  const to = Math.max(from, file?.last_final_year ?? from);
+  const each = amount.ok ? amount.value : DEFAULT_VALUE;
+  return canonicalValues(
+    Array.from({ length: to - from + 1 }, (_, index) => ({ year: from + index, amount: each })),
+  );
 }
 
 function toMulti(model: ViewModel, memory: Memory): Switched {
   const { amount, year, target } = formInputs(model);
   const value = typeof amount === 'number' ? formatAmount(amount) : amount;
   const values = memory.values ?? listEntry(model, value, year);
+  const mode = memory.legacy === true ? undefined : 'multi';
   return {
-    patch: { mode: 'multi', values, value: undefined, year: undefined, target },
+    patch: { mode, values, value: undefined, year: undefined, target },
     memory: { ...memory, single: { value, year }, sent: values },
   };
+}
+
+/**
+ * A list with errors or ignored items is kept as written. Otherwise only a list of more years:
+ * one amount always follows the single scenario.
+ */
+function keptList({ parsed, query }: ViewModel): Kept {
+  const { state, warnings, hasMode } = parsed;
+  if (state === undefined || warnings.length > 0) {
+    const values = new URLSearchParams(query).get('values') ?? '';
+    return values === '' ? {} : { values, legacy: !hasMode };
+  }
+  return state.mode === 'multi' && state.values.length > 1
+    ? { values: canonicalValues(state.values) }
+    : {};
 }
 
 function toSingle(model: ViewModel, memory: Memory): Switched {
@@ -72,23 +100,23 @@ function toSingle(model: ViewModel, memory: Memory): Switched {
       ? undefined
       : { value: formatAmount(first.amount), year: String(first.year) };
   let inputs = entries.length === 1 ? listed : (memory.single ?? listed);
-  let values = entries.length > 1 ? canonicalValues(entries) : undefined;
+  let kept = keptList(model);
   if (untouched) {
     inputs = memory.single;
-    ({ values } = memory);
+    const { values, legacy } = memory;
+    kept = values === undefined ? {} : { values, ...(legacy === true ? { legacy } : {}) };
   }
   return {
     patch: { mode: 'single', values: undefined, value: inputs?.value, year: inputs?.year },
-    memory: {
-      ...(memory.single === undefined ? {} : { single: memory.single }),
-      ...(values === undefined ? {} : { values }),
-    },
+    memory: { ...kept, ...(memory.single === undefined ? {} : { single: memory.single }) },
   };
 }
 
 interface ScenarioSwitch {
   readonly element: HTMLDivElement;
   readonly update: (model: ViewModel) => void;
+  /** Keeps the list of the multi scenario when it is left other than by the switch (a row). */
+  readonly remember: (model: ViewModel) => void;
 }
 
 function radio(mode: Mode, onSelect: () => void): readonly [HTMLLabelElement, HTMLInputElement] {
@@ -125,6 +153,9 @@ function createScenarioSwitch(onSwitch: (patch: ParamPatch) => void): ScenarioSw
   root.append(fieldset, series);
   return {
     element: root,
+    remember: (model) => {
+      memory = keptList(model);
+    },
     update: (model) => {
       current = model;
       const mode = modeOf(model);

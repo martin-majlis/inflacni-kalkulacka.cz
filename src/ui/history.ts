@@ -3,7 +3,7 @@
  * Editing rewrites the current entry; a confirmed change adds an entry, so that "Back" returns the
  * previously confirmed state. Only the query is written: the path (e.g. /beta/) is kept.
  */
-import type { Change, Store } from './store';
+import type { Change, Store, ViewModel } from './store';
 
 /** Delay of the URL update while the user is editing. */
 const REPLACE_DELAY_MS = 150;
@@ -92,13 +92,24 @@ class AddressBar {
 }
 
 /**
+ * A scenario switch is written even when there is no canonical URL (errors, ignored items): the
+ * address would otherwise keep the scenario that was left, and a reload would show that one with
+ * other numbers (IKA-16 review). The query is written as it is, so that nothing is lost.
+ */
+function switchedQuery({ query }: ViewModel, win: Window, change: Change): string | undefined {
+  const mode = new URLSearchParams(query).get('mode');
+  const shown = new URLSearchParams(win.location.search).get('mode');
+  return change === 'commit' && mode !== shown ? query : undefined;
+}
+
+/**
  * Writes the changes of the store to the URL and loads the store on `popstate`. Call it before the
  * first `store.load`. `onError` gets failures of loading a state from history. Returns a disposer.
  */
 function syncHistory(store: Store, win: Window, onError: (error: unknown) => void): () => void {
   const bar = new AddressBar(win);
-  store.subscribe(({ canonical }, change) => {
-    bar.apply(canonical, change);
+  store.subscribe((model, change) => {
+    bar.apply(model.canonical ?? switchedQuery(model, win, change), change);
   });
 
   const onPopState = async (): Promise<void> => {

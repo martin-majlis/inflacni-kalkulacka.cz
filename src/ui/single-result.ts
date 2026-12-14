@@ -100,4 +100,4 @@ function createResultPanel(...between: readonly HTMLElement[]): ResultPanel {
   };
 }
 
-export { ANNOUNCE_DELAY_MS, createResultPanel };
+export { ANNOUNCE_DELAY_MS, announcer, createResultPanel };
