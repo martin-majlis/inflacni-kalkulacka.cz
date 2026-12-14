@@ -59,6 +59,29 @@ Ověřit je potřeba také, že nginx vrací statické soubory podadresáře `/b
 `location`, statické soubory by ale měl obsloužit) a že adresář s lomítkem na konci funguje.
 Plné ověření s reálnou aplikací (data, base path) dělá úkol Beta smoke (IKA-52).
 
+## Ověření bety s aplikací (IKA-52, 2026-12-14)
+
+Ověřen build z `main` `37aa2c9` (běh Deploy beta 49319938421) v systémovém Chromiu 156 přes
+Playwright. Výsledek: **v pořádku**, s jednou výhradou k serveru (viz níže).
+
+| Kontrola                                                            | Výsledek                                                                |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `/beta/`, `/beta/data/manifest.json`, `version.json`, `cpi.json`    | 200, `cf-cache-status: DYNAMIC`                                         |
+| Úvodní stránka                                                      | `1 000 Kč` 2000 → 2025 = `2 145 Kč`, URL doplněná o všechny parametry   |
+| Změna částky a roku, Zpět, „Kopírovat odkaz“                        | přepočet, `location.pathname` zůstává `/beta/`, odkaz = adresní řádek   |
+| Legacy `/beta/?year=2000&value=1000&target=2025` (i po reloadu)     | `2 145 Kč`, přepsáno na kanonický dotaz pod `/beta/`                    |
+| Legacy vícenásobný dotaz `values=` a nesmyslný dotaz `year=abc&...` | scénář „více částek“; 2 hlášky u polí bez výsledku                      |
+| `noindex`, canonical                                                | `noindex` ve statickém HTML; canonical doplní až JS a míří na `/beta/…` |
+| `/beta/styleguide/`                                                 | 200 včetně assets                                                       |
+| Konzole a síť (při načítání s odstupem 20 s)                        | žádná chyba, žádné 404, nic se nenačítá mimo `/beta/`                   |
+
+**Výhrada (server, ne aplikace):** při několika načteních stránky v rychlém sledu (bez cache
+prohlížeče) vracel nginx na statické soubory `/beta/` HTTP 503, pravděpodobně `limit_req`. Když
+503 dostane datový soubor, aplikace ukáže „Data se nepodařilo načíst“; když ho dostane JS,
+zůstane „Kalkulačka se připravuje“. Jedno načtení (asi 10 požadavků) prošlo vždy. Před cutoverem
+je potřeba limit pro statické soubory zkontrolovat ve vhostu (repo `sre-taking-care-of-servers`,
+úkol nginx).
+
 ## Cloudflare cache (nutné pro /beta/)
 
 Zjištěno 2026-12-14: `/` vrací `cf-cache-status: HIT` s `age` zhruba 15 dní a

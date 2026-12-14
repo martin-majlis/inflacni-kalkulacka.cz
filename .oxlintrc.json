@@ -19,7 +19,16 @@
     "browser": true,
     "es2022": true
   },
-  "ignorePatterns": ["dist/", "coverage/", "node_modules/", "www/", "vendor/"],
+  "ignorePatterns": [
+    "dist/",
+    "dist-e2e/",
+    "playwright-report/",
+    "test-results/",
+    "coverage/",
+    "node_modules/",
+    "www/",
+    "vendor/"
+  ],
   "rules": {
     "typescript/prefer-readonly-parameter-types": [
       "error",
@@ -142,6 +151,15 @@
         "import/no-nodejs-modules": "off",
         "typescript/prefer-readonly-parameter-types": "off",
         "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["tests/e2e/**"],
+      "rules": {
+        "vitest/consistent-test-filename": "off",
+        "vitest/padding-around-all": "off",
+        "vitest/padding-around-expect-groups": "off",
+        "vitest/padding-around-test-blocks": "off"
       }
     },
     {

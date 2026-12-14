@@ -1,5 +1,6 @@
 {
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@size-limit/file": "14.3.0",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
@@ -35,6 +36,7 @@
   "scripts": {
     "audit": "npm audit --audit-level=high",
     "build": "vite build",
+    "build:e2e": "node scripts/build-e2e.mjs",
     "data:immutable": "node scripts/data/check-immutable.ts",
     "data:validate": "node scripts/data/validate.ts",
     "build:styleguide": "vite build --mode styleguide",
@@ -52,7 +54,8 @@
     "preview": "vite preview",
     "size": "size-limit",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "npm run build:e2e && playwright test"
   },
   "type": "module",
   "version": "0.0.0",
