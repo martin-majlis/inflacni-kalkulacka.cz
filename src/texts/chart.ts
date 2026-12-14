@@ -44,7 +44,8 @@ function chartSummary({ amount, from, firstYear, lastYear }: SummaryWords): stri
 
 const pointLabel = (year: number, amount: number): string => `${year}: ${fmtShort(amount)}`;
 
-const pointTitle = ({ year, status }: YearRow): string => `Rok ${year}${STATUS_NAMES[status]}`;
+const pointTitle = ({ year, status }: Pick<YearRow, 'year' | 'status'>): string =>
+  `Rok ${year}${STATUS_NAMES[status]}`;
 
 /** Lines of the tooltip: the amount and the change of the year. */
 function pointDetails(
@@ -59,7 +60,63 @@ function pointDetails(
   return lines;
 }
 
+const MULTI_CHART_TITLE = 'Částky po letech';
+const NOMINAL_BARS_LEGEND = 'Nominální částka';
+
+const realBarsLegend = (target: number): string => `V cenách roku ${target}`;
+
+const targetLegend = (target: number): string => `Svislá čára: cílový rok ${target}`;
+
+const targetLabel = (target: number): string => `cíl ${target}`;
+
+/** Legend of the hatched (converted) bars, e.g. `Šrafovaně: prognóza`; null when no year is estimated. */
+function estimateBarsLegend(statuses: readonly ValueStatus[]): string | null {
+  const parts: string[] = [];
+  if (statuses.includes('forecast')) {
+    parts.push('prognóza');
+  }
+  if (statuses.includes('assumption')) {
+    parts.push('předpoklad');
+  }
+  return parts.length === 0 ? null : `Šrafovaně: ${parts.join(' a ')}`;
+}
+
+interface MultiSummaryWords {
+  readonly first: number;
+  readonly last: number;
+  readonly target: number;
+  /** The conversion depends on a forecast or an assumption. */
+  readonly estimate: boolean;
+}
+
+/** Visible description of what the bar chart plots. */
+function multiChartSummary({ first, last, target, estimate }: MultiSummaryWords): string {
+  const period = first === last ? `za rok ${first}` : `pro roky ${first}–${last}`;
+  const text = `Graf ukazuje ${period} zadanou částku a její hodnotu v cenách roku ${target}. Roky bez částky jsou prázdné.`;
+  return estimate
+    ? `${text} Přepočet závisí na neoficiálních datech, přepočtené hodnoty jsou jen odhad.`
+    : text;
+}
+
+/** Lines of the tooltip of one year. */
+function barDetails(
+  { nominal, real }: { readonly nominal: number; readonly real: number },
+  target: number,
+  estimated: boolean,
+): readonly string[] {
+  const mark = estimated ? ' (odhad)' : '';
+  return [`Nominálně: ${fmtKc(nominal)}`, `V cenách roku ${target}: ${fmtKc(real)}${mark}`];
+}
+
 export {
+  barDetails,
+  estimateBarsLegend,
+  MULTI_CHART_TITLE,
+  multiChartSummary,
+  NOMINAL_BARS_LEGEND,
+  realBarsLegend,
+  targetLabel,
+  targetLegend,
   CHART_FAILED,
   CHART_TITLE,
   chartSummary,

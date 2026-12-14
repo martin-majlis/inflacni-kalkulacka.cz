@@ -1,5 +1,5 @@
-import { coefficient, flaggedYears } from './convert';
-import type { FlaggedYear } from './convert';
+import { coefficient, conversionEstimates, flaggedYears } from './convert';
+import type { EstimateStatus, FlaggedYear } from './convert';
 import type { Series } from './series';
 
 /** An amount of one year (UC-02). */
@@ -16,6 +16,8 @@ interface MultiRow {
   readonly k: number;
   /** `nominal · k`, unrounded. */
   readonly real: number;
+  /** Unofficial data `real` depends on (use-cases 4.4); empty when it is exact. */
+  readonly estimates: readonly EstimateStatus[];
 }
 
 interface MultiResult {
@@ -48,7 +50,8 @@ function mergeEntries(entries: readonly Entry[]): Entry[] {
 function convertMulti(entries: readonly Entry[], target: number, series: Series): MultiResult {
   const rows = mergeEntries(entries).map(({ year, amount }: Entry): MultiRow => {
     const k = coefficient(series, year, target);
-    return { year, nominal: amount, k, real: amount * k };
+    const estimates = conversionEstimates(series, year, target);
+    return { year, nominal: amount, k, real: amount * k, estimates };
   });
   // Validates the target also for an empty list.
   series.level(target);

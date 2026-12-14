@@ -1,7 +1,8 @@
 /** Rows of the table of the "one amount" scenario, derived from the request. No DOM here. */
-import { yearTable } from '../calc/convert';
+import { conversionEstimates, weakestStatus, yearTable } from '../calc/convert';
 import type { SingleRequest, YearRow } from '../calc/convert';
 import { buildSeries } from '../calc/series';
+import type { Series } from '../calc/series';
 import type { SeriesFile } from '../data/types';
 import { fmtKc } from '../format/number';
 import {
@@ -44,8 +45,10 @@ function roleOf(year: number, { from, to }: SingleRequest): string {
   return roles.join(', ');
 }
 
-function toRow(row: YearRow, request: SingleRequest): TableRow {
-  const { year, amount, inflationPct, cumulativePct, status } = row;
+function toRow(row: YearRow, request: SingleRequest, series: Series): TableRow {
+  const { year, amount, inflationPct, cumulativePct } = row;
+  // Also a final year is an estimate when the amount is converted from a forecast one.
+  const status = weakestStatus([row.status, ...conversionEstimates(series, request.from, year)]);
   const distance = Math.min(Math.abs(year - request.from), Math.abs(year - request.to));
   return {
     year,
@@ -61,11 +64,12 @@ function toRow(row: YearRow, request: SingleRequest): TableRow {
 
 function singleTableView(file: SeriesFile, request: SingleRequest): SingleTableView {
   const { amount, from } = request;
+  const series = buildSeries(file);
   return {
     caption: tableCaption(amount, from),
     changeHeading: changeHeading(file.terms),
     cumulativeHeading: cumulativeHeading(from),
-    rows: yearTable(buildSeries(file), amount, from).map((row) => toRow(row, request)),
+    rows: yearTable(series, amount, from).map((row) => toRow(row, request, series)),
   };
 }
 
