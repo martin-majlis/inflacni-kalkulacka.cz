@@ -28,6 +28,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # data:immutable compares with the base branch.
+          fetch-depth: 0
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -45,6 +47,11 @@ jobs:
         run: scripts/ci/dist-size.sh dist
       - name: Validate data
         run: npm run data:validate
+      # A push to main is compared with the previous head, anything else with origin/main.
+      - name: Check published data versions are unchanged
+        env:
+          BASE_REF: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
+        run: npm run data:immutable -- "$BASE_REF"
       # Dependabot and fork PRs get no secrets, so the upload would fail. On push events
       # github.event.pull_request is null, so the fork check evaluates true there.
       - name: Upload coverage reports to Codecov

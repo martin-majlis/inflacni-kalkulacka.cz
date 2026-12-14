@@ -25,6 +25,7 @@
   "scripts": {
     "audit": "npm audit --audit-level=high",
     "build": "vite build",
+    "data:immutable": "node scripts/data/check-immutable.ts",
     "data:validate": "node scripts/data/validate.ts",
     "build:styleguide": "vite build --mode styleguide",
     "dev": "vite",
