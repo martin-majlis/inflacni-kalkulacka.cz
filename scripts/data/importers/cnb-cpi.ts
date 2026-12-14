@@ -51,6 +51,15 @@ function finite(value: unknown, what: string): number {
   return value;
 }
 
+/** A mistyped year would make the calculator offer (and the tool generate) centuries. */
+function lastOfferedYear(value: unknown): number {
+  const year = finite(value, '"assumption.max_year"');
+  if (!Number.isInteger(year) || year > 2100) {
+    throw new TypeError('forecast: "assumption.max_year" must be a year up to 2100');
+  }
+  return year;
+}
+
 function assumptionOf(json: unknown): Assumption | undefined {
   const assumption = field(json, 'assumption');
   if (assumption === undefined) {
@@ -60,7 +69,7 @@ function assumptionOf(json: unknown): Assumption | undefined {
   return {
     v: finite(field(assumption, 'v'), '"assumption.v"'),
     source: text(assumption, 'source'),
-    maxYear: maxYear === undefined ? undefined : finite(maxYear, '"assumption.max_year"'),
+    maxYear: maxYear === undefined ? undefined : lastOfferedYear(maxYear),
   };
 }
 

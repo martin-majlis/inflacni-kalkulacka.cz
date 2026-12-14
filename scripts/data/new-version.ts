@@ -1,6 +1,6 @@
 // Creates a new data version from the newest one (docs/data-update.md). Published versions are
 // never touched. Run: npm run data:new-version -- --date YYYY-MM-DD [--cpi csv] [--wage csv]
-// [--forecast json] [--note text] [--root dir]
+// [--forecast json] [--note text] [--allow-unusual] [--root dir]
 import {
   cpSync,
   existsSync,
@@ -15,8 +15,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { format, resolveConfig } from 'prettier';
 import type { Manifest, ManifestVersion, SeriesFile, VersionMeta } from '../../src/data/types.ts';
-import { importCpi, importForecast } from './importers/cnb-cpi.ts';
-import { importWage } from './importers/csu-wage.ts';
+import { checkDate, readForecast, readRates, readWages } from './inputs.ts';
 import { buildWage, describeChanges, updateCpi } from './series-update.ts';
 import { validateDataRoot } from './validate.ts';
 
@@ -31,6 +30,10 @@ interface Options {
   readonly wage?: string | undefined;
   readonly forecast?: string | undefined;
   readonly note?: string | undefined;
+  /** Accept values outside the plausibility bounds. */
+  readonly allowUnusual?: boolean | undefined;
+  /** Today as YYYY-MM-DD; only tests set it. */
+  readonly today?: string | undefined;
 }
 
 /** The newest version: the one the new version is a copy of. */
@@ -48,8 +51,7 @@ interface Draft {
   readonly manifest: Manifest;
 }
 
-const readText = (path: string): string => readFileSync(path, 'utf8');
-const readJson = (path: string): unknown => JSON.parse(readText(path)) as unknown;
+const readJson = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8')) as unknown;
 
 function readBase(root: string, date: string): Base {
   const manifest = readJson(join(root, 'manifest.json')) as Manifest;
@@ -60,7 +62,6 @@ function readBase(root: string, date: string): Base {
   if (manifest.versions.some(({ id }) => id === date) || existsSync(join(root, date))) {
     throw new Error(`version ${date} already exists; published versions are never overwritten`);
   }
-  // A date that is not a real YYYY-MM-DD is rejected by the validator later.
   if (date < entry.id) {
     throw new Error(`--date ${date} must be later than the newest version ${entry.id}`);
   }
@@ -79,14 +80,6 @@ function previousSeries(base: Base, id: string): SeriesFile | undefined {
     : (readJson(join(base.root, base.entry.id, file)) as SeriesFile);
 }
 
-/** A year that has not ended yet cannot have a final value. */
-function rejectUnfinished(values: ReadonlyMap<number, number>, date: string, what: string): void {
-  const last = Math.max(...values.keys());
-  if (last >= Number(date.slice(0, 4))) {
-    throw new Error(`${what}: the CSV has a value for ${last}, which has not ended by ${date}`);
-  }
-}
-
 function newSeries(base: Base, options: Options): SeriesFile[] {
   const { date } = options;
   const series: SeriesFile[] = [];
@@ -95,17 +88,13 @@ function newSeries(base: Base, options: Options): SeriesFile[] {
     if (previous === undefined) {
       throw new Error(`version ${base.entry.id} has no cpi series`);
     }
-    const rates = options.cpi === undefined ? undefined : importCpi(readText(options.cpi));
-    if (rates !== undefined) {
-      rejectUnfinished(rates, date, 'CPI');
-    }
+    const rates = options.cpi === undefined ? undefined : readRates(options.cpi, options);
     const forecast =
-      options.forecast === undefined ? undefined : importForecast(readText(options.forecast));
+      options.forecast === undefined ? undefined : readForecast(options.forecast, options);
     series.push(updateCpi({ previous, previousId: base.entry.id, rates, forecast, date }));
   }
   if (options.wage !== undefined) {
-    const wages = importWage(readText(options.wage));
-    rejectUnfinished(wages, date, 'wage');
+    const wages = readWages(options.wage, options);
     series.push(buildWage(wages, previousSeries(base, 'wage'), date));
   }
   return series;
@@ -182,6 +171,7 @@ async function createVersion(options: Options): Promise<readonly string[]> {
   if ([options.cpi, options.wage, options.forecast].every((input) => input === undefined)) {
     throw new Error('give at least one of --cpi, --wage, --forecast');
   }
+  checkDate(options.date, options.today);
   const root = resolve(options.root ?? defaultRoot);
   const base = readBase(root, options.date);
   const draft = draftVersion(base, options);
@@ -210,13 +200,14 @@ async function main(): Promise<void> {
       forecast: string,
       note: string,
       root: string,
+      'allow-unusual': { type: 'boolean' },
     },
   });
   const { date } = values;
   if (date === undefined) {
     throw new Error('--date YYYY-MM-DD is required');
   }
-  const changelog = await createVersion({ ...values, date });
+  const changelog = await createVersion({ ...values, date, allowUnusual: values['allow-unusual'] });
   console.log(`Created data version ${date}. Changelog (review it in version.json):`);
   for (const line of changelog) {
     console.log(`  - ${line}`);

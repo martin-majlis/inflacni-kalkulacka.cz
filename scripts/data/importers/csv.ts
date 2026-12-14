@@ -1,5 +1,8 @@
 // Minimal reader of the CSV files of ČSÚ open data: comma separated, quoted fields, CRLF, UTF-8.
 
+/** Plain decimal number: no exponent, hexadecimal, spaces or decimal comma. */
+const DECIMAL = /^-?\d+(?:\.\d+)?$/u;
+
 /** One field (quoted, with "" for a quote, or plain) and the delimiter that follows it. */
 const FIELD = /(?:"(?<quoted>(?:[^"]|"")*)"|(?<plain>[^",\r\n]*))(?<end>,|\r?\n|$)/uy;
 
@@ -53,10 +56,10 @@ function yearValues(
 ): Map<number, number> {
   const values = new Map<number, number>();
   for (const { year, value } of rows.toSorted((a, b) => Number(a.year) - Number(b.year))) {
-    const number = Number(value);
-    if (value.trim() === '' || !Number.isFinite(number)) {
-      throw new Error(`${what}: year ${year} has no numeric value (${JSON.stringify(value)})`);
+    if (!DECIMAL.test(value)) {
+      throw new Error(`${what}: year ${year} has no decimal value (${JSON.stringify(value)})`);
     }
+    const number = Number(value);
     if (values.has(Number(year))) {
       throw new Error(`${what}: more than one row for year ${year}`);
     }

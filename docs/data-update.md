@@ -8,8 +8,8 @@ nikdy nemění; oprava i revize zdroje = nová verze.
 Stahujte do adresáře mimo repozitář.
 
 ```bash
-curl -L -o cen0101h.csv https://data.csu.gov.cz/opendata/sady/CEN0101H/distribuce/csv
-curl -L -o mzdr.csv https://data.csu.gov.cz/opendata/sady/MZDR/distribuce/csv
+curl --fail -L -o cen0101h.csv https://data.csu.gov.cz/opendata/sady/CEN0101H/distribuce/csv
+curl --fail -L -o mzdr.csv https://data.csu.gov.cz/opendata/sady/MZDR/distribuce/csv
 ```
 
 Oba soubory jsou CSV v UTF-8, oddělené čárkou, hodnoty v uvozovkách, desetinná tečka.
@@ -79,10 +79,22 @@ npm run data:new-version -- --date 2027-01-20 \
 
 `changelog` se sestaví z `--note` a ze seznamu změněných hodnot.
 
+### Kontroly vstupů
+
+- `--date`: skutečné datum `YYYY-MM-DD`, nejvýše 7 dní po dnešku.
+- CSV inflace musí začínat nejpozději rokem 1997.
+- CSV mezd musí začínat rokem 2000 a končit nejméně předloňským rokem, od dubna loňským.
+- Čísla jsou obyčejná desetinná (bez exponentu, mezer a desetinné čárky).
+- Meze hodnot: inflace, prognóza i předpoklad −5 až 25 %; mzda 10 000 až 200 000 Kč a meziroční
+  změna −10 až 25 %. Skutečnou hodnotu mimo meze povolí `--allow-unusual`; ostatní kontroly tím
+  nevypnete.
+
 ## 3. PR checklist
 
 - [ ] `git diff` / nový adresář `public/data/<datum>/`: změněné hodnoty odpovídají zdroji
       (namátkou ověřit na webu ČSÚ a ČNB).
+- [ ] Poslední rok každé řady (`last_final_year`) odpovídá tomu, co zdroj zveřejnil; u nové řady
+      changelog uvádí jen rozsah, hodnoty zkontrolujte v souboru.
 - [ ] Revize už publikovaných hodnot (např. inflace 2024 a 2025 proti V0, OQ-11) jsou v changelogu a
       vlastník o nich ví.
 - [ ] `changelog` v `version.json` a `note` v `manifest.json` jsou srozumitelné pro čtenáře.
@@ -92,6 +104,13 @@ npm run data:new-version -- --date 2027-01-20 \
 - [ ] `npm run data:validate`, `npm test` a `npm run lint` jsou zelené.
 - [ ] Po nasazení: výpočet s novou verzí a starý odkaz s `data=<starší id>` dávají očekávané
       výsledky.
+
+## Otevřená otázka pro vlastníka (OQ-11)
+
+OQ-11 v architecture.md počítá s tím, že první aktualizace po V0 přejde na přesnější zdroj (indexy
+ČSÚ). Nástroj to zatím nedělá: CEN0101H index neobsahuje, a ukládá se proto roční míra
+zaokrouhlená na 0,1 %, stejně jako ve V0. Vlastník musí potvrdit, že to tak může zůstat, nebo
+zadat jiný zdroj.
 
 ## 4. Když import selže
 

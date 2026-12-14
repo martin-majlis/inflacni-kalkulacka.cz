@@ -155,9 +155,12 @@ function buildWage(
   };
 }
 
+/** Value with its status and origin, so that a newer forecast of the same value is a change. */
 const format = (value: SeriesValue): string => {
   const kind = { final: '', forecast: ' prognóza', assumption: ' předpoklad' };
-  return `${value.v.toLocaleString('cs-CZ')}${kind[value.status ?? 'final']}`;
+  const origin = [value.source, value.issued].filter((part) => part !== undefined).join(' ');
+  const suffix = origin === '' ? '' : ` (${origin})`;
+  return `${value.v.toLocaleString('cs-CZ')}${kind[value.status ?? 'final']}${suffix}`;
 };
 
 /** Changelog lines of one series: what a reader of the previous version will see differently. */
