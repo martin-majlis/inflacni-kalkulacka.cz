@@ -1,0 +1,86 @@
+/* "Amounts by year" scenario: the two sums (.multi-sums) and the table by year (.multi-table). */
+
+/* A wide table scrolls inside its wrapper; it must not widen the column of the grid. */
+.calc__grid > .multi-result,
+.calc__grid:has(> .multi-result) > .single-form {
+  min-width: 0;
+}
+
+.multi-result > [hidden] + *,
+.calc__grid:has(> .multi-result) > .single-form > [hidden] + * {
+  margin-top: 0;
+}
+
+.multi-sums {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-4);
+  margin-block: var(--space-3) var(--space-4);
+}
+
+/* The sum fits one line of its column, however long it is (a digit is about 0.65 em wide). */
+.multi-sum {
+  container-type: inline-size;
+}
+
+.multi-sum .result__value {
+  margin-block: var(--space-2) 0;
+  font-size: min(var(--text-2xl), calc(150cqi / var(--chars, 1)));
+}
+
+.multi-sum--nominal .result__value {
+  color: var(--color-nominal);
+}
+
+.multi-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.multi-table tbody tr {
+  cursor: pointer;
+}
+
+.multi-table tbody .btn {
+  padding-inline: var(--space-1);
+}
+
+.multi-table tbody .tag {
+  margin-left: var(--space-2);
+}
+
+.multi-table tfoot th,
+.multi-table tfoot td {
+  border-top: 2px solid var(--color-border-strong);
+  border-bottom: 0;
+  font-weight: var(--weight-bold);
+}
+
+/* Phones: all four columns have to fit 320 px. */
+@media (width <= 30rem) {
+  .multi-table th,
+  .multi-table td,
+  .multi-table thead th,
+  .multi-table th:first-child {
+    padding-inline: var(--space-1);
+    font-size: var(--text-xs);
+  }
+
+  .multi-table caption {
+    padding-inline: var(--space-2);
+  }
+
+  .multi-table tbody .btn {
+    font-size: var(--text-xs);
+  }
+
+  .multi-table tbody .tag {
+    display: table;
+
+    margin-left: 0;
+    padding-inline: var(--space-1);
+
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}

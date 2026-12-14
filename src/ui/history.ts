@@ -3,7 +3,7 @@
  * Editing rewrites the current entry; a confirmed change adds an entry, so that "Back" returns the
  * previously confirmed state. Only the query is written: the path (e.g. /beta/) is kept.
  */
-import type { Change, Store } from './store';
+import type { Change, Store, ViewModel } from './store';
 
 /** Delay of the URL update while the user is editing. */
 const REPLACE_DELAY_MS = 150;
@@ -92,13 +92,29 @@ class AddressBar {
 }
 
 /**
+ * A scenario switch is written even when its inputs have errors: the address would otherwise keep
+ * the scenario that was left, and a reload would show that one with other numbers (IKA-16 review).
+ * A link with ignored items is never rewritten (UC-02/A5).
+ */
+function switchedQuery(
+  { query, parsed }: ViewModel,
+  win: Window,
+  change: Change,
+): string | undefined {
+  const mode = new URLSearchParams(query).get('mode');
+  const shown = new URLSearchParams(win.location.search).get('mode');
+  const switched = change === 'commit' && mode !== null && mode !== shown;
+  return switched && parsed.warnings.length === 0 ? query : undefined;
+}
+
+/**
  * Writes the changes of the store to the URL and loads the store on `popstate`. Call it before the
  * first `store.load`. `onError` gets failures of loading a state from history. Returns a disposer.
  */
 function syncHistory(store: Store, win: Window, onError: (error: unknown) => void): () => void {
   const bar = new AddressBar(win);
-  store.subscribe(({ canonical }, change) => {
-    bar.apply(canonical, change);
+  store.subscribe((model, change) => {
+    bar.apply(model.canonical ?? switchedQuery(model, win, change), change);
   });
 
   const onPopState = async (): Promise<void> => {

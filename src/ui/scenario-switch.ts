@@ -4,6 +4,7 @@
  */
 import { parseAmount } from '../format/parse';
 import { DEFAULT_VALUE, DEFAULT_YEAR, MODES } from '../url/types';
+import type { AppState } from '../url/types';
 import { canonicalValues, formatAmount } from '../url/values';
 import { element } from './dom';
 import { formInputs, seriesFile, yearOptions } from './single-model';
@@ -41,14 +42,21 @@ function modeOf({ parsed, query }: ViewModel): Mode {
   return params.get('mode') === 'multi' || legacyValues ? 'multi' : 'single';
 }
 
-/** `year:amount` of the form; the default stands in for what is no valid part of a list. */
+/**
+ * The same amount from the year of the form to the last final one (UC-02 mode a); the default
+ * stands in for what is no valid part of a list.
+ */
 function listEntry(model: ViewModel, value: string, year: string): string {
   const amount = parseAmount(value);
   const file = seriesFile(model);
   const offered =
     file !== undefined && yearOptions(file).some((item) => String(item.year) === year);
-  const written = formatAmount(amount.ok ? amount.value : DEFAULT_VALUE);
-  return `${offered ? year : String(DEFAULT_YEAR)}:${written}`;
+  const from = offered ? Number(year) : DEFAULT_YEAR;
+  const to = Math.max(from, file?.last_final_year ?? from);
+  const each = amount.ok ? amount.value : DEFAULT_VALUE;
+  return canonicalValues(
+    Array.from({ length: to - from + 1 }, (_, index) => ({ year: from + index, amount: each })),
+  );
 }
 
 function toMulti(model: ViewModel, memory: Memory): Switched {
@@ -89,6 +97,14 @@ function toSingle(model: ViewModel, memory: Memory): Switched {
 interface ScenarioSwitch {
   readonly element: HTMLDivElement;
   readonly update: (model: ViewModel) => void;
+  /** Keeps the list of the multi scenario when it is left other than by the switch (a row). */
+  readonly remember: (model: ViewModel) => void;
+}
+
+function listMemory(state: AppState | undefined): Memory {
+  return state?.mode === 'multi' && state.values.length > 1
+    ? { values: canonicalValues(state.values) }
+    : {};
 }
 
 function radio(mode: Mode, onSelect: () => void): readonly [HTMLLabelElement, HTMLInputElement] {
@@ -125,6 +141,9 @@ function createScenarioSwitch(onSwitch: (patch: ParamPatch) => void): ScenarioSw
   root.append(fieldset, series);
   return {
     element: root,
+    remember: (model) => {
+      memory = listMemory(model.parsed.state);
+    },
     update: (model) => {
       current = model;
       const mode = modeOf(model);

@@ -16,14 +16,13 @@ import { renderNotice, showErrors } from './errors';
 import type { OnFix } from './errors';
 import { forecastNote, renderFooter } from './footer';
 import { getLayoutSlots } from './layout';
+import { createMultiScenario, multiMessages, rowPatch } from './multi';
 import { createScenarioSwitch, modeOf } from './scenario-switch';
 import { createSingleScenario, pinTarget, SINGLE_FIELDS } from './single';
-import type { OnChange } from './single-form';
-import type { Change, ViewModel } from './store';
+import type { Change, ParamPatch, ViewModel } from './store';
 
 const REPO_URL = 'https://github.com/martin-majlis/inflacni-kalkulacka.cz';
 const TITLE_WARNING = 'Upozornění';
-const MULTI_SOON = 'Přepočet částek po jednotlivých letech právě připravujeme.';
 
 function warningNotices({ warnings, duplicateYears }: ParsedQuery): HTMLElement[] {
   const nodes: HTMLElement[] = [];
@@ -97,25 +96,63 @@ function updateFooter(model: ViewModel): void {
 /** A fix button disappears once applied: focus moves to the control it changes. */
 function focusControl(param: string): void {
   const { calculator, switcher } = getLayoutSlots();
+  // Both scenarios are in the page: the control of the hidden one is skipped.
   const control = [
-    calculator.querySelector<HTMLElement>(`[name="${param}"]`),
-    calculator.querySelector<HTMLElement>('[name="value"]'),
-    switcher.querySelector<HTMLElement>('input:checked'),
-  ].find((node) => node !== null && node.closest('[hidden]') === null);
+    ...calculator.querySelectorAll<HTMLElement>(`[name="${param}"]`),
+    ...calculator.querySelectorAll<HTMLElement>('[name="value"]'),
+    ...switcher.querySelectorAll<HTMLElement>('input:checked'),
+  ].find((node) => node.closest('[hidden]') === null);
   control?.focus();
 }
 
+/** Splits the messages into those of the controls of the single form and page notices. */
+function singleMessages(messages: readonly ErrorMessage[]) {
+  return {
+    form: messages.filter((message) => SINGLE_FIELDS.has(message.field)),
+    page: messages.filter((message) => !SINGLE_FIELDS.has(message.field)),
+  };
+}
+
+/** Opens a row of the multi table in the single scenario and moves the focus there. */
+function createRowOpener(
+  remember: (model: ViewModel) => void,
+  apply: Parameters<typeof createSingleScenario>[0],
+) {
+  let pending = false;
+  return {
+    open: (model: ViewModel | undefined, patch: ParamPatch): void => {
+      if (model !== undefined) {
+        remember(model);
+      }
+      pending = true;
+      apply(patch, 'commit');
+    },
+    /** The clicked row is hidden now; called after the single scenario is shown. */
+    focus: (): void => {
+      if (pending) {
+        pending = false;
+        focusControl('value');
+      }
+    },
+  };
+}
+
 /** Returns the listener of the store; `onChange` gets what the user changes. */
-function createRenderer(onChange: OnChange): (model: ViewModel, change: Change) => void {
+function createRenderer(
+  onChange: Parameters<typeof createSingleScenario>[0],
+): (model: ViewModel, change: Change) => void {
   let latest: ViewModel | undefined;
-  const apply: OnChange = (patch, change) => {
+  const apply: typeof onChange = (patch, change) => {
     onChange(pinTarget(latest, patch), change);
   };
   const scenario = createScenarioSwitch((patch) => {
     apply(patch, 'commit');
   });
   const single = createSingleScenario(apply);
-  const multi = element('p', 'panel muted', MULTI_SOON);
+  const rows = createRowOpener(scenario.remember, apply);
+  const multi = createMultiScenario(apply, (row, target) => {
+    rows.open(latest, rowPatch(row, target));
+  });
   const missingVersion = versionNotice();
   const onFix: OnFix = ({ param, value }) => {
     focusControl(param);
@@ -127,30 +164,28 @@ function createRenderer(onChange: OnChange): (model: ViewModel, change: Change) 
     const { alerts, switcher, calculator } = getLayoutSlots();
     if (!switcher.contains(scenario.element)) {
       switcher.replaceChildren(scenario.element);
-      calculator.replaceChildren(single.element, multi);
+      calculator.replaceChildren(single.element, multi.element);
     }
     const isSingle = modeOf(model) === 'single';
     single.element.hidden = !isSingle;
-    multi.hidden = isSingle;
+    multi.element.hidden = isSingle;
 
     const seriesName = (id: string): string =>
       model.series.find((file) => file.id === id)?.name ?? id;
-    const messages = model.parsed.errors.map((error) => describeError(error, seriesName));
-    const inForm = (message: ErrorMessage): boolean => isSingle && SINGLE_FIELDS.has(message.field);
+    const { form: messages, page } = isSingle
+      ? singleMessages(model.parsed.errors.map((error) => describeError(error, seriesName)))
+      : multiMessages(model, seriesName);
     const others = element('div');
-    showErrors(
-      others,
-      messages.filter((message) => !inForm(message)),
-      onFix,
-    );
+    showErrors(others, page, onFix);
     showAlerts(alerts, [...missingVersion(model, change), ...warningNotices(model.parsed)], others);
 
     scenario.update(model);
-    single.update(model, change, {
-      messages: messages.filter((message) => inForm(message)),
-      onFix,
-    });
+    single.update(model, change, { messages: isSingle ? messages : [], onFix });
+    if (!isSingle) {
+      multi.update(model, change, { messages, onFix });
+    }
     updateFooter(model);
+    rows.focus();
   };
 }
 

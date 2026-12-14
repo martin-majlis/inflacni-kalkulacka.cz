@@ -4,7 +4,7 @@ import { element } from './dom';
 import type { OnFix } from './errors';
 import { createSingleChartPanel } from './single-chart';
 import { createSingleForm } from './single-form';
-import type { OnChange } from './single-form';
+import type { OnChange } from './form-controls';
 import { formInputs, seriesFile, singleView } from './single-model';
 import { createResultPanel } from './single-result';
 import type { Change, ViewModel } from './store';

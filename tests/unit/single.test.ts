@@ -5,7 +5,6 @@ import type { createDataLoader } from '../../src/data/loader';
 import type { Manifest, SeriesFile } from '../../src/data/types';
 import { fmtAmountInput } from '../../src/format/number';
 import { createSingleForm } from '../../src/ui/single-form';
-import type { OnChange } from '../../src/ui/single-form';
 import { formInputs, singleView } from '../../src/ui/single-model';
 import { ANNOUNCE_DELAY_MS, createResultPanel } from '../../src/ui/single-result';
 import { createStore } from '../../src/ui/store';
@@ -109,7 +108,7 @@ describe('form and result of the V0 data', () => {
     expect(tag.textContent).toBe('odhad');
     expect(panel.element.querySelector('.result--forecast')).not.toBeNull();
 
-    const form = createSingleForm(vi.fn<OnChange>());
+    const form = createSingleForm(vi.fn<Parameters<typeof createSingleForm>[0]>());
     form.sync(formInputs(model), defined(model.series[0]), 'load');
 
     const groups = [

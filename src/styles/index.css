@@ -11,5 +11,6 @@
 @import url('./components/single.css') layer(components);
 @import url('./components/feedback.css') layer(components);
 @import url('./components/table.css') layer(components);
+@import url('./components/multi.css') layer(components);
 @import url('./components/chart.css') layer(components);
 @import url('./utilities.css') layer(utilities);

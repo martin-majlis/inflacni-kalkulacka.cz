@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { showErrors } from '../../src/ui/errors';
 import type { OnFix } from '../../src/ui/errors';
 import { createRenderer, renderLoadFailure } from '../../src/ui/render';
-import type { OnChange } from '../../src/ui/single-form';
+import type { OnChange } from '../../src/ui/form-controls';
 import { createStore } from '../../src/ui/store';
 import { OLD_ID, fakeLoader, longLoader } from '../fixtures/app';
 import { defined } from './url-helpers';
@@ -129,7 +129,7 @@ describe('renderer', () => {
     await settled();
 
     expect(onChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ mode: 'multi', values: '2001:500' }),
+      expect.objectContaining({ mode: 'multi', values: '2001-2002:500' }),
       'commit',
     );
     expect(find('.calc__grid')).toHaveProperty('hidden', true);
