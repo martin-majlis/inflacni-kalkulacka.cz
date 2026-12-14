@@ -100,3 +100,20 @@ describe('store', () => {
     expect(last().canonical).toBeUndefined();
   });
 });
+
+describe('mode=growth before its page exists (IKA-28)', () => {
+  it.each(['mode=growth&values=2015:1,2025:2', 'mode=growth&values=2015:1'])(
+    'is answered as an unknown mode: %s',
+    async (query) => {
+      const { store, last } = setup();
+
+      await store.load(query);
+
+      expect(last().result).toBeUndefined();
+      expect(last().canonical).toBeUndefined();
+      expect(last().parsed.errors).toStrictEqual([
+        { code: 'UNKNOWN_VALUE', field: 'mode', params: { value: 'growth' } },
+      ]);
+    },
+  );
+});

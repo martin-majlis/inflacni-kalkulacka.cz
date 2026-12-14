@@ -22,8 +22,13 @@ function modeParams(state: AppState): readonly Pair[] {
       ['target', String(state.target)],
     ];
   }
+  // The two values of `growth` are not joined, merged or sorted: A stays A.
+  const values =
+    state.mode === 'growth'
+      ? state.values.map(({ year, amount }) => `${String(year)}:${formatAmount(amount)}`).join(',')
+      : canonicalValues(state.values);
   return [
-    ['values', canonicalValues(state.values)],
+    ['values', values],
     ['target', String(state.target)],
   ];
 }

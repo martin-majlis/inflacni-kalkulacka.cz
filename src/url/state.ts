@@ -7,172 +7,36 @@
  * `parseQuery` reads the canonical format; `parseUrl` (legacy.ts) also takes URLs without `mode`.
  */
 import { mergeEntries } from '../calc/multi';
+import type { Entry } from '../calc/multi';
 import { validateRequest } from '../calc/validate';
-import type { SeriesMeta, ValidationContext, YearInput } from '../calc/validate';
+import type { YearInput } from '../calc/validate';
 import { resolveVersion } from '../data/loader';
 import type { ResolvedVersion } from '../data/loader';
 import type { Manifest } from '../data/types';
-import { parseAmount } from '../format/parse';
 import type { UrlContext } from './context';
-import { DEFAULT_SERIES, DEFAULT_VALUE, DEFAULT_YEAR, MODES, PARAMS, VIEWS } from './types';
-import type {
-  AppState,
-  CommonState,
-  DuplicateYear,
-  ParamError,
-  ParsedQuery,
-  UrlError,
-  ValuesItemError,
-  View,
-} from './types';
 import { countDuplicates, itemErrors, multiTarget, sumErrors } from './multi';
+import {
+  NO_ERRORS,
+  commonState,
+  metaOf,
+  parseCommon,
+  parseEnum,
+  parseValue,
+  parseYear,
+  readQuery,
+  targetOf,
+  validationContext,
+} from './params';
+import type { Common, ParsedState, Piece, Query, Search } from './params';
+import { DEFAULT_YEAR, MODES, PARAMS } from './types';
+import type { ParsedQuery, UrlError } from './types';
 import { normaliseAmount, parseCanonicalValues, validateEntries } from './values';
 
-/** Documented values of `express` (use-cases 8): series, `eur`, `item:<id>`. */
-const EXPRESS = /^(?:wage|wage_median|min_wage|gdp|pension|eur|item:[a-z0-9_]+)$/u;
-const DIGITS = /^\d+$/u;
-
-type Search = string | Readonly<URLSearchParams>;
 type Mode = (typeof MODES)[number];
-
-/** First value of every parameter in the query. Only fixed, known names are looked up. */
-type Query = Readonly<Record<string, string | undefined>>;
-
-/** A parsed piece with the errors found while parsing it. */
-interface Piece<T> {
-  readonly value: T;
-  readonly errors: readonly UrlError[];
-}
-
-const NO_ERRORS: readonly UrlError[] = [];
-
-function readQuery(search: Search): Query {
-  // Reversed, so that the first occurrence of a repeated parameter wins.
-  return Object.fromEntries([...new URLSearchParams(search)].toReversed());
-}
 
 /** Resolves the `data` parameter against the manifest (UC-03 A1-A3); do this before loading series. */
 function resolveDataParam(search: Search, manifest: Manifest): ResolvedVersion {
   return resolveVersion(readQuery(search).data, manifest);
-}
-
-/** Series id -> ids of the data versions that contain it. */
-function versionsWithSeries(manifest: Manifest): Readonly<Record<string, readonly string[]>> {
-  const result = new Map<string, string[]>();
-  for (const version of manifest.versions) {
-    for (const id of version.series) {
-      result.set(id, [...(result.get(id) ?? []), version.id]);
-    }
-  }
-  return Object.fromEntries(result);
-}
-
-function unknownValue(field: 'mode' | 'series' | 'express' | 'view', value: string): ParamError {
-  return { code: 'UNKNOWN_VALUE', field, params: { value } };
-}
-
-/** Value of an enumerated parameter; an unknown one is reported and the default used for the rest. */
-function parseEnum<T extends string>(
-  raw: string | undefined,
-  field: 'mode' | 'view',
-  allowed: readonly [T, ...(readonly T[])],
-): Piece<T> {
-  // The first allowed value is the default.
-  const [fallback] = allowed;
-  if (raw === undefined) {
-    return { value: fallback, errors: NO_ERRORS };
-  }
-  const found = allowed.find((item) => item === raw);
-  if (found === undefined) {
-    return { value: fallback, errors: [unknownValue(field, raw)] };
-  }
-  return { value: found, errors: NO_ERRORS };
-}
-
-/** A year or target: digits only (range is checked by `calc/validate`); NaN after an error. */
-function parseYear(
-  raw: string | undefined,
-  field: 'year' | 'target',
-  fallback: number,
-): Piece<number> {
-  if (raw === undefined) {
-    return { value: fallback, errors: NO_ERRORS };
-  }
-  if (!DIGITS.test(raw)) {
-    return {
-      value: Number.NaN,
-      errors: [{ code: 'INVALID_YEAR', field, params: { text: raw } }],
-    };
-  }
-  return { value: Number(raw), errors: NO_ERRORS };
-}
-
-/** Amount of `value`; NaN after an error, `Infinity` for an absurdly large one (`validateRequest` reports it). */
-function parseValue(raw: string | undefined): Piece<number> {
-  if (raw === undefined) {
-    return { value: DEFAULT_VALUE, errors: NO_ERRORS };
-  }
-  const result = parseAmount(raw);
-  if (result.ok) {
-    return { value: normaliseAmount(result.value), errors: NO_ERRORS };
-  }
-  if (result.code === 'too_large') {
-    return { value: Number.POSITIVE_INFINITY, errors: NO_ERRORS };
-  }
-  return {
-    value: Number.NaN,
-    errors: [
-      { code: 'INVALID_AMOUNT', field: 'value', params: { text: raw, reason: result.code } },
-    ],
-  };
-}
-
-interface Common {
-  readonly series: string;
-  /** The series exists in some data version (otherwise `UNKNOWN_VALUE` was reported). */
-  readonly seriesKnown: boolean;
-  readonly express: string | undefined;
-  readonly view: View;
-  readonly errors: readonly UrlError[];
-}
-
-function parseCommon(query: Query, ctx: UrlContext): Common {
-  const series = query.series ?? DEFAULT_SERIES;
-  const seriesKnown = ctx.manifest.versions.some((version) => version.series.includes(series));
-  const express = query.express;
-  const view = parseEnum(query.view, 'view', VIEWS);
-  return {
-    series,
-    seriesKnown,
-    express,
-    view: view.value,
-    errors: [
-      ...(seriesKnown ? NO_ERRORS : [unknownValue('series', series)]),
-      ...(express === undefined || EXPRESS.test(express)
-        ? NO_ERRORS
-        : [unknownValue('express', express)]),
-      ...view.errors,
-    ],
-  };
-}
-
-/** Metadata of the series in the resolved version; own keys only (`constructor` is no series). */
-function metaOf(ctx: UrlContext, common: Common): SeriesMeta | undefined {
-  return Object.hasOwn(ctx.series, common.series) ? ctx.series[common.series] : undefined;
-}
-
-function validationContext(ctx: UrlContext): ValidationContext {
-  return { series: ctx.series, versionsWithSeries: versionsWithSeries(ctx.manifest) };
-}
-
-/** Fields shared by both modes, omitting the defaults (`view=value`, no `express`). */
-function commonState(common: Common, ctx: UrlContext): CommonState {
-  return {
-    series: common.series,
-    data: ctx.version.versionId,
-    ...(common.express === undefined ? {} : { express: common.express }),
-    ...(common.view === 'drawer' ? { view: 'drawer' } : {}),
-  };
 }
 
 /** Years (finite ones only) to check against the series; see `calc/validate`. */
@@ -182,18 +46,6 @@ function yearInputs(year: number, target: number): readonly YearInput[] {
     { field: 'target', year: target },
   ];
   return inputs.filter((input) => !Number.isNaN(input.year));
-}
-
-interface ParsedState {
-  /** Only meaningful when `errors` is empty. */
-  readonly state: AppState;
-  readonly errors: readonly UrlError[];
-  readonly warnings: readonly ValuesItemError[];
-  readonly duplicateYears: readonly DuplicateYear[];
-}
-
-function targetOf(query: Query, fallback: number | undefined): Piece<number> {
-  return parseYear(query.target, 'target', fallback ?? Number.NaN);
 }
 
 function parseSingle(query: Query, ctx: UrlContext, common: Common): ParsedState {
@@ -257,6 +109,75 @@ function parseMulti(
   };
 }
 
+/** The two values of `growth`, A and B, or the errors: every bad item blocks. */
+function growthPair(parsed: ParsedItems): Piece<readonly [Entry, Entry] | undefined> {
+  const items = parsed.errors.map((params): UrlError => ({
+    code: 'VALUES_ITEM',
+    field: 'values',
+    params,
+  }));
+  const [a, b, ...rest] = parsed.entries.map(({ year, amount }) => ({
+    year,
+    amount: normaliseAmount(amount),
+  }));
+  if (items.length > 0) {
+    return { value: undefined, errors: items };
+  }
+  if (a !== undefined && b !== undefined && rest.length === 0) {
+    return { value: [a, b], errors: NO_ERRORS };
+  }
+  const count = parsed.entries.length;
+  const error: UrlError =
+    count === 0
+      ? { code: 'VALUES_EMPTY', field: 'values', params: {} }
+      : { code: 'VALUES_COUNT', field: 'values', params: { count, expected: 2 } };
+  return { value: undefined, errors: [error] };
+}
+
+function parseGrowth(
+  query: Query,
+  ctx: UrlContext,
+  { common, parsed }: { readonly common: Common; readonly parsed: ParsedItems },
+): ParsedState {
+  const meta = metaOf(ctx, common);
+  const pair = growthPair(parsed);
+  // The default target is the year of B (UC-04).
+  const target = targetOf(query, pair.value?.[1].year);
+  let checked: readonly UrlError[] = NO_ERRORS;
+  if (meta !== undefined) {
+    // A default target repeats the year of B, which must not be reported twice.
+    const given = query.target !== undefined && !Number.isNaN(target.value);
+    checked = validateEntries(parsed.entries, given ? target.value : meta.firstYear, meta);
+  } else if (common.seriesKnown) {
+    checked = validateRequest({ series: common.series, years: [] }, validationContext(ctx));
+  }
+  return {
+    // Without a pair there are errors, so the placeholder is never used.
+    state: {
+      mode: 'growth',
+      ...commonState(common, ctx),
+      values: pair.value ?? [
+        { year: Number.NaN, amount: Number.NaN },
+        { year: Number.NaN, amount: Number.NaN },
+      ],
+      target: target.value,
+    },
+    errors: [...target.errors, ...pair.errors, ...checked],
+    warnings: [],
+    duplicateYears: [],
+  };
+}
+
+/** The state of the scenario given by `mode`. */
+function parseMode({ query, mode, items }: Input, common: Common, ctx: UrlContext): ParsedState {
+  if (mode.value === 'single') {
+    return parseSingle(query, ctx, common);
+  }
+  const parsed = items(query.values ?? '');
+  const parse = mode.value === 'multi' ? parseMulti : parseGrowth;
+  return parse(query, ctx, { common, parsed });
+}
+
 /** A query of either format, ready to be checked. */
 interface Input {
   /** Parameters in the canonical spelling; `values` is read by `items`. */
@@ -266,12 +187,10 @@ interface Input {
   readonly hasMode: boolean;
 }
 
-function evaluate({ query, mode, items, hasMode }: Input, ctx: UrlContext): ParsedQuery {
+function evaluate(input: Input, ctx: UrlContext): ParsedQuery {
+  const { query, mode, hasMode } = input;
   const common = parseCommon(query, ctx);
-  const parsed =
-    mode.value === 'single'
-      ? parseSingle(query, ctx, common)
-      : parseMulti(query, ctx, { common, parsed: items(query.values ?? '') });
+  const parsed = parseMode(input, common, ctx);
   const errors = [...mode.errors, ...common.errors, ...parsed.errors];
   const known = new Set<string>(PARAMS);
   return {
@@ -297,4 +216,4 @@ function parseQuery(search: Search, ctx: UrlContext): ParsedQuery {
 }
 
 export { evaluate, parseQuery, resolveDataParam };
-export type { Search };
+export type { Search } from './params';
