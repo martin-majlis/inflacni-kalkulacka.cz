@@ -125,4 +125,4 @@ function createStore(options: StoreOptions): Store {
 }
 
 export { createStore };
-export type { Change, Store, ViewModel };
+export type { Change, ParamPatch, Store, ViewModel };

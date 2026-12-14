@@ -13,6 +13,8 @@
   border-left: 4px solid var(--notice-color);
   border-radius: var(--radius-md);
 
+  overflow-wrap: anywhere;
+
   background: color-mix(in srgb, var(--notice-color) 9%, var(--color-surface));
 }
 

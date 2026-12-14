@@ -94,6 +94,12 @@ function yearError(year: string, meta: SeriesMeta): UrlError | undefined {
   return error;
 }
 
+/** 6.2: the target of an old link without one, 5 years before `year` (or after it). */
+function legacyTarget(year: number, firstYear: number): number {
+  const before = year - TARGET_DISTANCE;
+  return before < firstYear ? year + TARGET_DISTANCE : before;
+}
+
 /** 6.2: `year` defaults to the last final year, `target` to 5 years before it (or after). */
 function legacyYears(
   raw: { readonly year: string | undefined; readonly target: string | undefined },
@@ -113,9 +119,7 @@ function legacyYears(
   if (error !== undefined) {
     return { year, target: undefined, error };
   }
-  const base = parseLegacyYear(year);
-  const before = base - TARGET_DISTANCE;
-  const target = before < meta.firstYear ? base + TARGET_DISTANCE : before;
+  const target = legacyTarget(parseLegacyYear(year), meta.firstYear);
   return { year, target: String(target), error: undefined };
 }
 
@@ -173,4 +177,4 @@ function parseUrl(search: Search, ctx: UrlContext): ParsedQuery {
   return isLegacy ? parseLegacy(search, ctx) : result;
 }
 
-export { parseLegacy, parseUrl };
+export { legacyTarget, parseLegacy, parseUrl };

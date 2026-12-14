@@ -16,9 +16,11 @@
 
 .field__error {
   display: none;
+
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--color-error);
+  overflow-wrap: anywhere;
 }
 
 .field:has([aria-invalid='true']) .field__error {

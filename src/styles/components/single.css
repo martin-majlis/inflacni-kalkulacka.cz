@@ -1,0 +1,96 @@
+/* Scenario switch (.scenario) and the "one amount" scenario (.single-form, .explain) */
+.scenario {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.single-form__years {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* A message needs the whole width of the form. */
+.single-form__years:has([aria-invalid='true']) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Always rendered (a live region must exist before its text); takes no space while empty. */
+.single-form .field__error {
+  display: block;
+}
+
+.single-form .field__error:empty {
+  position: absolute;
+}
+
+.single-form .field__error .btn {
+  margin-top: var(--space-2);
+}
+
+.single-result > [hidden] + * {
+  margin-top: 0;
+}
+
+/* Sums of a dozen digits and more would otherwise break inside a number. */
+.single-result .result {
+  container-type: inline-size;
+}
+
+.result__value--long {
+  /* A digit is about 0.65 em wide: the whole sum fits one line of the card. */
+  font-size: min(var(--text-2xl), calc(150cqi / var(--chars, 1)));
+}
+
+.result--forecast {
+  border-top-color: var(--color-forecast);
+  border-top-style: dashed;
+}
+
+.explain {
+  padding-inline: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.explain__title {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-lg);
+  color: var(--color-text);
+}
+
+/* Phones: the result has to be visible under the form (NF-02). */
+@media (width <= 30rem) {
+  /* Both scenarios side by side. */
+  .scenario .segmented {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .scenario .segmented span {
+    height: 100%;
+    padding-inline: var(--space-2);
+    text-align: center;
+  }
+
+  .page {
+    padding-top: var(--space-4);
+  }
+
+  .page__intro {
+    margin-bottom: var(--space-4);
+  }
+
+  .page__intro p {
+    margin-top: var(--space-2);
+    font-size: var(--text-base);
+  }
+
+  .single-form.panel,
+  .single-result .result {
+    padding: var(--space-4);
+  }
+}
