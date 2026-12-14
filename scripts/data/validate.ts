@@ -23,6 +23,7 @@ function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, 'utf8')) as unknown;
 }
 
+/** True for an existing calendar date written exactly as YYYY-MM-DD. */
 function isRealDate(id: string): boolean {
   if (!ID_PATTERN.test(id)) {
     return false;
@@ -196,7 +197,7 @@ if (process.argv[1] !== undefined && resolve(process.argv[1]) === import.meta.fi
  * Takes the data root directory and the directory with the *.schema.json files.
  * Returns error messages; empty when the data is valid.
  */
-export function validateDataRoot(root: string, schemaDir = join(defaultRoot, 'schema')): string[] {
+function validateDataRoot(root: string, schemaDir = join(defaultRoot, 'schema')): string[] {
   const validators = compileValidators(schemaDir);
   const manifestPath = join(root, 'manifest.json');
   if (!existsSync(manifestPath)) {
@@ -221,3 +222,5 @@ export function validateDataRoot(root: string, schemaDir = join(defaultRoot, 'sc
   }
   return errors;
 }
+
+export { isRealDate, validateDataRoot };
