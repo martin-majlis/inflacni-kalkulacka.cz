@@ -167,6 +167,12 @@ function describeParamError(error: ParamError): ErrorMessage {
   if (error.code === 'VALUES_ITEM') {
     return { field: error.field, text: itemText(error.params) };
   }
+  if (error.code === 'VALUES_COUNT') {
+    return {
+      field: error.field,
+      text: `Zadejte právě dvě částky s rokem (zadáno: ${String(error.params.count)}).`,
+    };
+  }
   return { field: error.field, text: 'Zadejte aspoň jednu částku s rokem.' };
 }
 
