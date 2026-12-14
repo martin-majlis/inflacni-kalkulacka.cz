@@ -5,6 +5,7 @@ import type { OnChange } from './form-controls';
 import { createMultiForm } from './multi-form';
 import { multiInputs, multiView, uniformPatch } from './multi-model';
 import type { InputMode, MultiMessages } from './multi-model';
+import { rowsOfValues } from './multi-table-model';
 import { createMultiResult } from './multi-result';
 import type { OnRow } from './multi-result';
 import { seriesFile } from './single-model';
@@ -12,7 +13,10 @@ import type { Change, ViewModel } from './store';
 
 interface MultiScenario {
   readonly element: HTMLDivElement;
-  /** The way of entering for this model: the chosen one, or the one of a newly read URL. */
+  /**
+   * The way of entering for this model: the chosen one, or the one of a newly read URL. A list too
+   * long for the table counts as 'range': no row is on screen to carry its error.
+   */
   readonly mode: (model: ViewModel, change: Change) => InputMode;
   readonly update: (
     model: ViewModel,
@@ -51,7 +55,11 @@ function createMultiScenario(onChange: OnChange, onRow: OnRow): MultiScenario {
   };
   return {
     element: root,
-    mode: modeFor,
+    mode: (model, change) => {
+      const mode = modeFor(model, change);
+      const { values, legacy } = multiInputs(model);
+      return rowsOfValues(values, legacy) === undefined ? 'range' : mode;
+    },
     update: (model, change, { messages, onFix }) => {
       latest = model;
       const file = seriesFile(model);

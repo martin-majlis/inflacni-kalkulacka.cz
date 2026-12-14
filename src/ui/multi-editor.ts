@@ -42,7 +42,9 @@ function createParts() {
   status.setAttribute('role', 'status');
   const root = element('div', 'multi-editor stack');
   root.append(editor, status);
-  return { root, list, add, clear, paste, status, editor };
+  /** "Smazat vše" stays: it is the way out of a list too long for the table. */
+  const rowsOnly = [head, list, add, box];
+  return { root, list, add, clear, paste, status, rowsOnly };
 }
 
 export { createParts };

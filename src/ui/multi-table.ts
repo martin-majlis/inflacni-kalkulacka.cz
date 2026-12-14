@@ -80,18 +80,24 @@ class TableEditor {
   }
 
   sync({ values, legacy }: Source, file: SeriesFile, change: Change): void {
-    const { list, editor, status } = this.parts;
+    const { list } = this.parts;
     this.file = file;
     const stale = this.isStale(values, change);
     if (stale) {
       const rows = rowsOfValues(values, legacy);
-      editor.hidden = rows === undefined;
-      status.textContent = rows === undefined ? UNEDITABLE : '';
+      this.setEditable(rows !== undefined);
       this.show(rows ?? []);
       this.sent = new Set([values]);
       this.highest = highestYear(valuesOfRows(rows ?? []), file);
     }
     markRows(list, file, stale && change !== 'input' ? null : this.edited);
+  }
+
+  private setEditable(editable: boolean): void {
+    for (const part of this.parts.rowsOnly) {
+      part.hidden = !editable;
+    }
+    this.parts.status.textContent = editable ? '' : UNEDITABLE;
   }
 
   reset(): void {
@@ -143,9 +149,9 @@ class TableEditor {
 
   /**
    * Puts pasted rows in place of an empty `at`, after a filled one, or (without `at`) at the end.
-   * Nothing is added when the table cannot hold everything.
+   * Returns the first added row; nothing is added when the table cannot hold everything.
    */
-  private insert(text: string, at?: Element): void {
+  private insert(text: string, at?: Element): Element | undefined {
     const { list, status } = this.parts;
     const current = readRows(list);
     const index = at === undefined ? current.length : [...list.children].indexOf(at);
@@ -154,12 +160,12 @@ class TableEditor {
     const rows = [...head, ...rowsOfPaste(text), ...tail];
     if (rows.length > MAX_ENTRIES || valuesOfRows(rows).length > MAX_LENGTH) {
       status.textContent = TOO_MANY;
-      return;
+      return undefined;
     }
     status.textContent = '';
     this.show(rows);
     this.emit('commit', true);
-    cellOf(list.children[head.length] ?? list, 'year')?.focus();
+    return list.children[head.length];
   }
 
   private remove(node: Element): void {
@@ -221,7 +227,10 @@ class TableEditor {
       const text = event.clipboardData?.getData('text/plain') ?? '';
       if (text.trim() !== '' && (at === undefined || isBulk(text))) {
         event.preventDefault();
-        this.insert(text, at);
+        const added = this.insert(text, at);
+        if (added !== undefined) {
+          cellOf(added, 'year')?.focus();
+        }
       }
     };
     // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- DOM events are mutable
@@ -235,12 +244,11 @@ class TableEditor {
     paste.addEventListener('paste', (event) => {
       handle(event);
     });
-    // Text typed (or dropped) into the box is taken over when the box is left.
+    // Text typed (or dropped) into the box is taken over when the box is left; the focus stays
+    // where the user went, and the text stays in the box when the table cannot take it.
     paste.addEventListener('change', () => {
-      const text = paste.value;
-      if (text.trim() !== '') {
+      if (paste.value.trim() !== '' && this.insert(paste.value) !== undefined) {
         paste.value = '';
-        this.insert(text);
       }
     });
   }
@@ -256,6 +264,7 @@ class TableEditor {
       }
     });
     clear.addEventListener('click', () => {
+      this.setEditable(true);
       this.show([]);
       this.emit('commit', true);
     });
