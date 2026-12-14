@@ -232,6 +232,13 @@ function describeNewerData({
   );
 }
 
+/** OQ-05: the link over the soft and over the hard limit. */
+const LINK_LONG =
+  'Odkaz je dlouhý a nemusí fungovat ve všech aplikacích; zkraťte řady nebo použijte rozsahy.';
+const LINK_TOO_LONG =
+  'Odkaz je příliš dlouhý: adresní řádek se neaktualizuje a odkaz nejde zkopírovat, takže po ' +
+  'obnovení stránky se poslední úpravy ztratí. Zkraťte řady nebo použijte rozsahy.';
+
 const LOAD_FAILED = 'Data se nepodařilo načíst. Zkontrolujte připojení a načtěte stránku znovu.';
 
 export {
@@ -242,6 +249,8 @@ export {
   describeMore,
   describeNewerData,
   describeYearsOutOfRange,
+  LINK_LONG,
+  LINK_TOO_LONG,
   LOAD_FAILED,
 };
 export type { ErrorFix, ErrorMessage, YearError };

@@ -10,6 +10,7 @@ import type { OnFix } from './errors';
 import { forecastNote, renderFooter } from './footer';
 import { getLayoutSlots } from './layout';
 import { createMultiScenario, multiMessages, rowPatch } from './multi';
+import type { InputMode } from './multi';
 import { createScenarioSwitch, modeOf } from './scenario-switch';
 import { createSharing } from './share';
 import { createSingleScenario, pinTarget, SINGLE_FIELDS } from './single';
@@ -92,6 +93,15 @@ function singleMessages(messages: readonly ErrorMessage[]) {
   };
 }
 
+/** Errors of the shown scenario; `mode` is set for the multi one. */
+function messagesFor(model: ViewModel, mode: InputMode | undefined) {
+  const seriesName = (id: string): string =>
+    model.series.find((file) => file.id === id)?.name ?? id;
+  return mode === undefined
+    ? singleMessages(model.parsed.errors.map((error) => describeError(error, seriesName)))
+    : multiMessages(model, seriesName, mode);
+}
+
 /** Opens a row of the multi table in the single scenario and moves the focus there. */
 function createRowOpener(
   remember: (model: ViewModel) => void,
@@ -155,18 +165,17 @@ function createRenderer(
     single.element.hidden = !isSingle;
     multi.element.hidden = isSingle;
 
-    const seriesName = (id: string): string =>
-      model.series.find((file) => file.id === id)?.name ?? id;
-    const { form: messages, page } = isSingle
-      ? singleMessages(model.parsed.errors.map((error) => describeError(error, seriesName)))
-      : multiMessages(model, seriesName);
+    const mode = isSingle ? undefined : multi.mode(model, change);
+    const { form: messages, page } = messagesFor(model, mode);
     const others = document.createElement('div');
     showErrors(others, page, onFix);
-    showAlerts(getLayoutSlots().alerts, banners(model, change), others);
+    showAlerts(getLayoutSlots().alerts, banners(model, change, mode === 'table'), others);
 
     scenario.update(model);
     single.update(model, change, { messages: isSingle ? messages : [], onFix });
-    if (!isSingle) {
+    if (isSingle) {
+      multi.leave();
+    } else {
       multi.update(model, change, { messages, onFix });
     }
     share(model, (isSingle ? single : multi).element);

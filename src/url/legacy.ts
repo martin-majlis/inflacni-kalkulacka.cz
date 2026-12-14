@@ -177,4 +177,4 @@ function parseUrl(search: Search, ctx: UrlContext): ParsedQuery {
   return isLegacy ? parseLegacy(search, ctx) : result;
 }
 
-export { legacyTarget, parseLegacy, parseUrl };
+export { LEGACY_LINES, legacyTarget, parseLegacy, parseUrl };

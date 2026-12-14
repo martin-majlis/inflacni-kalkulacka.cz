@@ -12,15 +12,19 @@ import {
   describeIgnored,
   describeMissingVersion,
   describeNewerData,
+  LINK_LONG,
+  LINK_TOO_LONG,
 } from '../texts/errors';
 import type { ParsedQuery } from '../url/types';
 import { renderNotice } from './errors';
+import { linkLength, shareQuery } from './share';
 import { ANNOUNCE_DELAY_MS } from './single-result';
 import type { Change, ViewModel } from './store';
 
 const TITLE_WARNING = 'Upozornění';
 const TITLE_NEWER = 'Jsou k dispozici novější data';
 const RECOMPUTE = 'Přepočítat s aktuálními daty';
+const ROWS_MARKED = 'Chybné řádky jsou označené v tabulce.';
 
 interface NewerView {
   readonly text: string;
@@ -99,12 +103,28 @@ function createNewerBanner(
   };
 }
 
-function warningNotices({ warnings, duplicateYears }: ParsedQuery): HTMLElement[] {
+/** OQ-05: the link is long, or too long to be written and copied. */
+function linkNotices(model: ViewModel): HTMLElement[] {
+  const url = new URL(window.location.href);
+  url.search = shareQuery(model) ?? model.query;
+  const length = linkLength(url.href);
+  if (length === 'ok') {
+    return [];
+  }
+  const lines = [length === 'long' ? LINK_LONG : LINK_TOO_LONG];
+  return [renderNotice({ kind: 'warning', title: TITLE_WARNING, lines })];
+}
+
+/** `inTable`: the rows with errors are marked in the table, which also numbers them. */
+function warningNotices(
+  { warnings, duplicateYears }: ParsedQuery,
+  inTable: boolean,
+): HTMLElement[] {
   const nodes: HTMLElement[] = [];
   if (warnings.length > 0) {
     const lines = [
       describeIgnored(warnings.length),
-      ...warnings.map((warning) => describeError(warning).text),
+      ...(inTable ? [ROWS_MARKED] : warnings.map((warning) => describeError(warning).text)),
     ];
     nodes.push(renderNotice({ kind: 'warning', title: TITLE_WARNING, lines }));
   }
@@ -121,10 +141,10 @@ function warningNotices({ warnings, duplicateYears }: ParsedQuery): HTMLElement[
  */
 function createVersionBanners(
   onRecompute: OnRecompute,
-): (model: ViewModel, change: Change) => HTMLElement[] {
+): (model: ViewModel, change: Change, inTable: boolean) => HTMLElement[] {
   const newer = createNewerBanner(onRecompute);
   let missing: string | undefined;
-  return (model, change) => {
+  return (model, change, inTable) => {
     const { version } = model.parsed;
     if (version.status === 'missing-used-newer') {
       missing = describeMissingVersion(version.requested ?? '', version.versionId);
@@ -135,7 +155,12 @@ function createVersionBanners(
       missing === undefined
         ? []
         : [renderNotice({ kind: 'warning', title: TITLE_WARNING, lines: [missing] })];
-    return [...warning, ...warningNotices(model.parsed), newer(model, change)];
+    return [
+      ...warning,
+      ...linkNotices(model),
+      ...warningNotices(model.parsed, inTable),
+      newer(model, change),
+    ];
   };
 }
 

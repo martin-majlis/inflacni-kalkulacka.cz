@@ -9,6 +9,7 @@ import { validateRequest } from '../calc/validate';
 import type { CalcError, SeriesMeta } from '../calc/validate';
 import { parseAmount } from '../format/parse';
 import type { AmountErrorCode, AmountResult } from '../format/parse';
+import { escapeCell, unescapeCell } from './cells';
 
 /** Longest accepted `values` text (about 1 000 items). */
 const MAX_LENGTH = 20_000;
@@ -75,16 +76,25 @@ function formatAmount(amount: number): string {
   return `${clean < 0 ? '-' : ''}0.${zeros}${digits.replace('.', '')}`;
 }
 
+/** The amount of an item: canonical when `text` is one, otherwise the text itself, escaped. */
+function amountCell(text: string): string {
+  const parsed = parseAmount(text);
+  return parsed.ok ? formatAmount(parsed.value) : escapeCell(text);
+}
+
 function itemError(item: number, reason: ValuesErrorCode, text: string): ItemError {
-  return { item, reason, text };
+  return { item, reason, text: unescapeCell(text) };
 }
 
 /** Parses one canonical item into entries, or an error code. */
 function parseItem(text: string): Entry[] | { readonly reason: ValuesErrorCode } {
   const colon = text.indexOf(':');
-  const groups = colon === -1 ? undefined : YEARS.exec(text.slice(0, colon))?.groups;
-  if (groups === undefined) {
+  if (colon === -1) {
     return { reason: 'format' };
+  }
+  const groups = YEARS.exec(text.slice(0, colon))?.groups;
+  if (groups === undefined) {
+    return { reason: 'bad_year' };
   }
   const from = Number(groups.from);
   const to = groups.to === undefined ? from : Number(groups.to);
@@ -94,7 +104,7 @@ function parseItem(text: string): Entry[] | { readonly reason: ValuesErrorCode }
   if (to - from + 1 > MAX_ENTRIES) {
     return { reason: 'too_many' };
   }
-  const amount = parseAmount(text.slice(colon + 1));
+  const amount = parseAmount(unescapeCell(text.slice(colon + 1)));
   if (!amount.ok) {
     return { reason: amount.code };
   }
@@ -257,14 +267,18 @@ function validateEntries(entries: readonly Entry[], target: number, meta: Series
 export {
   MAX_ENTRIES,
   MAX_LENGTH,
+  PASTED,
+  amountCell,
   canonicalValues,
   duplicateYears,
   formatAmount,
   normaliseAmount,
   parseCanonicalValues,
   parseLegacyYear,
+  parseLine,
   parseLines,
   parseValuesParam,
   validateEntries,
 };
+export { unescapeCell } from './cells';
 export type { LineFormat };

@@ -7,7 +7,7 @@
 }
 
 .multi-result > [hidden] + *,
-.calc__grid:has(> .multi-result) > .single-form > [hidden] + * {
+.multi-editor > [hidden] + * {
   margin-top: 0;
 }
 
@@ -83,4 +83,80 @@
     text-transform: none;
     letter-spacing: 0;
   }
+}
+
+/* Mode b): the editable table. The list scrolls, so that the result stays near. */
+.multi-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.segmented.multi-modes span {
+  height: 100%;
+  padding-inline: var(--space-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.multi-rows__head,
+.multi-row {
+  display: grid;
+  grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr) var(--tap-size);
+  gap: var(--space-2);
+}
+
+.multi-rows__head {
+  padding-inline: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.multi-rows {
+  overflow-y: auto;
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+
+  max-height: 26rem;
+
+  /* Room for the focus ring of the cells. */
+  padding: var(--space-1);
+
+  list-style: none;
+}
+
+.multi-row .input {
+  padding-inline: var(--space-2);
+}
+
+.multi-row__delete {
+  font-size: var(--text-lg);
+}
+
+.multi-row__error {
+  grid-column: 1 / -1;
+
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-error);
+  overflow-wrap: anywhere;
+}
+
+/* Kept in the page as a live region. */
+.multi-row__error:empty {
+  position: absolute;
+}
+
+.multi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.multi-paste__text {
+  resize: vertical;
+}
+
+.multi-table-status:empty {
+  position: absolute;
 }
