@@ -40,6 +40,7 @@ function createParts(): Parts {
 }
 
 function createSingleChartPanel(
+  onSelect: (year: number) => void,
   load: () => Promise<ChartModule> = () => import('../chart/single'),
 ): ChartPanel {
   const { figure, canvas, nominal, estimate, summary } = createParts();
@@ -51,7 +52,7 @@ function createSingleChartPanel(
   async function loadChart(): Promise<ReturnType<ChartModule['renderSingleChart']> | undefined> {
     try {
       const { renderSingleChart } = await load();
-      return renderSingleChart(canvas);
+      return renderSingleChart(canvas, onSelect);
     } catch {
       pending = undefined;
       summary.textContent = CHART_FAILED;

@@ -7,6 +7,8 @@ import { legacyTarget } from '../url/legacy';
 import { parseLegacyYear } from '../url/values';
 import { singleChartView } from './single-chart-data';
 import type { SingleChartView } from './single-chart-data';
+import { singleTableView } from './single-table-data';
+import type { SingleTableView } from './single-table-data';
 import { DEFAULT_SERIES, DEFAULT_VALUE, DEFAULT_YEAR } from '../url/types';
 import type { ParamPatch, ViewModel } from './store';
 
@@ -29,6 +31,7 @@ interface SingleView {
   readonly target: number;
   readonly texts: ResultTexts;
   readonly chart: SingleChartView;
+  readonly table: SingleTableView;
 }
 
 /** The series of the query; consumer prices when it is unknown, so that the form has years. */
@@ -102,7 +105,8 @@ function singleView(model: ViewModel): SingleView | undefined {
   const { value, year, target } = parsed.state;
   const request: SingleRequest = { amount: value, from: year, to: target };
   const texts = singleTexts(result, request, file);
-  return { target, texts, chart: singleChartView(file, request, texts.sentence) };
+  const chart = singleChartView(file, request, texts.sentence);
+  return { target, texts, chart, table: singleTableView(file, request) };
 }
 
 export { formInputs, pinTarget, seriesFile, singleView, yearOptions };

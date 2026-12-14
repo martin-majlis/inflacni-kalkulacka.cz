@@ -83,7 +83,28 @@ function pluginOptions(
   };
 }
 
-function singleChartConfig(data: SingleChartData, theme: ChartTheme): ChartConfiguration<'line'> {
+/** A click or tap over a year selects it (UC-01 A6), wherever its tooltip would show. */
+function clickOptions({ points }: SingleChartData, onSelect: (year: number) => void) {
+  return {
+    onClick: (_event: unknown, elements: readonly { readonly index: number }[]) => {
+      const point = points[elements[0]?.index ?? -1];
+      if (point !== undefined) {
+        onSelect(point.year);
+      }
+    },
+    onHover: ({ native }: { readonly native: Event | null }, elements: readonly unknown[]) => {
+      if (native?.target instanceof HTMLElement) {
+        native.target.style.cursor = elements.length > 0 ? 'pointer' : 'default';
+      }
+    },
+  };
+}
+
+function singleChartConfig(
+  data: SingleChartData,
+  theme: ChartTheme,
+  onSelect: (year: number) => void,
+): ChartConfiguration<'line'> {
   const { tooltip, font, ...options } = baseOptions(theme);
   const axis = { border: { color: theme.grid }, grid: { color: theme.grid } };
   const ticks = { color: theme.axis, font };
@@ -95,6 +116,7 @@ function singleChartConfig(data: SingleChartData, theme: ChartTheme): ChartConfi
     },
     options: {
       ...options,
+      ...clickOptions(data, onSelect),
       font,
       // Room for the label of the highest point.
       layout: { padding: { top: 28, right: 8 } },
@@ -117,10 +139,13 @@ function singleChartConfig(data: SingleChartData, theme: ChartTheme): ChartConfi
 }
 
 /** Returns the function that draws (and redraws) the chart on the canvas. */
-function renderSingleChart(canvas: HTMLCanvasElement): (data: SingleChartData) => void {
+function renderSingleChart(
+  canvas: HTMLCanvasElement,
+  onSelect: (year: number) => void,
+): (data: SingleChartData) => void {
   const draw = mountChart<'line'>(canvas);
   return (data) => {
-    draw((theme) => singleChartConfig(data, theme));
+    draw((theme) => singleChartConfig(data, theme, onSelect));
   };
 }
 

@@ -39,7 +39,7 @@ interface SummaryWords {
 
 /** Visible description of what the chart plots. */
 function chartSummary({ amount, from, firstYear, lastYear }: SummaryWords): string {
-  return `Graf ukazuje, kolik korun v letech ${firstYear}–${lastYear} odpovídá částce ${fmtKc(amount)} z roku ${from}. Vodorovná čára je zadaná částka.`;
+  return `Graf ukazuje, kolik korun v letech ${firstYear}–${lastYear} odpovídá částce ${fmtKc(amount)} z roku ${from}. Vodorovná čára je zadaná částka. Klepnutím nebo kliknutím na rok v grafu ho nastavíte jako cílový.`;
 }
 
 const pointLabel = (year: number, amount: number): string => `${year}: ${fmtShort(amount)}`;

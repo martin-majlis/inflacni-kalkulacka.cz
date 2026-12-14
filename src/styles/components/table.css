@@ -60,6 +60,40 @@
   background: var(--color-accent-soft);
 }
 
+/* Table of all years (.year-table): the year is a button, phones see the nearby years only. */
+.table--years {
+  font-size: var(--text-sm);
+}
+
+.table--years thead th {
+  white-space: normal;
+}
+
+.table--years tbody th {
+  padding-block: 0;
+}
+
+.table--years .tag {
+  margin-left: var(--space-1);
+}
+
+.table__year {
+  cursor: pointer;
+
+  min-width: var(--tap-size);
+  min-height: var(--tap-size);
+  padding: 0;
+  border: 0;
+
+  font: inherit;
+  color: var(--color-accent);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+
+  background: none;
+}
+
 .table th:first-child,
 .table td:first-child {
   text-align: left;
@@ -73,6 +107,57 @@
 .table .is-forecast {
   font-style: italic;
   color: var(--color-text-muted);
+}
+
+.table__hint {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+}
+
+/* The table must not widen the page: its wrapper scrolls instead (NF-01). */
+.year-table {
+  contain: inline-size;
+}
+
+.year-table__toggle {
+  display: none;
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+@media (width < 36rem) {
+  .year-table__toggle {
+    display: inline-flex;
+  }
+
+  .year-table:not(.year-table--expanded) .is-far {
+    display: none;
+  }
+
+  /* Four columns have to fit 320 px without scrolling. */
+  .table--years th,
+  .table--years td {
+    padding-inline: calc(var(--space-1) / 2);
+    font-size: var(--text-xs);
+  }
+
+  .table--years caption {
+    padding-inline: var(--space-2);
+  }
+
+  .table--years .tag {
+    display: block;
+
+    width: max-content;
+    margin: 0 0 var(--space-1);
+    padding-inline: calc(var(--space-1) / 2);
+
+    font-weight: var(--weight-regular);
+    text-transform: none;
+    letter-spacing: 0;
+  }
 }
 
 .table__nominal {
