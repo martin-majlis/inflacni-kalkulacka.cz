@@ -24,12 +24,21 @@ async function start(url: string): Promise<Store> {
 
 describe('history', () => {
   it('rewrites the URL on load, keeping the path and adding no entry', async () => {
-    await start('/beta/?value=1000&utm_source=x#main');
+    await start('/beta/?utm_source=x#main');
     const push = vi.spyOn(window.history, 'pushState');
 
     expect(window.location.pathname).toBe('/beta/');
     expect(window.location.search).toBe(canonical(1000));
     expect(window.location.hash).toBe('#main');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('rewrites a legacy link without a new entry', async () => {
+    const push = vi.spyOn(window.history, 'pushState');
+
+    await start('/?year=2000&value=5&target=2002');
+
+    expect(window.location.search).toBe(canonical(5));
     expect(push).not.toHaveBeenCalled();
   });
 

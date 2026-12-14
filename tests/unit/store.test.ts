@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createStore } from '../../src/ui/store';
-import type { LegacyParser, ViewModel } from '../../src/ui/store';
+import type { ViewModel } from '../../src/ui/store';
 import { NEW_ID, OLD_ID, fakeLoader } from '../fixtures/app';
 import { defined } from './url-helpers';
 
-function setup(legacy?: LegacyParser) {
-  const store = createStore({ loader: fakeLoader, ...(legacy === undefined ? {} : { legacy }) });
+function setup() {
+  const store = createStore({ loader: fakeLoader });
   const seen: [ViewModel, string][] = [];
   store.subscribe((model, change) => {
     seen.push([model, change]);
@@ -37,7 +37,7 @@ describe('store', () => {
 
     expect(last().canonical).toBeUndefined();
     expect(last().result).toBeUndefined();
-    expect(last().parsed?.errors).toHaveLength(2);
+    expect(last().parsed.errors).toHaveLength(2);
   });
 
   it('does not rewrite the URL while items of values are ignored', async () => {
@@ -50,7 +50,7 @@ describe('store', () => {
     await store.update({ target: '2001' }, 'commit');
 
     expect(last().canonical).toBeUndefined();
-    expect(last().parsed?.warnings).toHaveLength(1);
+    expect(last().parsed.warnings).toHaveLength(1);
 
     await store.update({ values: '2000:100' }, 'commit');
 
@@ -73,23 +73,30 @@ describe('store', () => {
     expect(last().canonical).toBe(`mode=single&value=1000&year=2001&target=2002&data=${OLD_ID}`);
   });
 
-  it('does not read a legacy link with values before IKA-12', async () => {
+  it('reads a legacy link of a single amount', async () => {
     const { store, last } = setup();
-    await store.load('?target=2002&values=2000%3B10');
 
-    expect(last().parsed).toBeUndefined();
-    expect(last().canonical).toBeUndefined();
+    await store.load('?year=2000&value=10+000&target=2002&format=json');
+
+    expect(last().canonical).toBe(`mode=single&value=10000&year=2000&target=2002&data=${NEW_ID}`);
+    expect(last().result).toHaveProperty('result', expect.closeTo(12_100));
   });
 
-  it('routes queries without mode to the legacy parser', async () => {
-    const searches: string[] = [];
-    const { store } = setup((search, _context, parsed) => {
-      searches.push(search);
-      return parsed;
-    });
-    await store.load('?mode=single');
-    await store.load('?year=2001');
+  it('reads a legacy link with values', async () => {
+    const { store, last } = setup();
 
-    expect(searches).toStrictEqual(['?year=2001']);
+    await store.load('?target=2002&values=2000%3B100%0D%0A2001%3B100');
+
+    expect(last().canonical).toBe(`mode=multi&values=2000-2001:100&target=2002&data=${NEW_ID}`);
+    expect(last().result).toHaveProperty('nominalSum', 200);
+  });
+
+  it('does not rewrite a legacy link with an ignored line', async () => {
+    const { store, last } = setup();
+
+    await store.load('?target=2002&values=2000%3B100%0D%0Anonsense');
+
+    expect(last().parsed.warnings).toHaveLength(1);
+    expect(last().canonical).toBeUndefined();
   });
 });

@@ -48,17 +48,14 @@ describe('render', () => {
     expect(text('#slot-alerts')).toContain('Rok 2000 je zadán 2×');
   });
 
-  it('explains a legacy link that cannot be read yet', async () => {
-    await show('?values=2000%3B10');
-
-    expect(text('#slot-calculator')).toContain('starší tvar odkazu');
-  });
-
   it('reports a failed load', () => {
     document.body.innerHTML = PAGE;
+    const slot = document.querySelector('#slot-calculator');
+    slot?.insertAdjacentHTML('beforeend', '<p data-placeholder>Kalkulačka se připravuje.</p>');
     renderLoadFailure();
 
     expect(text('#slot-alerts')).toContain('Data se nepodařilo načíst');
+    expect(text('#slot-calculator')).toBe('');
   });
 });
 

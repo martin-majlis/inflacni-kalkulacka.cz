@@ -180,15 +180,11 @@ function describeMissingVersion(requested: string, used: string): string {
 
 const LOAD_FAILED = 'Data se nepodařilo načíst. Zkontrolujte připojení a načtěte stránku znovu.';
 
-/** A legacy link that cannot be read yet (IKA-12). */
-const UNSUPPORTED_LEGACY = 'Tento starší tvar odkazu zatím neumíme zpracovat.';
-
 export {
   describeDuplicateYear,
   describeError,
   describeIgnored,
   describeMissingVersion,
   LOAD_FAILED,
-  UNSUPPORTED_LEGACY,
 };
 export type { ErrorFix, ErrorMessage };

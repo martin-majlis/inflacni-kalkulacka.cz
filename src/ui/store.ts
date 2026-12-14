@@ -8,15 +8,12 @@ import type { SingleResult } from '../calc/convert';
 import { convertMulti } from '../calc/multi';
 import type { MultiResult } from '../calc/multi';
 import { buildSeries } from '../calc/series';
-import type { SeriesMeta } from '../calc/validate';
-import type { createDataLoader } from '../data/loader';
 import type { ManifestVersion, SeriesFile } from '../data/types';
-import type { UrlContext } from '../url/context';
 import { toCanonicalQuery } from '../url/serialise';
-import { parseQuery, resolveDataParam } from '../url/state';
+import { parseUrl } from '../url/legacy';
 import type { AppState, ParsedQuery } from '../url/types';
-
-type DataLoader = Readonly<ReturnType<typeof createDataLoader>>;
+import { loadContext } from './context';
+import type { DataLoader } from './context';
 
 /**
  * Why the state changed: `load` (page load or history navigation), `input` (the user is still
@@ -27,8 +24,8 @@ type Change = 'load' | 'input' | 'commit';
 interface ViewModel {
   /** Query the model was computed from, as given (not necessarily canonical). */
   readonly query: string;
-  /** Undefined for a legacy URL that cannot be read yet (IKA-12). */
-  readonly parsed: ParsedQuery | undefined;
+  /** Reading of a canonical or a legacy URL. */
+  readonly parsed: ParsedQuery;
   /** Undefined when there is no state (errors). */
   readonly result: SingleResult | MultiResult | undefined;
   /** Query to write to the address bar; undefined means the URL must not be rewritten. */
@@ -37,16 +34,6 @@ interface ViewModel {
   readonly version: ManifestVersion;
   readonly series: readonly SeriesFile[];
 }
-
-/**
- * Reader of URLs without `mode` (IKA-12 replaces the default). `parsed` is the reading of the query
- * as a canonical one; undefined means the URL cannot be read.
- */
-type LegacyParser = (
-  search: string,
-  context: UrlContext,
-  parsed: ParsedQuery,
-) => ParsedQuery | undefined;
 
 /** Changes of URL parameters; undefined removes the parameter. */
 type ParamPatch = Readonly<Record<string, string | undefined>>;
@@ -63,31 +50,6 @@ interface Store {
 
 interface StoreOptions {
   readonly loader: DataLoader;
-  readonly legacy?: LegacyParser;
-}
-
-/**
- * Until IKA-12: a legacy link with the single-amount parameters reads the same as a canonical one,
- * but `values` would be silently dropped, so such a link is not read at all (AC-12.4).
- */
-const readSimpleLegacy: LegacyParser = (search, _context, parsed) =>
-  new URLSearchParams(search).has('values') ? undefined : parsed;
-
-async function loadSeriesFiles(
-  loader: DataLoader,
-  version: ManifestVersion,
-): Promise<SeriesFile[]> {
-  const results = await Promise.all(version.series.map((id) => loader.series(version.id, id)));
-  return results.flatMap((result) => (result.found ? [result.series] : []));
-}
-
-function seriesMeta(file: SeriesFile): SeriesMeta {
-  return {
-    id: file.id,
-    firstYear: file.first_year,
-    lastFinalYear: file.last_final_year,
-    maxYear: file.max_year,
-  };
 }
 
 function compute(
@@ -104,34 +66,17 @@ function compute(
     : convertMulti(state.values, state.target, series);
 }
 
-async function buildModel(
-  search: string,
-  { loader, legacy = readSimpleLegacy }: StoreOptions,
-): Promise<ViewModel> {
-  const manifest = await loader.manifest();
-  const resolved = resolveDataParam(search, manifest);
-  const version = manifest.versions.find((item) => item.id === resolved.versionId);
-  if (version === undefined) {
-    throw new Error(`Data version ${resolved.versionId} is not in the manifest.`);
-  }
-  const series = await loadSeriesFiles(loader, version);
-  const context: UrlContext = {
-    manifest,
-    version: resolved,
-    series: Object.fromEntries(series.map((file) => [file.id, seriesMeta(file)])),
-  };
-  const direct = parseQuery(search, context);
-  const parsed = direct.hasMode ? direct : legacy(search, context, direct);
-  const state = parsed?.state;
+async function buildModel(search: string, { loader }: StoreOptions): Promise<ViewModel> {
+  const { context, version, series } = await loadContext(loader, search);
+  const parsed = parseUrl(search, context);
+  const { state } = parsed;
   return {
     query: search,
     parsed,
     result: state === undefined ? undefined : compute(state, series),
     // Ignored items of `values` would be lost by a rewrite (UC-02/A5).
     canonical:
-      state === undefined || (parsed?.warnings.length ?? 0) > 0
-        ? undefined
-        : toCanonicalQuery(state),
+      state === undefined || parsed.warnings.length > 0 ? undefined : toCanonicalQuery(state),
     version,
     series,
   };
@@ -180,4 +125,4 @@ function createStore(options: StoreOptions): Store {
 }
 
 export { createStore };
-export type { Change, LegacyParser, Store, ViewModel };
+export type { Change, Store, ViewModel };
