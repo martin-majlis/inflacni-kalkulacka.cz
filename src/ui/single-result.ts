@@ -72,7 +72,8 @@ function fill(parts: Card, { target, texts }: SingleView): void {
   parts.secondary.hidden = secondary === null;
 }
 
-function createResultPanel(): ResultPanel {
+/** `between` goes between the card and the explanation: the chart, later the table. */
+function createResultPanel(...between: readonly HTMLElement[]): ResultPanel {
   const parts = createCard();
   const invalid = element('p', 'panel muted', INVALID);
   const explanation = element('section', 'explain');
@@ -82,8 +83,7 @@ function createResultPanel(): ResultPanel {
   live.setAttribute('role', 'status');
   const announce = announcer(live);
   const root = element('div', 'single-result stack');
-  // The chart, the share buttons and the table go between the card and the explanation.
-  root.append(parts.card, invalid, explanation, live);
+  root.append(parts.card, invalid, ...between, explanation, live);
 
   return {
     element: root,

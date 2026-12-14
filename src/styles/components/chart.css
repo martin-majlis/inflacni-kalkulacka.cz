@@ -1,5 +1,5 @@
 /*
- * Chart container. The chart code (IKA-17) draws into .chart__canvas and reads
+ * Chart container. The chart code draws into .chart__canvas and reads
  * colours from the --chart-* tokens. Keep a text alternative in .chart__summary.
  */
 .chart {
@@ -14,9 +14,13 @@
 }
 
 .chart__canvas {
-  aspect-ratio: 16 / 9;
+  /* Chart.js sizes the canvas by this box. */
+  position: relative;
+
   width: 100%;
-  min-height: 16rem;
+
+  /* No aspect-ratio with min-height: that would force a min width of 455 px on a phone. */
+  height: clamp(16rem, 40vw, 22rem);
   margin-block: var(--space-3);
 
   color: var(--chart-axis);

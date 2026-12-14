@@ -53,4 +53,4 @@ const longLoader: ReturnType<typeof createDataLoader> = {
     }),
 };
 
-export { NEW_ID, OLD_ID, fakeLoader, longLoader };
+export { CPI, NEW_ID, OLD_ID, fakeLoader, longLoader };
