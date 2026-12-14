@@ -196,6 +196,15 @@ describe('renderer', () => {
     expect(text('#slot-alerts')).toContain('Rok 2000 je zadán 2×');
   });
 
+  it('lists only the first duplicate years and counts the rest', async () => {
+    const years = [2000, 2001, 2002, 2003, 2004];
+    await setup(`?mode=multi&values=${years.map((one) => `${one}:1,${one}:1`).join(',')}`);
+
+    expect(text('#slot-alerts')).toContain('Rok 2002 je zadán 2×');
+    expect(text('#slot-alerts')).not.toContain('Rok 2003');
+    expect(text('#slot-alerts')).toContain('Částky byly sečteny i u 2 dalších let.');
+  });
+
   it('shows other errors as notices with a fix', async () => {
     const { onChange } = await setup('?mode=single&view=nonsense');
 

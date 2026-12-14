@@ -12,6 +12,7 @@ import {
   describeError,
   describeIgnored,
   describeMissingVersion,
+  describeMoreDuplicates,
   describeNewerData,
   LINK_LONG,
   LINK_TOO_LONG,
@@ -26,6 +27,8 @@ const TITLE_WARNING = 'Upozornění';
 const TITLE_NEWER = 'Jsou k dispozici novější data';
 const RECOMPUTE = 'Přepočítat s aktuálními daty';
 const ROWS_MARKED = 'Chybné řádky jsou označené v tabulce.';
+/** Years entered more than once that get a line of their own. */
+const DUPLICATES_LISTED = 3;
 
 interface NewerView {
   readonly text: string;
@@ -62,7 +65,14 @@ function newerView({ result, version, newer }: ViewModel): NewerView | undefined
 
 type OnRecompute = (versionId: string) => void;
 
-function newerNotice({ text, versionId }: NewerView, onRecompute: OnRecompute): HTMLElement {
+interface NewerNotice {
+  readonly node: HTMLElement;
+  /** Another number changes the text only: the button stays the same element. */
+  readonly update: (view: NewerView) => void;
+}
+
+function newerNotice(view: NewerView, onRecompute: OnRecompute): NewerNotice {
+  let { versionId } = view;
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn btn--secondary';
@@ -70,7 +80,23 @@ function newerNotice({ text, versionId }: NewerView, onRecompute: OnRecompute): 
   button.addEventListener('click', () => {
     onRecompute(versionId);
   });
-  return renderNotice({ kind: 'info', title: TITLE_NEWER, lines: [text], actions: [button] });
+  const node = renderNotice({
+    kind: 'info',
+    title: TITLE_NEWER,
+    lines: [view.text],
+    actions: [button],
+  });
+  // The line after the title.
+  const line = node.children[1];
+  return {
+    node,
+    update: (next) => {
+      ({ versionId } = next);
+      if (line !== undefined) {
+        line.textContent = next.text;
+      }
+    },
+  };
 }
 
 /**
@@ -86,11 +112,23 @@ function createNewerBanner(
   host.hidden = true;
   let text: string | undefined;
   let pending: ReturnType<typeof setTimeout> | undefined;
+  let notice: NewerNotice | undefined;
+  // A blur shows the newest number between the press and the release of a click on the button, so
+  // the button must not be replaced then (IKA-78).
   const show = (view: NewerView | undefined): void => {
-    if (view?.text !== text) {
-      text = view?.text;
-      host.hidden = view === undefined;
-      host.replaceChildren(...(view === undefined ? [] : [newerNotice(view, onRecompute)]));
+    if (view?.text === text) {
+      return;
+    }
+    text = view?.text;
+    host.hidden = view === undefined;
+    if (view === undefined) {
+      notice = undefined;
+      host.replaceChildren();
+    } else if (notice === undefined) {
+      notice = newerNotice(view, onRecompute);
+      host.replaceChildren(notice.node);
+    } else {
+      notice.update(view);
     }
   };
   return (model, change) => {
@@ -110,7 +148,7 @@ function createNewerBanner(
 /** OQ-05: the link is long, or too long to be written and copied. */
 function linkNotices(model: ViewModel): HTMLElement[] {
   const url = new URL(window.location.href);
-  url.search = shareQuery(model) ?? model.query;
+  url.search = shareQuery(model, url.href) ?? model.query;
   const length = linkLength(url.href);
   if (length === 'ok') {
     return [];
@@ -133,7 +171,13 @@ function warningNotices(
     nodes.push(renderNotice({ kind: 'warning', title: TITLE_WARNING, lines }));
   }
   if (duplicateYears.length > 0) {
-    const lines = duplicateYears.map((duplicate) => describeDuplicateYear(duplicate));
+    const lines = duplicateYears
+      .slice(0, DUPLICATES_LISTED)
+      .map((duplicate) => describeDuplicateYear(duplicate));
+    const hidden = duplicateYears.length - DUPLICATES_LISTED;
+    if (hidden > 0) {
+      lines.push(describeMoreDuplicates(hidden));
+    }
     nodes.push(renderNotice({ kind: 'info', title: 'Informace', lines }));
   }
   return nodes;

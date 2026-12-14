@@ -210,6 +210,12 @@ function describeDuplicateYear({ year, count }: DuplicateYear): string {
   return `Rok ${String(year)} je zadán ${String(count)}×, částky byly sečteny.`;
 }
 
+/** Stands for the duplicate years that are not listed. */
+function describeMoreDuplicates(count: number): string {
+  const years = plural(count, ['dalšího roku', 'dalších let', 'dalších let']);
+  return `Částky byly sečteny i u ${String(count)} ${years}.`;
+}
+
 /** Warning of UC-03/A2: the `data` of the link does not exist. */
 function describeMissingVersion(requested: string, used: string): string {
   return `Datová verze ${requested} neexistuje, použita verze ${used}.`;
@@ -255,6 +261,7 @@ export {
   describeIgnored,
   describeMissingVersion,
   describeMore,
+  describeMoreDuplicates,
   describeNewerData,
   describeYearsOutOfRange,
   LINK_LONG,

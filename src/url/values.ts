@@ -53,6 +53,19 @@ const LINE_BREAK = /\r\n|\n|\r/u;
 const WHITESPACE = /\s+/gu;
 const LEGACY_MARK = /[;\t\r\n]/u;
 
+const UNIT = /\s*Kč\s*$/iu;
+
+/**
+ * An amount of a list without its unit: `1 200,50 Kč`, the currency format of a spreadsheet. Any
+ * other text stays, to be reported as typed. Table and links must agree on it.
+ */
+function withoutUnit(text: string): string {
+  const bare = text.replace(UNIT, '');
+  return parseAmount(bare).ok ? bare : text;
+}
+
+const parseCellAmount = (text: string): AmountResult => parseAmount(withoutUnit(text));
+
 /**
  * The precision of the canonical URL (15 significant digits), which drops floating point noise such
  * as 0.1 + 0.2. The URL state holds amounts in this form, so that it survives a round trip.
@@ -78,7 +91,7 @@ function formatAmount(amount: number): string {
 
 /** The amount of an item: canonical when `text` is one, otherwise the text itself, escaped. */
 function amountCell(text: string): string {
-  const parsed = parseAmount(text);
+  const parsed = parseCellAmount(text);
   return parsed.ok ? formatAmount(parsed.value) : escapeCell(text);
 }
 
@@ -104,7 +117,7 @@ function parseItem(text: string): Entry[] | { readonly reason: ValuesErrorCode }
   if (to - from + 1 > MAX_ENTRIES) {
     return { reason: 'too_many' };
   }
-  const amount = parseAmount(unescapeCell(text.slice(colon + 1)));
+  const amount = parseCellAmount(unescapeCell(text.slice(colon + 1)));
   if (!amount.ok) {
     return { reason: amount.code };
   }
@@ -159,7 +172,7 @@ interface LineFormat {
 
 const PASTED: LineFormat = {
   split: (line) => (line.includes('\t') ? line.split('\t') : line.split(';')),
-  amount: parseAmount,
+  amount: parseCellAmount,
 };
 
 /** Parses one line; a string is the reason code of the failure. */
@@ -279,6 +292,7 @@ export {
   parseLines,
   parseValuesParam,
   validateEntries,
+  withoutUnit,
 };
 export { unescapeCell } from './cells';
 export type { LineFormat };
