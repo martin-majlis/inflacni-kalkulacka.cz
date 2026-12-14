@@ -53,6 +53,25 @@ function flaggedYears(series: Series, from: number, to: number): FlaggedYear[] {
   return flagged;
 }
 
+type EstimateStatus = FlaggedYear['status'];
+
+/**
+ * Kinds of unofficial data the converted amount depends on (use-cases 4.4); empty for an exact one.
+ * A conversion into the same year changes nothing, so it is always exact.
+ */
+function conversionEstimates(series: Series, from: number, to: number): EstimateStatus[] {
+  const flagged = from === to ? [] : flaggedYears(series, from, to);
+  return [...new Set(flagged.map((year: FlaggedYear) => year.status))];
+}
+
+/** The status to label a row with: an assumption is weaker than a forecast. */
+function weakestStatus(statuses: readonly ValueStatus[]): ValueStatus {
+  if (statuses.includes('assumption')) {
+    return 'assumption';
+  }
+  return statuses.includes('forecast') ? 'forecast' : 'final';
+}
+
 interface SingleRequest {
   readonly amount: number;
   /** Year of the amount. */
@@ -92,5 +111,5 @@ function yearTable(series: Series, amount: number, from: number): YearRow[] {
   return rows;
 }
 
-export { coefficient, convertSingle, flaggedYears, yearTable };
-export type { FlaggedYear, SingleRequest, SingleResult, YearRow };
+export { coefficient, conversionEstimates, convertSingle, flaggedYears, weakestStatus, yearTable };
+export type { EstimateStatus, FlaggedYear, SingleRequest, SingleResult, YearRow };

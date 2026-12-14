@@ -1,4 +1,5 @@
 /** What the "amounts by year" scenario shows, derived from the view model. No DOM here. */
+import type { EstimateStatus } from '../calc/convert';
 import type { MultiResult } from '../calc/multi';
 import type { SeriesFile, ValueStatus } from '../data/types';
 import { parseAmount } from '../format/parse';
@@ -38,6 +39,8 @@ interface MultiRowView {
   readonly real: number;
   /** Status of the data of the year; `final` rows are not labelled. */
   readonly status: ValueStatus;
+  /** Unofficial data the converted amount depends on; empty when it is exact. */
+  readonly estimates: readonly EstimateStatus[];
 }
 
 interface MultiView {
@@ -118,12 +121,13 @@ function multiView(model: ViewModel): MultiView | undefined {
     texts,
     nominalSum: sums.nominalSum,
     realSum: sums.realSum,
-    rows: sums.rows.map(({ year, nominal, k, real }) => ({
+    rows: sums.rows.map(({ year, nominal, k, real, estimates }) => ({
       year,
       nominal,
       k,
       real,
       status: file.values[String(year)]?.status ?? 'final',
+      estimates,
     })),
   };
 }

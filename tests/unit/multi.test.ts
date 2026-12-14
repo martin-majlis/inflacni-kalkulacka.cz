@@ -32,8 +32,15 @@ describe('amounts by year', () => {
 
     expect(document.querySelectorAll('.multi-table tbody tr')).toHaveLength(27);
     expect(text('.multi-table tr[data-year="2026"] .tag')).toBe('prognóza');
-    expect(text('.multi-table tfoot')).toBe('Celkem27 00043 628');
+    expect(text('.multi-table tfoot')).toBe('Celkemprognóza27 00043 628');
     expect(find('.multi-list')).toHaveProperty('hidden', true);
+  });
+
+  it('labels final years whose amount is converted through a forecast (use-cases 4.4)', async () => {
+    await setup(AC_021);
+
+    expect(text('.multi-table tr[data-year="2000"] .tag')).toBe('prognóza');
+    expect(find('.multi-table tr[data-year="2000"]').className).toBe('is-forecast');
   });
 
   it('formats the amount on blur and on Enter', async () => {

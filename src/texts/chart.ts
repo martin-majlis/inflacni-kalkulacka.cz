@@ -69,7 +69,7 @@ const targetLegend = (target: number): string => `Svislá čára: cílový rok $
 
 const targetLabel = (target: number): string => `cíl ${target}`;
 
-/** Legend of the hatched bars, e.g. `Šrafovaně: prognóza`; null when no year is estimated. */
+/** Legend of the hatched (converted) bars, e.g. `Šrafovaně: prognóza`; null when no year is estimated. */
 function estimateBarsLegend(statuses: readonly ValueStatus[]): string | null {
   const parts: string[] = [];
   if (statuses.includes('forecast')) {
@@ -102,8 +102,10 @@ function multiChartSummary({ first, last, target, estimate }: MultiSummaryWords)
 function barDetails(
   { nominal, real }: { readonly nominal: number; readonly real: number },
   target: number,
+  estimated: boolean,
 ): readonly string[] {
-  return [`Nominálně: ${fmtKc(nominal)}`, `V cenách roku ${target}: ${fmtKc(real)}`];
+  const mark = estimated ? ' (odhad)' : '';
+  return [`Nominálně: ${fmtKc(nominal)}`, `V cenách roku ${target}: ${fmtKc(real)}${mark}`];
 }
 
 export {

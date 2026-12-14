@@ -92,6 +92,22 @@ describe('singleTableView', () => {
   });
 
   it.each([
+    [2000, 'odhad'],
+    [2008, 'odhad'],
+    [2009, 'odhad'],
+    [2010, 'odhad'],
+  ])('labels %i converted from an assumed year as "%s" (use-cases 4.4)', (year, tag) => {
+    expect(row(2010, 2004, year).tag).toBe(tag);
+  });
+
+  it('labels final years converted from a forecast year', () => {
+    expect([row(2009, 2004, 2000).tag, row(2009, 2004, 2008).tag]).toStrictEqual([
+      'prognóza',
+      'prognóza',
+    ]);
+  });
+
+  it.each([
     { to: 2004, year: 2002, role: 'výchozí rok' },
     { to: 2004, year: 2004, role: 'cílový rok' },
     { to: 2002, year: 2002, role: 'výchozí rok, cílový rok' },

@@ -70,6 +70,21 @@ describe('singleChartView', () => {
   });
 });
 
+describe('amounts converted from an estimated year', () => {
+  const view = singleChartView(FILE, { amount: 1000, from: 2003, to: 2000 }, 'Věta.');
+
+  it('are estimates in final years too, all but the source year itself (use-cases 4.4)', () => {
+    expect(view.points.map((point) => point.estimated)).toStrictEqual([true, true, true, false]);
+    expect(view.points[0]?.title).toBe('Rok 2000 – předpoklad');
+  });
+
+  it('dashes the segment that ends in the exact source year', () => {
+    const segment = segmentStyle(view, THEME);
+
+    expect(segment.borderDash({ p0DataIndex: 2, p1DataIndex: 3 })).toStrictEqual([6, 5]);
+  });
+});
+
 describe('estimateLegend', () => {
   it('names what is dashed, or nothing', () => {
     const values = {
@@ -102,9 +117,9 @@ describe('singleChartConfig', () => {
   it('dashes the segments that lead to estimated years', () => {
     const segment = segmentStyle(VIEW, THEME);
 
-    expect(segment.borderDash({ p1DataIndex: 2 })).toBeUndefined();
-    expect(segment.borderDash({ p1DataIndex: 3 })).toStrictEqual([6, 5]);
-    expect(segment.borderColor({ p1DataIndex: 3 })).toBe('forecast');
+    expect(segment.borderDash({ p0DataIndex: 1, p1DataIndex: 2 })).toBeUndefined();
+    expect(segment.borderDash({ p0DataIndex: 2, p1DataIndex: 3 })).toStrictEqual([6, 5]);
+    expect(segment.borderColor({ p0DataIndex: 2, p1DataIndex: 3 })).toBe('forecast');
   });
 });
 

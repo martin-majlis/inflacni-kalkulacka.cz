@@ -28,13 +28,14 @@ function toGroup(
   target: number,
 ): MultiChartData['years'][number] {
   const status = row?.status ?? 'final';
+  const estimated = (row?.estimates.length ?? 0) > 0;
   return {
     year,
     nominal: row?.nominal ?? null,
     real: row?.real ?? null,
-    estimated: status !== 'final',
+    estimated,
     title: pointTitle({ year, status }),
-    details: row === undefined ? [] : barDetails(row, target),
+    details: row === undefined ? [] : barDetails(row, target, estimated),
   };
 }
 
@@ -53,7 +54,7 @@ function multiChartView({ target, rows, texts }: MultiView): MultiChartView {
     summary: multiChartSummary({ first, last, target, estimate: texts.forecastNote !== null }),
     realLegend: realBarsLegend(target),
     targetLegend: targetLegend(target),
-    estimateLegend: estimateBarsLegend(rows.map((row) => row.status)),
+    estimateLegend: estimateBarsLegend(rows.flatMap((row) => row.estimates)),
   };
 }
 

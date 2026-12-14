@@ -17,7 +17,7 @@ interface MultiChartYear {
   /** Null for a year without an amount. */
   readonly nominal: number | null;
   readonly real: number | null;
-  /** Forecast or assumption: the bars are hatched. */
+  /** The converted amount depends on a forecast or an assumption: its bar is hatched. */
   readonly estimated: boolean;
   readonly title: string;
   readonly details: readonly string[];
@@ -98,20 +98,31 @@ function hatch(color: string, background: string): CanvasPattern | string {
   return ctx.createPattern(tile, 'repeat') ?? color;
 }
 
-function barDataset(
+const BAR_SIZE = { categoryPercentage: 0.85, barPercentage: 1 };
+
+/** The amounts as entered: always solid, they are the user's own input. */
+function nominalDataset(years: readonly MultiChartYear[], color: string) {
+  return {
+    ...BAR_SIZE,
+    data: years.map((year) => year.nominal),
+    backgroundColor: color,
+    borderColor: color,
+  };
+}
+
+/** The converted amounts, hatched where they are estimates (use-cases 4.4). */
+function realDataset(
   years: readonly MultiChartYear[],
-  key: 'nominal' | 'real',
   { color, background }: { readonly color: string; readonly background: string },
 ) {
   const stripes = years.some((year) => year.estimated) ? hatch(color, background) : color;
   return {
-    data: years.map((year) => year[key]),
+    ...BAR_SIZE,
+    data: years.map((year) => year.real),
     backgroundColor: years.map((year) => (year.estimated ? stripes : color)),
     borderColor: color,
     // The outline keeps the shape of a hatched bar.
     borderWidth: years.map((year) => (year.estimated ? 1 : 0)),
-    categoryPercentage: 0.85,
-    barPercentage: 1,
   };
 }
 
@@ -124,8 +135,8 @@ function multiChartConfig(data: MultiChartData, theme: ChartTheme): ChartConfigu
     data: {
       labels: years.map((year) => String(year.year)),
       datasets: [
-        barDataset(years, 'nominal', { color: theme.nominal, background }),
-        barDataset(years, 'real', { color: theme.line, background }),
+        nominalDataset(years, theme.nominal),
+        realDataset(years, { color: theme.line, background }),
       ],
     },
     options: {

@@ -2,6 +2,7 @@
  * Result of the "amounts by year" scenario: the two sums, sentences, forecast label, the table by
  * year and the explanation, plus the polite announcement for screen readers (NF-07).
  */
+import { weakestStatus } from '../calc/convert';
 import type { ValueStatus } from '../data/types';
 import { fmtCoef, fmtKc } from '../format/number';
 import { element } from './dom';
@@ -81,6 +82,14 @@ function cell(tag: 'td' | 'th', text: string, className = ''): HTMLTableCellElem
   return element(tag, className, text);
 }
 
+/** Italics and a tag for a row with a value that is not official (use-cases 4.4). */
+function markEstimate(row: HTMLElement, header: HTMLElement, status: ValueStatus): void {
+  if (status !== 'final') {
+    row.className = 'is-forecast';
+    header.append(element('span', 'tag', TAGS[status]));
+  }
+}
+
 /** The year is a button, so that the row can be opened by keyboard as well. */
 function bodyRow(row: MultiRowView): HTMLTableRowElement {
   const open = element('button', 'btn btn--text num', String(row.year));
@@ -91,10 +100,7 @@ function bodyRow(row: MultiRowView): HTMLTableRowElement {
   header.append(open);
   const node = element('tr');
   node.dataset.year = String(row.year);
-  if (row.status !== 'final') {
-    node.className = 'is-forecast';
-    header.append(element('span', 'tag', TAGS[row.status]));
-  }
+  markEstimate(node, header, weakestStatus([row.status, ...row.estimates]));
   node.append(
     header,
     cell('td', plain(row.nominal), 'table__nominal'),
@@ -104,10 +110,11 @@ function bodyRow(row: MultiRowView): HTMLTableRowElement {
   return node;
 }
 
-function totalRow({ nominalSum, realSum }: MultiView): HTMLTableRowElement {
+function totalRow({ nominalSum, realSum, rows }: MultiView): HTMLTableRowElement {
   const total = element('tr');
   const label = cell('th', 'Celkem');
   label.scope = 'row';
+  markEstimate(total, label, weakestStatus(rows.flatMap((row) => row.estimates)));
   total.append(
     label,
     cell('td', plain(nominalSum), 'table__nominal'),

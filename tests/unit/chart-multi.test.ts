@@ -4,19 +4,31 @@ import { hatch, multiChartConfig, targetLine } from '../../src/chart/multi';
 import type { ChartTheme } from '../../src/chart/theme';
 import { createMultiChartPanel } from '../../src/ui/multi-chart';
 import { multiChartView } from '../../src/ui/multi-chart-data';
+import { multiView } from '../../src/ui/multi-model';
 import type { MultiRowView, MultiView } from '../../src/ui/multi-model';
+import { createStore } from '../../src/ui/store';
+import type { ViewModel } from '../../src/ui/store';
+import { V0, loader } from './multi-helpers';
+import { defined } from './url-helpers';
 
 const row = (
   year: number,
   nominal: number,
-  status: MultiRowView['status'] = 'final',
-): MultiRowView => ({ year, nominal, k: 2, real: nominal * 2, status });
+  estimates: MultiRowView['estimates'] = [],
+): MultiRowView => ({
+  year,
+  nominal,
+  k: 2,
+  real: nominal * 2,
+  status: estimates[0] ?? 'final',
+  estimates,
+});
 
 const VIEW: MultiView = {
   target: 2005,
   nominalSum: 300,
   realSum: 600,
-  rows: [row(2000, 100), row(2002, 200, 'forecast')],
+  rows: [row(2000, 100), row(2002, 200, ['forecast'])],
   texts: {
     headline: '600 Kč',
     sentence: 'Věta.',
@@ -73,12 +85,53 @@ describe('multiChartView', () => {
     expect(view.summary).toContain('pro roky 2000–2005');
   });
 
+  it('marks the converted value as an estimate in the tooltip', () => {
+    const details = view.years[2]?.details.map((line) => plain(line));
+
+    expect(details?.at(-1)).toBe('V cenách roku 2005: 400 Kč (odhad)');
+  });
+
   it('draws 27 groups for 27 years and no estimate legend without one', () => {
     const rows = Array.from({ length: 27 }, (_, at) => row(2000 + at, 1000));
     const all = multiChartView({ ...VIEW, target: 2026, rows });
 
     expect(all.years).toHaveLength(27);
     expect(all.estimateLegend).toBeNull();
+  });
+});
+
+/** The hatched years and the legend of the chart of a link, on the V0 data. */
+async function hatched(search: string) {
+  const store = createStore({ loader });
+  const listener = vi.fn<(model: ViewModel) => void>();
+  store.subscribe(listener);
+  await store.load(`?mode=multi&${search}&data=${V0}`);
+  const [model] = defined(listener.mock.lastCall);
+  const chart = multiChartView(defined(multiView(model)));
+  const years = chart.years.filter((year) => year.estimated).map((year) => year.year);
+  return { years, legend: chart.estimateLegend };
+}
+
+describe('hatching of converted amounts on the V0 data (use-cases 4.4)', () => {
+  it('marks every final year converted into a forecast target', async () => {
+    const { years, legend } = await hatched('values=2000-2026:1000&target=2026');
+
+    expect([years.length, years[0], years.at(-1)]).toStrictEqual([26, 2000, 2025]);
+    expect(legend).toBe('Šrafovaně: prognóza');
+  });
+
+  it('names both kinds for a target behind the forecast', async () => {
+    const { years, legend } = await hatched('values=2000-2020:1000&target=2030');
+
+    expect(years).toHaveLength(21);
+    expect(legend).toBe('Šrafovaně: prognóza a předpoklad');
+  });
+
+  it('marks a later year converted into a final target', async () => {
+    const { years, legend } = await hatched('values=2020:1000,2030:1000&target=2025');
+
+    expect(years).toStrictEqual([2030]);
+    expect(legend).toBe('Šrafovaně: prognóza a předpoklad');
   });
 });
 
@@ -93,7 +146,11 @@ describe('multiChartConfig', () => {
       'line',
     ]);
     expect(config.data.datasets[1]?.data).toStrictEqual([200, null, 400, null, null, null]);
-    expect(config.data.datasets[0]?.borderWidth).toStrictEqual([0, 0, 1, 0, 0, 0]);
+    // The entered amounts stay solid, only converted ones are outlined and hatched.
+    expect(config.data.datasets.map((dataset) => dataset.borderWidth)).toStrictEqual([
+      undefined,
+      [0, 0, 1, 0, 0, 0],
+    ]);
     expect(config.options?.plugins?.targetLine).toMatchObject({ index: 5 });
   });
 

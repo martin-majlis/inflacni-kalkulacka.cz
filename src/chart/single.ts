@@ -13,7 +13,7 @@ const POINT_RADIUS = 6;
 interface SingleChartPoint {
   readonly year: number;
   readonly amount: number;
-  /** Forecast or assumption: drawn dashed. */
+  /** The amount depends on a forecast or an assumption: drawn dashed. */
   readonly estimated: boolean;
   /** Permanent label of the highlighted points (source and target year). */
   readonly label: string | null;
@@ -27,14 +27,18 @@ interface SingleChartData {
   readonly reference: number;
 }
 
-/** Dashed and in the forecast colour where a segment leads to an estimated year. */
+interface Segment {
+  readonly p0DataIndex: number;
+  readonly p1DataIndex: number;
+}
+
+/** Dashed and in the forecast colour where a segment touches an estimated amount. */
 function segmentStyle({ points }: SingleChartData, theme: ChartTheme) {
-  const estimated = (index: number): boolean => points[index]?.estimated === true;
+  const estimated = ({ p0DataIndex, p1DataIndex }: Segment): boolean =>
+    points[p0DataIndex]?.estimated === true || points[p1DataIndex]?.estimated === true;
   return {
-    borderDash: ({ p1DataIndex }: { readonly p1DataIndex: number }) =>
-      estimated(p1DataIndex) ? DASH : undefined,
-    borderColor: ({ p1DataIndex }: { readonly p1DataIndex: number }) =>
-      estimated(p1DataIndex) ? theme.forecast : undefined,
+    borderDash: (segment: Segment) => (estimated(segment) ? DASH : undefined),
+    borderColor: (segment: Segment) => (estimated(segment) ? theme.forecast : undefined),
   };
 }
 

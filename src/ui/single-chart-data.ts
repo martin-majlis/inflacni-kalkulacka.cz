@@ -1,5 +1,5 @@
 /** Data of the chart of the "one amount" scenario, derived from the request. No DOM here. */
-import { yearTable } from '../calc/convert';
+import { conversionEstimates, weakestStatus, yearTable } from '../calc/convert';
 import type { SingleRequest, YearRow } from '../calc/convert';
 import { buildSeries } from '../calc/series';
 import type { SingleChartData } from '../chart/single';
@@ -27,15 +27,19 @@ function singleChartView(
   { amount, from, to }: SingleRequest,
   description: string,
 ): SingleChartView {
-  const rows = yearTable(buildSeries(file), amount, from);
-  const toPoint = (row: YearRow): SingleChartData['points'][number] => ({
-    year: row.year,
-    amount: row.amount,
-    estimated: row.status !== 'final',
-    label: row.year === from || row.year === to ? pointLabel(row.year, row.amount) : null,
-    title: pointTitle(row),
-    details: pointDetails(row, file.terms),
-  });
+  const series = buildSeries(file);
+  const rows = yearTable(series, amount, from);
+  const toPoint = (row: YearRow): SingleChartData['points'][number] => {
+    const estimates = conversionEstimates(series, from, row.year);
+    return {
+      year: row.year,
+      amount: row.amount,
+      estimated: estimates.length > 0,
+      label: row.year === from || row.year === to ? pointLabel(row.year, row.amount) : null,
+      title: pointTitle({ year: row.year, status: weakestStatus([row.status, ...estimates]) }),
+      details: pointDetails(row, file.terms),
+    };
+  };
   return {
     points: rows.map((row) => toPoint(row)),
     reference: amount,
