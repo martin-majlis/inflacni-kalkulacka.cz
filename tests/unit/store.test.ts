@@ -101,19 +101,24 @@ describe('store', () => {
   });
 });
 
-describe('mode=growth before its page exists (IKA-28)', () => {
-  it.each(['mode=growth&values=2015:1,2025:2', 'mode=growth&values=2015:1'])(
-    'is answered as an unknown mode: %s',
-    async (query) => {
-      const { store, last } = setup();
+describe('mode=growth (UC-04)', () => {
+  it('computes from the earlier year and writes the values in the order given', async () => {
+    const { store, last } = setup();
 
-      await store.load(query);
+    await store.load('mode=growth&values=2002:300,2000:200');
 
-      expect(last().result).toBeUndefined();
-      expect(last().canonical).toBeUndefined();
-      expect(last().parsed.errors).toStrictEqual([
-        { code: 'UNKNOWN_VALUE', field: 'mode', params: { value: 'growth' } },
-      ]);
-    },
-  );
+    expect(last().result).toMatchObject({ a: { year: 2000 }, b: { year: 2002 } });
+    expect(last().canonical).toBe(
+      `mode=growth&values=2002:300,2000:200&target=2000&data=${NEW_ID}`,
+    );
+  });
+
+  it('has no result for one value', async () => {
+    const { store, last } = setup();
+
+    await store.load('mode=growth&values=2001:1');
+
+    expect(last().result).toBeUndefined();
+    expect(last().canonical).toBeUndefined();
+  });
 });

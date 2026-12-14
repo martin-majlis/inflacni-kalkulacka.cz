@@ -1,30 +1,12 @@
 /** `ui/meta` on the published data version V0. */
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import type { createDataLoader } from '../../src/data/loader';
-import type { Manifest, SeriesFile } from '../../src/data/types';
 import { fmtKc } from '../../src/format/number';
 import { createMetaUpdater } from '../../src/ui/meta';
 import { createStore } from '../../src/ui/store';
+import { loader } from '../fixtures/v0-app';
 
 const ORIGIN = 'https://example.test';
 const GENERIC = { title: 'Obecný titulek', description: 'Obecný popis' };
-
-/** The files are validated in data-v0.test.ts, so the typed cast is safe. */
-async function read<T>(path: string): Promise<T> {
-  const parsed: unknown = JSON.parse(await readFile(`public/data/${path}`, 'utf8'));
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  return parsed as T;
-}
-
-const loader: ReturnType<typeof createDataLoader> = {
-  manifest: () => read<Manifest>('manifest.json'),
-  series: async (versionId) => ({
-    found: true,
-    series: await read<SeriesFile>(`${versionId}/cpi.json`),
-    earliestVersionId: versionId,
-  }),
-};
 
 function page(head: string): Document {
   const doc = document.implementation.createHTMLDocument(GENERIC.title);

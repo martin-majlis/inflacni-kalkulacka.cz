@@ -36,32 +36,43 @@ function announcer(region: HTMLElement): (message: string) => void {
 
 interface Card {
   readonly card: HTMLElement;
-  readonly year: HTMLElement;
+  readonly label: HTMLElement;
   readonly tag: HTMLElement;
   readonly value: HTMLElement;
   readonly sentence: HTMLElement;
   readonly secondary: HTMLElement;
 }
 
-function createCard(): Card {
+/** `id` names the heading of the card, so that the cards of all scenarios can be in the page. */
+function createCard(id: string): Card {
   const card = element('section', 'result');
-  card.setAttribute('aria-labelledby', 'single-result-label');
-  const label = element('h2', 'result__label');
-  label.id = 'single-result-label';
-  const year = element('span');
+  card.setAttribute('aria-labelledby', id);
+  const heading = element('h2', 'result__label');
+  heading.id = id;
+  const label = element('span');
   const tag = element('span', 'tag');
-  label.append(year, ' ', tag);
+  heading.append(label, ' ', tag);
   const value = element('p', 'result__value num');
   const sentence = element('p', 'result__sentence');
   const secondary = element('p', 'result__secondary');
-  card.append(label, value, sentence, secondary);
-  return { card, year, tag, value, sentence, secondary };
+  card.append(heading, value, sentence, secondary);
+  return { card, label, tag, value, sentence, secondary };
 }
 
-function fill(parts: Card, { target, texts }: SingleView): void {
-  const { headline, sentence, secondary, forecastNote } = texts;
+interface CardTexts {
+  readonly label: string;
+  readonly headline: string;
+  readonly sentence: string;
+  readonly secondary: string | null;
+  readonly forecastNote: { readonly label: string } | null;
+}
+
+function fillCard(
+  parts: Card,
+  { label, headline, sentence, secondary, forecastNote }: CardTexts,
+): void {
   parts.card.classList.toggle('result--forecast', forecastNote !== null);
-  parts.year.textContent = `V cenách roku ${String(target)}`;
+  parts.label.textContent = label;
   parts.tag.textContent = forecastNote?.label ?? '';
   parts.tag.hidden = forecastNote === null;
   parts.value.textContent = headline;
@@ -72,9 +83,20 @@ function fill(parts: Card, { target, texts }: SingleView): void {
   parts.secondary.hidden = secondary === null;
 }
 
-/** `between` goes between the card and the explanation: the chart, later the table. */
-function createResultPanel(...between: readonly HTMLElement[]): ResultPanel {
-  const parts = createCard();
+interface Explained {
+  readonly texts: {
+    readonly headline: string;
+    readonly sentence: string;
+    readonly explanation: string | null;
+  };
+}
+
+/** The card (or the note on errors), what `between` holds, the explanation and the announcement. */
+function resultPanel<TView extends Explained>(
+  parts: Card,
+  fill: (view: TView) => void,
+  between: readonly HTMLElement[],
+): { readonly element: HTMLDivElement; readonly show: (view: TView | undefined) => void } {
   const invalid = element('p', 'panel muted', INVALID);
   const explanation = element('section', 'explain');
   const explanationText = element('p');
@@ -92,7 +114,7 @@ function createResultPanel(...between: readonly HTMLElement[]): ResultPanel {
       invalid.hidden = view !== undefined;
       explanation.hidden = (view?.texts.explanation ?? null) === null;
       if (view !== undefined) {
-        fill(parts, view);
+        fill(view);
         explanationText.textContent = view.texts.explanation;
       }
       announce(view === undefined ? '' : `${view.texts.headline}. ${view.texts.sentence}`);
@@ -100,4 +122,16 @@ function createResultPanel(...between: readonly HTMLElement[]): ResultPanel {
   };
 }
 
-export { ANNOUNCE_DELAY_MS, announcer, createResultPanel };
+/** `between` goes between the card and the explanation: the chart, later the table. */
+function createResultPanel(...between: readonly HTMLElement[]): ResultPanel {
+  const parts = createCard('single-result-label');
+  return resultPanel<SingleView>(
+    parts,
+    ({ target, texts }) => {
+      fillCard(parts, { ...texts, label: `V cenách roku ${String(target)}` });
+    },
+    between,
+  );
+}
+
+export { ANNOUNCE_DELAY_MS, announcer, createCard, createResultPanel, fillCard, resultPanel };

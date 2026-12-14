@@ -187,7 +187,7 @@
  * the static text below stays out of the screen instead of being pushed down (IKA-83).
  */
 @media (scripting: enabled) {
-  /* The scenario switch: one line of labels, two on a narrow phone. */
+  /* The scenario switch: one line of labels, two on a phone. */
   #slot-switcher:empty {
     min-height: 3.25rem;
   }
@@ -197,8 +197,8 @@
   }
 }
 
-@media (scripting: enabled) and (width < 25rem) {
+@media (scripting: enabled) and (width < 29rem) {
   #slot-switcher:empty {
-    min-height: 4.75rem;
+    min-height: 4.3rem;
   }
 }

@@ -52,6 +52,17 @@ const STATES: readonly State[] = [
     query: `mode=multi&values=2000:999999999999,2001:1&target=2033&data=${V0_ID}`,
     arrive: tableWithRowError,
   },
+  {
+    name: 'real change',
+    query: `mode=growth&values=2015:30000,2025:46000&target=2025&data=${V0_ID}`,
+    arrive: hasResult,
+  },
+  {
+    name: 'real change with big numbers, forecast, A later than B and another comparison year',
+    query: `mode=growth&values=2033:999999999999,1993:1&target=2030&data=${V0_ID}`,
+    arrive: hasResult,
+  },
+  { name: 'real change, errors', query: 'mode=growth&values=2015:abc,1800:1', arrive: hasErrors },
   { name: 'UC-12, errors at the fields', query: 'year=abc&value=xyz', arrive: hasErrors },
   { name: 'UC-12, unknown mode', query: 'mode=foo', arrive: hasErrors },
 ];

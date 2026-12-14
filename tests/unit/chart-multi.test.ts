@@ -1,6 +1,7 @@
 /** Data of the UC-02 chart, its Chart.js configuration and the panel around the canvas. */
 import { describe, expect, it, vi } from 'vitest';
-import { hatch, multiChartConfig, targetLine } from '../../src/chart/multi';
+import { hatch } from '../../src/chart/common';
+import { multiChartConfig, targetLine } from '../../src/chart/multi';
 import type { ChartTheme } from '../../src/chart/theme';
 import { createMultiChartPanel } from '../../src/ui/multi-chart';
 import { multiChartView } from '../../src/ui/multi-chart-data';

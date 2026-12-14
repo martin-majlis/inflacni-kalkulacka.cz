@@ -78,4 +78,3 @@ function createMultiScenario(onChange: OnChange, onRow: OnRow): MultiScenario {
 
 export { createMultiScenario };
 export { multiMessages, rowPatch } from './multi-model';
-export type { InputMode } from './multi-model';

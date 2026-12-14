@@ -3,7 +3,7 @@
  * Editing rewrites the current entry; a confirmed change adds an entry, so that "Back" returns the
  * previously confirmed state. Only the query is written: the path (e.g. /beta/) is kept.
  */
-import { modeOf } from './scenario-switch';
+import { modeOf } from './scenario-memory';
 import { linkLength, shareQuery } from './share';
 import type { Change, Store, ViewModel } from './store';
 
@@ -94,8 +94,8 @@ class AddressBar {
 }
 
 /**
- * What is written without a result. A list of the multi scenario is written as typed, errors and
- * all, so that no row is lost by a reload. A scenario switch is written too: the address would
+ * What is written without a result. A list of the multi scenario and the two values of the "real
+ * change" one are written as typed, errors and all, so that nothing is lost by a reload. A scenario switch is written too: the address would
  * otherwise keep the scenario that was left, and a reload would show that one with other numbers
  * (IKA-16 review).
  */
@@ -103,7 +103,7 @@ function unsharedQuery(model: ViewModel, win: Window, change: Change): string | 
   if (change === 'load') {
     return undefined;
   }
-  if (modeOf(model) === 'multi') {
+  if (modeOf(model) !== 'single') {
     return model.query;
   }
   const shown = new URLSearchParams(win.location.search).get('mode');

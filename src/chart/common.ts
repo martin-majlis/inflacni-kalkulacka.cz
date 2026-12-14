@@ -21,6 +21,9 @@ import type { ChartTheme } from './theme';
 /** Smallest text of a chart in px (NF-04). */
 const FONT_SIZE = 12;
 const ANIMATION_MS = 300;
+/** Size of one tile of the hatching and width of its stripe, in px. */
+const TILE = 5;
+const STRIPE = 1.75;
 const LABEL_PADDING = 4;
 const LABEL_GAP = 8;
 const LABEL_HEIGHT = FONT_SIZE + 2 * LABEL_PADDING;
@@ -134,6 +137,29 @@ Chart.register(
   pointLabels,
 );
 
+/** Diagonal stripes in the series colour; the plain colour where a canvas cannot make them. */
+function hatch(color: string, background: string): CanvasPattern | string {
+  const tile = document.createElement('canvas');
+  tile.width = TILE;
+  tile.height = TILE;
+  const ctx = tile.getContext('2d');
+  if (ctx === null) {
+    return color;
+  }
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, TILE, TILE);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = STRIPE;
+  ctx.beginPath();
+  // The corner strokes continue the diagonal across the edges of the tile.
+  for (const shift of [-TILE, 0, TILE]) {
+    ctx.moveTo(shift, TILE);
+    ctx.lineTo(shift + TILE, 0);
+  }
+  ctx.stroke();
+  return ctx.createPattern(tile, 'repeat') ?? color;
+}
+
 /** Options every chart starts with: sizing by the container, motion, font and tooltip colours. */
 function baseOptions(theme: ChartTheme) {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -234,4 +260,4 @@ function mountChart<TType extends ChartType>(
   };
 }
 
-export { baseOptions, mountChart, placeLabel, tooltipCallbacks, yearScales };
+export { baseOptions, hatch, mountChart, placeLabel, tooltipCallbacks, yearScales };
