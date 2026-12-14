@@ -1,7 +1,10 @@
 /** Limits of the input of the multi scenario: the link (OQ-05) and the table. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { find, select, setup, sums, text, url } from './multi-helpers';
 import { commit, link, paste, table, textarea } from './multi-table-helpers';
+
+// Hundreds of table rows in jsdom take more than the default 5 s on a loaded Raspberry Pi.
+vi.setConfig({ testTimeout: 30_000 });
 
 // Valid rows are merged by year, so only ignored ones make a link this long.
 const longList = (count: number): string => `2000:5${',nesmysl:1'.repeat(count)}`;

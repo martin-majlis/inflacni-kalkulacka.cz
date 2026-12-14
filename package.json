@@ -44,6 +44,7 @@
     "audit": "npm audit --audit-level=high",
     "build": "vite build",
     "build:e2e": "node scripts/build-e2e.mjs",
+    "data:check-upstream": "node scripts/data/check-upstream.ts",
     "data:immutable": "node scripts/data/check-immutable.ts",
     "data:new-version": "node scripts/data/new-version.ts",
     "data:validate": "node scripts/data/validate.ts",

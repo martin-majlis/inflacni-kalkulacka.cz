@@ -3,6 +3,25 @@
 Postup, jak vydat novou datovou verzi (architecture.md 6.5, OQ-07, OQ-12). Publikovaná verze se
 nikdy nemění; oprava i revize zdroje = nová verze.
 
+## Automatická kontrola nových dat
+
+Workflow `.github/workflows/data-watch.yaml` každé pondělí (NF-22: do 7 dní) spustí
+`scripts/data/check-upstream.ts`. Ten stáhne CSV CEN0101H a MZDR, přečte je stejnými importéry
+jako nástroj níže a porovná s poslední verzí v `public/data`:
+
+- rok novější než `last_final_year` řady se hlásí vždy,
+- jiná hodnota už publikovaného roku se hlásí, jen když ČSÚ soubor vydal (`Last-Modified`) po dni
+  `source.retrieved`,
+- řada, kterou data zatím nemají (dnes mzdy), se přeskočí.
+
+Při nálezu otevře issue „Zkontrolovat nová data ČSÚ“. Nové neotevře, dokud je předchozí otevřené,
+ani pokud už stejné hodnoty hlásilo dřívější (i zavřené) issue. Nic nepublikuje.
+
+Ruční spuštění: _Actions → Data watch → Run workflow_ (výchozí `dry-run` jen vypíše rozhodnutí),
+nebo lokálně `npm run data:check-upstream`. Pokud ČSÚ neodpoví nebo změní formát, workflow selže.
+GitHub vypíná plánované workflow po 60 dnech bez aktivity v repozitáři; pak je potřeba je znovu
+zapnout.
+
 ## 1. Stažení zdrojů
 
 Stahujte do adresáře mimo repozitář.
