@@ -45,6 +45,7 @@
     "build": "vite build",
     "build:e2e": "node scripts/build-e2e.mjs",
     "data:immutable": "node scripts/data/check-immutable.ts",
+    "data:new-version": "node scripts/data/new-version.ts",
     "data:validate": "node scripts/data/validate.ts",
     "build:styleguide": "vite build --mode styleguide",
     "dev": "vite",
