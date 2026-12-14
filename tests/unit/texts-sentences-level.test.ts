@@ -78,6 +78,28 @@ describe('level_growth series', () => {
     );
   });
 
+  it('keeps the future tense off estimates converted to an earlier year', () => {
+    const forecast: SeriesFile = {
+      ...wage,
+      last_final_year: 2001,
+      values: { ...wage.values, 2002: { v: 40_000, status: 'forecast', source: 'MF' } },
+    };
+
+    expect(single(2002, 2000, forecast).sentence).toBe(
+      '1 000 Kč v roce 2002 odpovídá vzhledem k růstu průměrné mzdy přibližně 250 Kč v roce 2000 (podle prognózy MF).',
+    );
+
+    const summed = multi(everyYear(2001, 2002), 2000, forecast);
+
+    // 1 000 · 10/9 + 1 000 · 1/4
+    expect(summed.sentence).toBe(
+      'Částky z let 2001–2002 (nominálně 2 000 Kč) odpovídají vzhledem k vývoji průměrné mzdy přibližně 1 361 Kč v roce 2000 (podle prognózy MF).',
+    );
+    expect(summed.explanation).toContain(
+      'jak se do roku 2000 podle odhadu změnila výše průměrné mzdy',
+    );
+  });
+
   it('never speaks about inflation, real values or purchasing power', () => {
     const results = [
       single(2000, 2002, wage),

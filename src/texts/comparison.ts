@@ -37,11 +37,13 @@ function pricesFor({ series, cpi }: Compared, years: readonly number[]): Prices 
 }
 
 /** An estimated number is marked (use-cases 4.4). */
-function line(value: string, file: SeriesFile, estimated: readonly FlaggedYear[]): string {
+function marked(text: string, file: SeriesFile, estimated: readonly FlaggedYear[]): string {
   const note = forecastNoteOf(file, estimated);
-  const mark = note === null ? '' : ` (${note.label}: ${note.detail})`;
-  return `Podle cen (inflace): ${value}${mark}`;
+  return note === null ? text : `${text} (${note.label}: ${note.detail})`;
 }
+
+/** The comparison of an amount. */
+const byPrices = (amount: number): string => `Podle cen (inflace): ${fmtKc(amount)}`;
 
 /** UC-01: the amount by prices. Null also for one and the same year. */
 function singleComparison(compared: Compared, request: SingleRequest): string | null {
@@ -51,7 +53,7 @@ function singleComparison(compared: Compared, request: SingleRequest): string | 
     return null;
   }
   const { result, forecastYears } = convertSingle(prices.series, request);
-  return line(fmtKc(result), prices.file, forecastYears);
+  return marked(byPrices(result), prices.file, forecastYears);
 }
 
 /** UC-02: the sum by prices of the target year. Null also when every amount is of that year. */
@@ -69,12 +71,13 @@ function multiComparison(
     return null;
   }
   const { realSum, forecastYears } = convertMulti(entries, target, prices.series);
-  return line(fmtKc(realSum), prices.file, forecastYears);
+  return marked(byPrices(realSum), prices.file, forecastYears);
 }
 
 /**
  * UC-04: the change after prices, in percent, or in crowns of the target year when there is no
- * percentage. Null also for two values of one year.
+ * percentage. The change of prices is named, so that the number is not read as that. Null also for
+ * two values of one year.
  */
 function growthComparison(compared: Compared, request: GrowthRequest): string | null {
   const { a, b, target } = request;
@@ -83,9 +86,16 @@ function growthComparison(compared: Compared, request: GrowthRequest): string | 
     return null;
   }
   const result = growth(request, prices.series);
-  return result.realPct === null
-    ? line(signed(result.realAbs, fmtKc), prices.file, result.forecastYears)
-    : line(fmtPercentChange(result.realPct), prices.file, result.percentForecastYears);
+  const { realPct, forecastYears, percentForecastYears } = result;
+  const estimated = realPct === null ? forecastYears : percentForecastYears;
+  const value =
+    realPct === null
+      ? `${signed(result.realAbs, fmtKc)} v cenách roku ${target}`
+      : fmtPercentChange(realPct);
+  const inflation = estimated.length > 0 ? 'odhadované inflace' : 'inflace';
+  const priceChange = fmtPercentChange(result.priceChangePct);
+  const text = `Po započtení ${inflation} (ceny ${priceChange}): ${value}`;
+  return marked(text, prices.file, estimated);
 }
 
 export { growthComparison, multiComparison, singleComparison };

@@ -198,6 +198,7 @@ function multiTexts(result: MultiResult, target: number, series: TextSeries): Re
     name: series.short_name,
     estimate: result.hasForecast,
     grew: result.rows.every(({ year, k }: MultiRow) => (year < target ? k >= 1 : k <= 1)),
+    backwards: last > target,
   };
   // A percentage of a negative sum would contradict the sign of the difference.
   const share =

@@ -41,9 +41,20 @@ describe('comparison with prices', () => {
     expect(spaced(multi)).toBe(expected);
   });
 
+  it('says that the change of prices of a growth is an estimate', () => {
+    const request = { a: entry(2025, 1000), b: entry(2027, 1000), target: 2027 };
+
+    // Prices 1,022 · 1,02 = 1,04244; 1 / 1,04244 − 1
+    expect(spaced(growthComparison(COMPARED, request))).toBe(
+      'Po započtení odhadované inflace (ceny +4,2 %): −4,1 % (odhad: rok 2026 podle prognózy ČNB z listopadu 2024, rok 2027 při předpokládané inflaci 2 %)',
+    );
+  });
+
   it('gives crowns of the target year when there is no percentage', () => {
     const request = { a: entry(2000, 0), b: entry(2025, 3000), target: 2025 };
 
-    expect(spaced(growthComparison(COMPARED, request))).toBe('Podle cen (inflace): +3 000 Kč');
+    expect(spaced(growthComparison(COMPARED, request))).toBe(
+      'Po započtení inflace (ceny +114,5 %): +3 000 Kč v cenách roku 2025',
+    );
   });
 });

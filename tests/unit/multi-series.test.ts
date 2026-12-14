@@ -59,7 +59,7 @@ describe('series=wage on TEST-W', () => {
     );
     expect(JSON.stringify(texts)).not.toMatch(/reáln|inflac|kupní|cen[aáuy]/iu);
     // 3 000 / (1 000 · 2,145) − 1
-    expect(comparison).toBe('Podle cen (inflace): +39,9 %');
+    expect(comparison).toBe('Po započtení inflace (ceny +114,5 %): +39,9 %');
   });
 
   it('writes a canonical URL that keeps the series', async () => {

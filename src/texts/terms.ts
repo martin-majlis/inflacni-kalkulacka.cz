@@ -45,6 +45,8 @@ interface MultiWording {
   readonly estimate: boolean;
   /** The series did not fall between any year of the amounts and the target. */
   readonly grew: boolean;
+  /** Some amount is of a year after the target. */
+  readonly backwards: boolean;
 }
 
 /** Wording that depends on the meaning of the series. "inflace", "reálně" etc. only for prices. */
@@ -145,22 +147,30 @@ const LEVEL_GROWTH: Dictionary = {
   assumedRate: (rate) => `při předpokládaném růstu ${rate}`,
   single: ({ amount, result, from, to, name, estimate, grew }, suffix) => {
     const relation = `vzhledem k ${course(grew)} ${name}`;
-    return estimate
-      ? `${amount} z roku ${from} bude v roce ${to} ${relation} odpovídat přibližně ${result}${suffix}.`
-      : `${amount} v roce ${from} odpovídá ${relation} ${result} v roce ${to}${suffix}.`;
+    if (estimate && to > from) {
+      return `${amount} z roku ${from} bude v roce ${to} ${relation} odpovídat přibližně ${result}${suffix}.`;
+    }
+    // An estimate of an earlier year is not spoken of in the future tense.
+    const value = estimate ? `přibližně ${result}` : result;
+    return `${amount} v roce ${from} odpovídá ${relation} ${value} v roce ${to}${suffix}.`;
   },
   singleSecondary: levelChange,
   singleExplanation: ({ amount, from, to, name }) => {
     const years = Math.abs(to - from);
     return `Výsledek ukazuje, jaká částka v roce ${to} by vůči výši ${name} znamenala totéž co ${amount} v roce ${from}. Rozdíl mezi oběma roky: ${years} ${plural(years, YEAR_FORMS)}.`;
   },
-  multi: ({ period, nominal, real, target, name, estimate, grew }, suffix) => {
+  multi: ({ period, nominal, real, target, name, estimate, grew, backwards }, suffix) => {
     const relation = `vzhledem k ${course(grew)} ${name}`;
-    const predicate = estimate ? `budou ${relation} odpovídat přibližně` : `odpovídají ${relation}`;
+    let predicate = `odpovídají ${relation}`;
+    if (estimate) {
+      predicate = backwards ? `${predicate} přibližně` : `budou ${relation} odpovídat přibližně`;
+    }
     return `Částky ${period} (nominálně ${nominal}) ${predicate} ${real} v roce ${target}${suffix}.`;
   },
-  multiExplanation: ({ target, name, estimate }) =>
-    `Nominální součet sčítá částky tak, jak byly. Druhý součet každou z nich nejdřív upraví podle toho, jak se do roku ${target} ${estimate ? 'podle odhadu změní' : 'změnila'} výše ${name}, a teprve potom je sečte.`,
+  multiExplanation: ({ target, name, estimate, backwards }) => {
+    const hedged = backwards ? 'podle odhadu změnila' : 'podle odhadu změní';
+    return `Nominální součet sčítá částky tak, jak byly. Druhý součet každou z nich nejdřív upraví podle toho, jak se do roku ${target} ${estimate ? hedged : 'změnila'} výše ${name}, a teprve potom je sečte.`;
+  },
 };
 
 const DICTIONARIES: Readonly<Record<Terms, Dictionary>> = {
