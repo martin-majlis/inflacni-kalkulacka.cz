@@ -1,51 +1,179 @@
 import { describe, expect, it, vi } from 'vitest';
 import { showErrors } from '../../src/ui/errors';
 import type { OnFix } from '../../src/ui/errors';
-import { render, renderLoadFailure } from '../../src/ui/render';
+import { createRenderer, renderLoadFailure } from '../../src/ui/render';
+import type { OnChange } from '../../src/ui/single-form';
 import { createStore } from '../../src/ui/store';
-import { fakeLoader } from '../fixtures/app';
+import { OLD_ID, fakeLoader } from '../fixtures/app';
+import { defined } from './url-helpers';
 
 const PAGE = `<div id="slot-alerts"></div><div id="slot-switcher"></div>
 <div id="slot-calculator"></div><footer id="site-footer"></footer>`;
 
 const text = (selector: string): string => document.querySelector(selector)?.textContent ?? '';
 
-async function show(search: string, onFix = vi.fn<OnFix>()): Promise<void> {
+async function setup(search: string) {
   document.body.innerHTML = PAGE;
   const store = createStore({ loader: fakeLoader });
-  store.subscribe((model) => {
-    render(model, onFix);
+  let done = Promise.resolve();
+  const onChange = vi.fn<OnChange>((patch, change) => {
+    done = store.update(patch, change);
   });
+  store.subscribe(createRenderer(onChange));
   await store.load(search);
+  return { store, onChange, settled: () => done };
 }
 
-describe('render', () => {
-  it('shows the placeholder result and the footer of the data version', async () => {
-    await show('?mode=single&data=2026-12-15');
+const find = (selector: string): HTMLElement =>
+  defined(document.querySelector<HTMLElement>(selector) ?? undefined);
+const amount = (): HTMLInputElement =>
+  defined(document.querySelector<HTMLInputElement>('#single-value') ?? undefined);
+const year = (): HTMLSelectElement =>
+  defined(document.querySelector<HTMLSelectElement>('#single-year') ?? undefined);
+const chosen = (name: string): string =>
+  defined(document.querySelector<HTMLSelectElement>(`#single-${name}`) ?? undefined).value;
+const value = (): string => text('.result__value').replaceAll('\u00A0', ' ');
 
-    expect(text('#slot-calculator pre')).toContain('"result"');
-    expect(text('#site-footer')).toContain('2026-12-15');
+function type(input: HTMLInputElement, typed: string): void {
+  input.value = typed;
+  input.dispatchEvent(new Event('input'));
+}
+
+function choose(select: HTMLSelectElement, option: string): void {
+  select.value = option;
+  select.dispatchEvent(new Event('change'));
+}
+
+describe('renderer', () => {
+  it('shows the form, the result and the footer of the data version', async () => {
+    await setup(`?data=${OLD_ID}`);
+
+    expect([amount().value.replaceAll('\u00A0', ' '), amount().inputMode]).toStrictEqual([
+      '1 000',
+      'decimal',
+    ]);
+    expect([chosen('year'), chosen('target'), value()]).toStrictEqual(['2000', '2002', '1 210 Kč']);
+    expect(text('.explain')).toContain('Co to znamená');
+    expect(text('#site-footer')).toContain(OLD_ID);
     expect(text('#slot-alerts')).toBe('');
   });
 
-  it('shows errors with a fix button and no result', async () => {
-    const onFix = vi.fn<OnFix>();
-    await show('?mode=single&year=1980&value=abc', onFix);
+  it('starts with the forecast label and the series slot hidden', async () => {
+    await setup('?mode=single');
 
-    expect(document.querySelectorAll('#slot-calculator [role="alert"]')).toHaveLength(2);
-    expect(document.querySelector('pre')).toBeNull();
-
-    document.querySelector('button')?.click();
-
-    expect(onFix).toHaveBeenCalledWith(expect.objectContaining({ param: 'year', value: '2000' }));
+    expect(find('.result .tag')).toHaveProperty('hidden', true);
+    expect(find('[data-slot="series"]')).toHaveProperty('hidden', true);
   });
 
-  it('shows notices for a missing version, ignored items and duplicate years', async () => {
-    await show('?mode=multi&values=2000:1,2000:2,x&data=2020-01-01');
+  it('recomputes while typing without rebuilding the form', async () => {
+    const { settled } = await setup('?mode=single');
+    const input = amount();
+    input.focus();
+    type(input, '12345.67');
+    await settled();
 
-    expect(text('#slot-alerts')).toContain('Datová verze 2020-01-01 neexistuje');
+    expect(amount()).toBe(input);
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe('12345.67');
+    expect(value()).toBe('14 938 Kč');
+
+    input.dispatchEvent(new Event('blur'));
+
+    expect(input.value.replaceAll('\u00A0', ' ')).toBe('12 345,67');
+  });
+
+  it('formats and commits on Enter and follows a select', async () => {
+    const { onChange, settled } = await setup('?mode=single');
+    amount().value = '1000,5';
+    find('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    choose(year(), '2002');
+    await settled();
+
+    expect(amount().value.replaceAll('\u00A0', ' ')).toBe('1 000,50');
+    expect(onChange).toHaveBeenLastCalledWith({ year: '2002' }, 'commit');
+    expect(value()).toBe('1 001 Kč');
+    expect(text('.result__sentence')).toContain('Stejný rok');
+    expect(find('.explain')).toHaveProperty('hidden', true);
+  });
+
+  it('shows errors at their fields and no result', async () => {
+    await setup('?mode=single&year=1980&value=abc');
+
+    expect([amount().value, year().value]).toStrictEqual(['abc', '1980']);
+    expect(amount().getAttribute('aria-invalid')).toBe('true');
+    expect(text('#single-year-error')).toContain('Rok 1980 není podporován');
+    expect(find('.result')).toHaveProperty('hidden', true);
+  });
+
+  it('does not repeat an unchanged error and moves focus after a fix', async () => {
+    const { settled } = await setup('?mode=single&year=1980');
+    const message = find('#single-year-error p');
+    type(amount(), '5');
+    await settled();
+
+    expect(find('#single-year-error p')).toBe(message);
+
+    find('#single-year-error button').click();
+
+    expect(document.activeElement).toBe(year());
+
+    await settled();
+
+    expect([year().value, text('#single-year-error')]).toStrictEqual(['2000', '']);
+    expect(year().getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('switches the scenario in the URL state', async () => {
+    const { settled, onChange } = await setup('?mode=single&value=500&year=2001');
+    find('input[value="multi"]').click();
+    await settled();
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mode: 'multi', values: '2001:500' }),
+      'commit',
+    );
+    expect(find('.calc__grid')).toHaveProperty('hidden', true);
+    expect(text('#slot-alerts')).toBe('');
+  });
+
+  it('loses nothing on the way back to one amount', async () => {
+    const { settled } = await setup('?mode=single&value=500&year=2001');
+    find('input[value="multi"]').click();
+    await settled();
+    find('input[value="single"]').click();
+    await settled();
+
+    expect([amount().value, year().value]).toStrictEqual(['500', '2001']);
+    expect(find('.calc__grid')).toHaveProperty('hidden', false);
+  });
+
+  it('keeps the notice of a missing version after a change', async () => {
+    const { store } = await setup('?mode=single&data=2020-01-01');
+    const notice = find('#slot-alerts .notice');
+
+    await store.update({ year: '2001' }, 'commit');
+
+    expect(find('#slot-alerts .notice')).toBe(notice);
+
+    await store.load('?mode=single');
+
+    expect(text('#slot-alerts')).toBe('');
+  });
+
+  it('shows notices for ignored items and duplicate years', async () => {
+    await setup('?mode=multi&values=2000:1,2000:2,x');
+
     expect(text('#slot-alerts')).toContain('1 řádek byl ignorován.');
     expect(text('#slot-alerts')).toContain('Rok 2000 je zadán 2×');
+  });
+
+  it('shows other errors as notices with a fix', async () => {
+    const { onChange } = await setup('?mode=single&view=nonsense');
+
+    find('#slot-alerts button').click();
+
+    expect(onChange).toHaveBeenCalledWith({ view: undefined }, 'commit');
+    expect(document.activeElement).toBe(amount());
   });
 
   it('reports a failed load', () => {

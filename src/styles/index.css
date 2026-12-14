@@ -8,6 +8,7 @@
 @import url('./components/segmented.css') layer(components);
 @import url('./components/layout.css') layer(components);
 @import url('./components/result.css') layer(components);
+@import url('./components/single.css') layer(components);
 @import url('./components/feedback.css') layer(components);
 @import url('./components/table.css') layer(components);
 @import url('./components/chart.css') layer(components);

@@ -1,26 +1,26 @@
 import './styles/index.css';
 import { createDataLoader } from './data/loader';
-import type { ErrorFix } from './texts/errors';
 import { syncHistory } from './ui/history';
-import { render, renderLoadFailure } from './ui/render';
+import { createRenderer, renderLoadFailure } from './ui/render';
 import { createStore } from './ui/store';
+import type { Change, ParamPatch } from './ui/store';
 
 const store = createStore({ loader: createDataLoader() });
 
-async function applyFix({ param, value }: ErrorFix): Promise<void> {
+async function apply(patch: ParamPatch, change: Exclude<Change, 'load'>): Promise<void> {
   try {
-    await store.update({ [param]: value }, 'commit');
+    await store.update(patch, change);
   } catch {
     renderLoadFailure();
   }
 }
 
 async function start(): Promise<void> {
-  store.subscribe((model) => {
-    render(model, (fix) => {
-      void applyFix(fix);
-    });
-  });
+  store.subscribe(
+    createRenderer((patch, change) => {
+      void apply(patch, change);
+    }),
+  );
   syncHistory(store, window, renderLoadFailure);
   try {
     await store.load(window.location.search);

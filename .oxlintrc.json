@@ -23,7 +23,21 @@
   "rules": {
     "typescript/prefer-readonly-parameter-types": [
       "error",
-      { "allow": [{ "from": "lib", "name": ["Element", "HTMLElement", "Window"] }] }
+      {
+        "allow": [
+          {
+            "from": "lib",
+            "name": [
+              "Element",
+              "HTMLElement",
+              "HTMLFormElement",
+              "HTMLInputElement",
+              "HTMLSelectElement",
+              "Window"
+            ]
+          }
+        ]
+      }
     ],
     "regexp/no-super-linear-backtracking": "error",
     "regexp/confusing-quantifier": "error",

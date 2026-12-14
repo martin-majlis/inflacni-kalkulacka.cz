@@ -64,6 +64,16 @@ function fmtKcDecimal(value: number, decimals = 2): string {
   return withSign(toFixed(value, decimals), `${NBSP}Kč`);
 }
 
+/**
+ * Amount as shown in the input after it loses focus: `1 000`, `1 000,50`. Decimals are never
+ * rounded away, so that the text means the same number (use-cases 4.2).
+ */
+function fmtAmountInput(value: number): string {
+  const [, fraction = ''] = String(Number(value.toPrecision(15))).split('.');
+  const decimals = fraction.length === 1 ? 2 : fraction.length;
+  return withSign(toFixed(value, decimals), '');
+}
+
 /** Percent with one decimal place; the input is already in percent: `-3.2` -> `−3,2 %`. */
 function fmtPercent(value: number): string {
   return withSign(toFixed(value, 1), `${NBSP}%`);
@@ -118,4 +128,13 @@ function fmtShort(value: number): string {
   return withSign({ negative: value < 0, text: trimZeros(fixed.text) }, `${NBSP}${unit}${NBSP}Kč`);
 }
 
-export { fmtCoef, fmtKc, fmtKcDecimal, fmtPercent, fmtPercentShort, fmtShort, fmtTimes };
+export {
+  fmtAmountInput,
+  fmtCoef,
+  fmtKc,
+  fmtKcDecimal,
+  fmtPercent,
+  fmtPercentShort,
+  fmtShort,
+  fmtTimes,
+};
