@@ -14,7 +14,7 @@ import { evaluate, parseQuery } from './state';
 import type { Search } from './state';
 import { DEFAULT_SERIES } from './types';
 import type { ParsedQuery, UrlError } from './types';
-import { formatAmount, parseLegacyYear, parseLines } from './values';
+import { formatAmount, parseLegacyYear, parseLines, withoutUnit } from './values';
 import type { LineFormat } from './values';
 
 /** `value` of a legacy URL without one (the old `DEFAULT_VALUE_SINGLE`). */
@@ -54,7 +54,10 @@ function legacyAmount(text: string): AmountResult {
 }
 
 /** The old rows: `;` only (a tab was never a separator). */
-const LEGACY_LINES: LineFormat = { split: (line) => line.split(';'), amount: legacyAmount };
+const LEGACY_LINES: LineFormat = {
+  split: (line) => line.split(';'),
+  amount: (text) => legacyAmount(withoutUnit(text)),
+};
 
 /** `value` in the canonical spelling; an invalid text is kept, to be reported. */
 function canonicalValue(raw: string | undefined): string {

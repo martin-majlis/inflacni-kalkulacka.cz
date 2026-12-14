@@ -44,40 +44,57 @@ interface ShareBar {
 
 const KNOWN: ReadonlySet<string> = new Set(PARAMS);
 
+/** `:` and `,` stay readable, as in a canonical query (4.5); the query means the same. */
+const readable = (query: string): string =>
+  query.replaceAll(/%3A/giu, ':').replaceAll(/%2C/giu, ',');
+
 /**
- * The query that reproduces the screen; undefined without a result. It is the canonical one, or,
- * when a rewrite would lose ignored items (UC-02/A5), the query as it is with the data version
- * that was used (UC-03 A2, A3) and without foreign parameters such as `utm_*` (4.5.8).
+ * The query as it is, with the data version that was used (UC-03 A2, A3) and without foreign
+ * parameters such as `utm_*` (4.5.8).
  */
-function shareQuery({ parsed, canonical, query, version }: ViewModel): string | undefined {
+function typedQuery({ query, version }: ViewModel): string {
+  const params = new URLSearchParams(query);
+  const foreign = [...params.keys()].filter((name) => !KNOWN.has(name));
+  if (foreign.length === 0 && params.get('data') === version.id) {
+    return readable(query);
+  }
+  for (const name of foreign) {
+    params.delete(name);
+  }
+  params.set('data', version.id);
+  return readable(params.toString());
+}
+
+/** The address `href` with `query` and without the fragment (skip link). */
+function addressOf(href: string, query: string): string {
+  const url = new URL(href);
+  url.search = query;
+  url.hash = '';
+  return url.href;
+}
+
+/**
+ * The query that reproduces the screen at the address `href`; undefined without a result. It is the
+ * canonical one, or the typed one when a rewrite would lose ignored items (UC-02/A5) or the single
+ * amounts of duplicate years. The latter are summed after all when the link would be over the hard
+ * limit: a link with the sums is better than none.
+ */
+function shareQuery(model: ViewModel, href: string): string | undefined {
+  const { parsed, canonical, summed } = model;
   if (parsed.state === undefined) {
     return undefined;
   }
   if (canonical !== undefined) {
     return canonical;
   }
-  const params = new URLSearchParams(query);
-  const foreign = [...params.keys()].filter((name) => !KNOWN.has(name));
-  if (foreign.length === 0 && params.get('data') === version.id) {
-    return query;
-  }
-  for (const name of foreign) {
-    params.delete(name);
-  }
-  params.set('data', version.id);
-  return params.toString();
+  const typed = typedQuery(model);
+  return summed !== undefined && linkLength(addressOf(href, typed)) === 'too_long' ? summed : typed;
 }
 
-/** The address `href` with the query of the result and without the fragment (skip link). */
+/** The address `href` with the query of the result. */
 function shareUrl(model: ViewModel, href: string): string | undefined {
-  const query = shareQuery(model);
-  if (query === undefined) {
-    return undefined;
-  }
-  const url = new URL(href);
-  url.search = query;
-  url.hash = '';
-  return url.href;
+  const query = shareQuery(model, href);
+  return query === undefined ? undefined : addressOf(href, query);
 }
 
 function button(kind: 'primary' | 'secondary', label: string): HTMLButtonElement {

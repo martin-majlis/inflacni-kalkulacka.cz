@@ -45,6 +45,11 @@ interface ViewModel {
    * What goes to the address bar is `shareQuery` of `ui/share`.
    */
   readonly canonical: string | undefined;
+  /**
+   * Canonical query with the amounts of duplicate years summed; set when only they keep `canonical`
+   * undefined. `ui/share` uses it when the typed query is too long for a link.
+   */
+  readonly summed: string | undefined;
   /** Data version used and the series files it contains. */
   readonly version: ManifestVersion;
   readonly series: readonly SeriesFile[];
@@ -110,11 +115,15 @@ async function buildModel(search: string, { loader }: StoreOptions): Promise<Vie
   const { context, version, series } = await loadContext(loader, search);
   const parsed = parseUrl(search, context);
   const { state } = parsed;
+  const canonical =
+    state === undefined || keptAsTyped(parsed) ? undefined : toCanonicalQuery(state);
+  const onlyDuplicates = canonical === undefined && parsed.warnings.length === 0;
   return {
     query: search,
     parsed,
     result: state === undefined ? undefined : compute(state, series),
-    canonical: state === undefined || keptAsTyped(parsed) ? undefined : toCanonicalQuery(state),
+    canonical,
+    summed: state !== undefined && onlyDuplicates ? toCanonicalQuery(state) : undefined,
     version,
     series,
     newer: state === undefined ? undefined : await computeNewer(state, context.manifest, loader),

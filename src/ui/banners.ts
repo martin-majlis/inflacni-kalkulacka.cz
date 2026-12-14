@@ -148,7 +148,7 @@ function createNewerBanner(
 /** OQ-05: the link is long, or too long to be written and copied. */
 function linkNotices(model: ViewModel): HTMLElement[] {
   const url = new URL(window.location.href);
-  url.search = shareQuery(model) ?? model.query;
+  url.search = shareQuery(model, url.href) ?? model.query;
   const length = linkLength(url.href);
   if (length === 'ok') {
     return [];

@@ -36,19 +36,6 @@ const EMPTY_ROW: Row = { year: '', amount: '' };
 const LINE_BREAK = /\r\n|\n|\r/u;
 const LINK = /^(?:https?:\/\/[^\s?]*\?|\?)/u;
 const BULK = /[;\t\r\n]/u;
-const UNIT = /\s*Kč\s*$/iu;
-
-/** `1 200,50 Kč`, a cell in the currency format of a spreadsheet, without the unit. */
-function withoutUnit(text: string): string {
-  const bare = text.replace(UNIT, '');
-  return parseAmount(bare).ok ? bare : text;
-}
-
-/** Cells pasted from a spreadsheet. */
-const CELLS: LineFormat = {
-  split: PASTED.split,
-  amount: (text) => parseAmount(withoutUnit(text)),
-};
 
 /** `1000.5` -> `1 000,50`, but never another number. */
 function shownAmount(amount: number): string {
@@ -64,7 +51,7 @@ function itemOf({ year, amount }: Row): string {
   if (year.trim() === '' && amount.trim() === '') {
     return '';
   }
-  return `${escapeCell(year.trim())}:${amountCell(withoutUnit(amount.trim()))}`;
+  return `${escapeCell(year.trim())}:${amountCell(amount.trim())}`;
 }
 
 function valuesOfRows(rows: readonly Row[]): string {
@@ -141,7 +128,7 @@ function isBulk(text: string): boolean {
 function rowsOfPaste(text: string): Row[] {
   const trimmed = text.trim();
   const linked = LINK.test(trimmed) ? rowsOfLink(trimmed) : undefined;
-  return linked ?? rowsOfLines(trimmed, CELLS);
+  return linked ?? rowsOfLines(trimmed, PASTED);
 }
 
 function yearProblem(year: string, reason: 'bad_year' | 'range_order'): RowProblem {

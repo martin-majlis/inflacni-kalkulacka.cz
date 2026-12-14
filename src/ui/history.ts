@@ -114,7 +114,7 @@ function unsharedQuery(model: ViewModel, win: Window, change: Change): string | 
 
 /** A link over the hard limit is not written to the address bar (OQ-05). */
 function writableQuery(model: ViewModel, win: Window, change: Change): string | undefined {
-  const query = shareQuery(model) ?? unsharedQuery(model, win, change);
+  const query = shareQuery(model, win.location.href) ?? unsharedQuery(model, win, change);
   if (query === undefined) {
     return undefined;
   }
