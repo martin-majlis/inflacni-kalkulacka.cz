@@ -15,36 +15,43 @@ const SIZES = [
   { width: 1350, height: 940 },
 ];
 
+const FIRST_LOADS = [
+  { name: 'one amount', query: '' },
+  { name: 'real change', query: '?mode=growth&values=2015:30000,2025:46000&target=2025' },
+];
+
 for (const viewport of SIZES) {
-  test(`the first load does not shift the layout at ${viewport.width} px`, async ({
-    page,
-    browserName,
-  }) => {
-    test.skip(browserName !== 'chromium', 'Only Chromium reports layout shifts.');
-    await page.setViewportSize(viewport);
-    await page.route('**/assets/*.js', async (route) => {
-      await setTimeout(SCRIPT_DELAY_MS);
-      await route.continue();
-    });
-    await page.addInitScript(() => {
-      new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- not in the DOM types
-          const { value } = entry as PerformanceEntry & { readonly value: number };
-          // The root element does not exist yet when this script starts.
-          const root = document.documentElement;
-          root.dataset.cls = String(Number(root.dataset.cls ?? '0') + value);
-        }
-      }).observe({ type: 'layout-shift', buffered: true });
-    });
+  for (const { name, query } of FIRST_LOADS) {
+    test(`the first load does not shift the layout at ${viewport.width} px: ${name}`, async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName !== 'chromium', 'Only Chromium reports layout shifts.');
+      await page.setViewportSize(viewport);
+      await page.route('**/assets/*.js', async (route) => {
+        await setTimeout(SCRIPT_DELAY_MS);
+        await route.continue();
+      });
+      await page.addInitScript(() => {
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) {
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- not in the DOM types
+            const { value } = entry as PerformanceEntry & { readonly value: number };
+            // The root element does not exist yet when this script starts.
+            const root = document.documentElement;
+            root.dataset.cls = String(Number(root.dataset.cls ?? '0') + value);
+          }
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
 
-    await page.goto('./');
-    await expect(results(page)).toBeVisible();
-    await page.waitForLoadState('networkidle');
+      await page.goto(`./${query}`);
+      await expect(results(page)).toBeVisible();
+      await page.waitForLoadState('networkidle');
 
-    const shifted = await page.locator('html').getAttribute('data-cls');
-    expect(Number(shifted ?? '0')).toBeLessThan(CLS_LIMIT);
-  });
+      const shifted = await page.locator('html').getAttribute('data-cls');
+      expect(Number(shifted ?? '0')).toBeLessThan(CLS_LIMIT);
+    });
+  }
 }
 
 const PHONE = { width: 412, height: 823 };

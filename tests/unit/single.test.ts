@@ -1,43 +1,11 @@
 /** Acceptance criteria of UC-01 and UC-06 on the V0 data, without a browser. */
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
-import type { createDataLoader } from '../../src/data/loader';
-import type { Manifest, SeriesFile } from '../../src/data/types';
 import { fmtAmountInput } from '../../src/format/number';
 import { createSingleForm } from '../../src/ui/single-form';
 import { formInputs, singleView } from '../../src/ui/single-model';
 import { ANNOUNCE_DELAY_MS, createResultPanel } from '../../src/ui/single-result';
-import { createStore } from '../../src/ui/store';
-import type { ViewModel } from '../../src/ui/store';
+import { V0, modelOf } from '../fixtures/v0-app';
 import { defined } from './url-helpers';
-
-const V0 = '2026-12-14';
-
-/** The files are validated by `npm run data:validate`, so the typed cast is safe. */
-async function read<T>(path: string): Promise<T> {
-  const parsed: unknown = JSON.parse(await readFile(`public/data/${path}`, 'utf8'));
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  return parsed as T;
-}
-
-const loader: ReturnType<typeof createDataLoader> = {
-  manifest: () => read<Manifest>('manifest.json'),
-  series: async () => ({
-    found: true,
-    series: await read<SeriesFile>(`${V0}/cpi.json`),
-    earliestVersionId: V0,
-  }),
-};
-
-async function modelOf(search: string): Promise<ViewModel> {
-  const seen: ViewModel[] = [];
-  const store = createStore({ loader });
-  store.subscribe((model) => {
-    seen.push(model);
-  });
-  await store.load(search);
-  return defined(seen.at(-1));
-}
 
 const part = (root: Element, selector: string): HTMLElement =>
   defined(root.querySelector<HTMLElement>(selector) ?? undefined);

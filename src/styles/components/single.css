@@ -61,21 +61,24 @@
   color: var(--color-text);
 }
 
-/* Phones: the result has to be visible under the form (NF-02). */
-@media (width <= 30rem) {
-  /* Both scenarios side by side. */
+/* The three scenarios side by side, in equal columns, before the labels stop fitting one line. */
+@media (width <= 36rem) {
   .scenario .segmented {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     width: 100%;
   }
 
   .scenario .segmented span {
     height: 100%;
-    padding-inline: var(--space-2);
+    padding-inline: var(--space-1);
+    font-size: var(--text-sm);
     text-align: center;
   }
+}
 
+/* Phones: the result has to be visible under the form (NF-02). */
+@media (width <= 30rem) {
   .page {
     padding-top: var(--space-4);
   }

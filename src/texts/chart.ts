@@ -108,7 +108,62 @@ function barDetails(
   return [`Nominálně: ${fmtKc(nominal)}`, `V cenách roku ${target}: ${fmtKc(real)}${mark}`];
 }
 
+const GROWTH_CHART_TITLE = 'Srovnání ve stejných cenách';
+
+/** Lines of the axis label under one bar of UC-04. */
+const growthBarLabel = (year: number, target: number): readonly string[] =>
+  year === target ? [String(year)] : [String(year), 'v cenách', `roku ${target}`];
+
+interface ChangeWords {
+  readonly terms: SeriesFile['terms'];
+  /** Crowns, when there is no percentage. */
+  readonly text: string | null;
+  readonly percent: number | null;
+  readonly estimate: boolean;
+}
+
+/** The label of the real change above the two bars, e.g. `Reálná změna: −1,4 %`. */
+function growthChangeLabel({ terms, text, percent, estimate }: ChangeWords): string {
+  const name = terms === 'level_growth' ? 'Po úpravě' : 'Reálná změna';
+  let value = text ?? '';
+  if (percent !== null) {
+    const formatted = fmtPercent(percent);
+    value = percent > 0 && formatted !== fmtPercent(0) ? `+${formatted}` : formatted;
+  } else if (!value.startsWith('\u2212') && value !== fmtKc(0)) {
+    value = `+${value}`;
+  }
+  return `${name}: ${value}${estimate ? ' (odhad)' : ''}`;
+}
+
+/** Visible description of what the two bars show. */
+function growthChartSummary({
+  target,
+  estimate,
+}: {
+  readonly target: number;
+  readonly estimate: boolean;
+}): string {
+  const text = `Graf ukazuje obě částky přepočtené na ceny roku ${target}, takže je lze přímo porovnat.`;
+  return estimate
+    ? `${text} Přepočet závisí na neoficiálních datech, přepočtené hodnoty jsou jen odhad.`
+    : text;
+}
+
+/** Lines of the tooltip of one bar of UC-04. */
+function growthBarDetails(
+  values: { readonly nominal: number; readonly real: number },
+  target: number,
+  estimated: boolean,
+): readonly string[] {
+  return barDetails(values, target, estimated);
+}
+
 export {
+  GROWTH_CHART_TITLE,
+  growthBarDetails,
+  growthBarLabel,
+  growthChangeLabel,
+  growthChartSummary,
   barDetails,
   estimateBarsLegend,
   MULTI_CHART_TITLE,

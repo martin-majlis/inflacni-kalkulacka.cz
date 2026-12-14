@@ -4,8 +4,9 @@
  * `data` (A3) needs none: the store uses the current version and `ui/history` writes it to the URL.
  */
 import type { SingleResult } from '../calc/convert';
+import type { GrowthResult } from '../calc/growth';
 import type { MultiResult } from '../calc/multi';
-import { fmtKc } from '../format/number';
+import { fmtKc, fmtPercent } from '../format/number';
 import {
   describeDuplicateYear,
   describeError,
@@ -32,8 +33,11 @@ interface NewerView {
   readonly versionId: string;
 }
 
-/** The big number of a result: the amount, or the sum in prices of the target year. */
-function headline(result: SingleResult | MultiResult): string {
+/** The big number of a result: the amount, the sum in prices of the target year, or the change. */
+function headline(result: SingleResult | MultiResult | GrowthResult): string {
+  if ('realPct' in result) {
+    return result.realPct === null ? fmtKc(result.realAbs) : fmtPercent(result.realPct);
+  }
   return fmtKc('rows' in result ? result.realSum : result.result);
 }
 

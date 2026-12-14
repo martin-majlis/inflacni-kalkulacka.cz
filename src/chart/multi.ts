@@ -3,12 +3,9 @@
  * value in prices of the target year. Gets finished numbers and texts, computes nothing.
  */
 import type { ChartConfiguration, ChartType, Plugin } from 'chart.js';
-import { baseOptions, mountChart, tooltipCallbacks, yearScales } from './common';
+import { baseOptions, hatch, mountChart, tooltipCallbacks, yearScales } from './common';
 import type { ChartTheme } from './theme';
 
-/** Size of one tile of the hatching and width of its stripe, in px. */
-const TILE = 5;
-const STRIPE = 1.75;
 /** Room above the bars for the label of the target year. */
 const TOP = 24;
 
@@ -74,29 +71,6 @@ const targetLine: Plugin<'bar'> = {
     ctx.restore();
   },
 };
-
-/** Diagonal stripes in the series colour; the plain colour where a canvas cannot make them. */
-function hatch(color: string, background: string): CanvasPattern | string {
-  const tile = document.createElement('canvas');
-  tile.width = TILE;
-  tile.height = TILE;
-  const ctx = tile.getContext('2d');
-  if (ctx === null) {
-    return color;
-  }
-  ctx.fillStyle = background;
-  ctx.fillRect(0, 0, TILE, TILE);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = STRIPE;
-  ctx.beginPath();
-  // The corner strokes continue the diagonal across the edges of the tile.
-  for (const shift of [-TILE, 0, TILE]) {
-    ctx.moveTo(shift, TILE);
-    ctx.lineTo(shift + TILE, 0);
-  }
-  ctx.stroke();
-  return ctx.createPattern(tile, 'repeat') ?? color;
-}
 
 const BAR_SIZE = { categoryPercentage: 0.85, barPercentage: 1 };
 
@@ -173,5 +147,5 @@ function renderMultiChart(
   };
 }
 
-export { hatch, multiChartConfig, renderMultiChart, targetLine };
+export { multiChartConfig, renderMultiChart, targetLine };
 export type { MultiChartData };

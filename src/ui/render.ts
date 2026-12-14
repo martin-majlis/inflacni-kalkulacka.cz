@@ -2,18 +2,16 @@
  * Renders the view model into the page shell. The scenario switcher and the form are built once
  * and then only updated; chart and table tasks add their parts to the result column.
  */
-import { describeError, LOAD_FAILED } from '../texts/errors';
-import type { ErrorMessage } from '../texts/errors';
+import { LOAD_FAILED } from '../texts/errors';
 import { createVersionBanners } from './banners';
 import { renderNotice, showErrors } from './errors';
 import type { OnFix } from './errors';
 import { forecastNote, renderFooter } from './footer';
 import { getLayoutSlots } from './layout';
-import { createMultiScenario, multiMessages, rowPatch } from './multi';
-import type { InputMode } from './multi';
-import { createScenarioSwitch, modeOf } from './scenario-switch';
+import { createScenarioSwitch } from './scenario-switch';
+import { createScenarios } from './scenarios';
 import { createSharing } from './share';
-import { createSingleScenario, pinTarget, SINGLE_FIELDS } from './single';
+import { pinTarget } from './single';
 import type { Change, ParamPatch, ViewModel } from './store';
 
 const REPO_URL = 'https://github.com/martin-majlis/inflacni-kalkulacka.cz';
@@ -58,10 +56,10 @@ function updateFooter(model: ViewModel): void {
 /** A fix button disappears once applied: focus moves to the control it changes. */
 function focusControl(param: string): void {
   const { calculator, switcher } = getLayoutSlots();
-  // Both scenarios are in the page: the control of the hidden one is skipped.
+  // All scenarios are in the page: the controls of the hidden ones are skipped.
   const control = [
     ...calculator.querySelectorAll<HTMLElement>(`[name="${param}"]`),
-    ...calculator.querySelectorAll<HTMLElement>('[name="value"]'),
+    ...calculator.querySelectorAll<HTMLElement>('[name="value"], [name="amount-a"]'),
     ...switcher.querySelectorAll<HTMLElement>('input:checked'),
   ].find((node) => node.closest('[hidden]') === null);
   control?.focus();
@@ -72,7 +70,7 @@ function focusControl(param: string): void {
  * to a control: a text field would open the keyboard and a radio would switch with an arrow key.
  */
 function createRecompute(
-  apply: Parameters<typeof createSingleScenario>[0],
+  apply: Parameters<typeof createScenarios>[0],
 ): (versionId: string) => void {
   return (versionId) => {
     const cards = getLayoutSlots().calculator.querySelectorAll<HTMLElement>('.result');
@@ -85,27 +83,10 @@ function createRecompute(
   };
 }
 
-/** Splits the messages into those of the controls of the single form and page notices. */
-function singleMessages(messages: readonly ErrorMessage[]) {
-  return {
-    form: messages.filter((message) => SINGLE_FIELDS.has(message.field)),
-    page: messages.filter((message) => !SINGLE_FIELDS.has(message.field)),
-  };
-}
-
-/** Errors of the shown scenario; `mode` is set for the multi one. */
-function messagesFor(model: ViewModel, mode: InputMode | undefined) {
-  const seriesName = (id: string): string =>
-    model.series.find((file) => file.id === id)?.name ?? id;
-  return mode === undefined
-    ? singleMessages(model.parsed.errors.map((error) => describeError(error, seriesName)))
-    : multiMessages(model, seriesName, mode);
-}
-
 /** Opens a row of the multi table in the single scenario and moves the focus there. */
 function createRowOpener(
   remember: (model: ViewModel) => void,
-  apply: Parameters<typeof createSingleScenario>[0],
+  apply: Parameters<typeof createScenarios>[0],
 ) {
   let pending = false;
   return {
@@ -126,7 +107,7 @@ function createRowOpener(
   };
 }
 
-/** Puts the switch and both scenarios into the page, once. */
+/** Puts the switch and the scenarios into the page, once. */
 function mount(scenarioSwitch: Element, ...scenarios: readonly HTMLElement[]): void {
   const { switcher, calculator } = getLayoutSlots();
   if (!switcher.contains(scenarioSwitch)) {
@@ -137,7 +118,7 @@ function mount(scenarioSwitch: Element, ...scenarios: readonly HTMLElement[]): v
 
 /** Returns the listener of the store; `onChange` gets what the user changes. */
 function createRenderer(
-  onChange: Parameters<typeof createSingleScenario>[0],
+  onChange: Parameters<typeof createScenarios>[0],
 ): (model: ViewModel, change: Change) => void {
   let latest: ViewModel | undefined;
   const apply: typeof onChange = (patch, change) => {
@@ -146,10 +127,9 @@ function createRenderer(
   const scenario = createScenarioSwitch((patch) => {
     apply(patch, 'commit');
   });
-  const single = createSingleScenario(apply);
   const rows = createRowOpener(scenario.remember, apply);
-  const multi = createMultiScenario(apply, (row, target) => {
-    rows.open(latest, rowPatch(row, target));
+  const scenarios = createScenarios(apply, (patch) => {
+    rows.open(latest, patch);
   });
   const share = createSharing();
   const onFix: OnFix = ({ param, value }) => {
@@ -160,25 +140,13 @@ function createRenderer(
 
   return (model, change) => {
     latest = model;
-    mount(scenario.element, single.element, multi.element);
-    const isSingle = modeOf(model) === 'single';
-    single.element.hidden = !isSingle;
-    multi.element.hidden = isSingle;
-
-    const mode = isSingle ? undefined : multi.mode(model, change);
-    const { form: messages, page } = messagesFor(model, mode);
-    const others = document.createElement('div');
-    showErrors(others, page, onFix);
-    showAlerts(getLayoutSlots().alerts, banners(model, change, mode === 'table'), others);
-
+    mount(scenario.element, ...scenarios.elements);
     scenario.update(model);
-    single.update(model, change, { messages: isSingle ? messages : [], onFix });
-    if (isSingle) {
-      multi.leave();
-    } else {
-      multi.update(model, change, { messages, onFix });
-    }
-    share(model, (isSingle ? single : multi).element);
+    const shown = scenarios.update(model, change, onFix);
+    const others = document.createElement('div');
+    showErrors(others, shown.page, onFix);
+    showAlerts(getLayoutSlots().alerts, banners(model, change, shown.inTable), others);
+    share(model, shown.element);
     updateFooter(model);
     rows.focus();
   };

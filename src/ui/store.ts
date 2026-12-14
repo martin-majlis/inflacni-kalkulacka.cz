@@ -5,6 +5,8 @@
  */
 import { convertSingle } from '../calc/convert';
 import type { SingleResult } from '../calc/convert';
+import { growth } from '../calc/growth';
+import type { GrowthResult } from '../calc/growth';
 import { convertMulti } from '../calc/multi';
 import type { MultiResult } from '../calc/multi';
 import { buildSeries } from '../calc/series';
@@ -22,22 +24,21 @@ import type { DataLoader } from './context';
  */
 type Change = 'load' | 'input' | 'commit';
 
-/** The states the page can show: `growth` gets its page in IKA-28. */
-type ShownState = Exclude<AppState, { readonly mode: 'growth' }>;
+type Result = SingleResult | MultiResult | GrowthResult;
 
 /** The same inputs computed from the current data version (UC-03 A1). */
 interface NewerResult {
   readonly version: ManifestVersion;
-  readonly result: SingleResult | MultiResult;
+  readonly result: Result;
 }
 
 interface ViewModel {
   /** Query the model was computed from, as given (not necessarily canonical). */
   readonly query: string;
   /** Reading of a canonical or a legacy URL. */
-  readonly parsed: ParsedQuery<ShownState>;
+  readonly parsed: ParsedQuery;
   /** Undefined when there is no state (errors). */
-  readonly result: SingleResult | MultiResult | undefined;
+  readonly result: Result | undefined;
   /**
    * Canonical query of the state; undefined with errors or ignored items, which it would lose.
    * What goes to the address bar is `shareQuery` of `ui/share`.
@@ -67,42 +68,25 @@ interface StoreOptions {
   readonly loader: DataLoader;
 }
 
-/** Until IKA-28 a `growth` link is answered as before: an unknown mode, nothing computed. */
-function readQuery(
-  search: string,
-  context: Parameters<typeof parseUrl>[1],
-): ParsedQuery<ShownState> {
-  const parsed = parseUrl(search, context);
-  const { state } = parsed;
-  if (state?.mode !== 'growth' && new URLSearchParams(search).get('mode') !== 'growth') {
-    return { ...parsed, state };
-  }
-  return {
-    ...parsed,
-    state: undefined,
-    errors: [{ code: 'UNKNOWN_VALUE', field: 'mode', params: { value: 'growth' } }],
-    warnings: [],
-    duplicateYears: [],
-  };
-}
-
-function compute(
-  state: ShownState,
-  files: readonly SeriesFile[],
-): SingleResult | MultiResult | undefined {
+function compute(state: AppState, files: readonly SeriesFile[]): Result | undefined {
   const file = files.find((item) => item.id === state.series);
   if (file === undefined) {
     return undefined;
   }
   const series = buildSeries(file);
-  return state.mode === 'single'
-    ? convertSingle(series, { amount: state.value, from: state.year, to: state.target })
-    : convertMulti(state.values, state.target, series);
+  if (state.mode === 'single') {
+    return convertSingle(series, { amount: state.value, from: state.year, to: state.target });
+  }
+  if (state.mode === 'multi') {
+    return convertMulti(state.values, state.target, series);
+  }
+  const [a, b] = state.values;
+  return growth({ a, b, target: state.target }, series);
 }
 
 /** A failure must not hide the result of the link, so it only means "nothing to compare with". */
 async function computeNewer(
-  state: ShownState,
+  state: AppState,
   manifest: Manifest,
   loader: DataLoader,
 ): Promise<NewerResult | undefined> {
@@ -113,7 +97,7 @@ async function computeNewer(
   const query = toCanonicalQuery({ ...state, data: current });
   try {
     const { context, version, series } = await loadContext(loader, query);
-    const parsed = readQuery(query, context);
+    const parsed = parseUrl(query, context);
     const result = parsed.state === undefined ? undefined : compute(parsed.state, series);
     return result === undefined ? undefined : { version, result };
   } catch {
@@ -123,7 +107,7 @@ async function computeNewer(
 
 async function buildModel(search: string, { loader }: StoreOptions): Promise<ViewModel> {
   const { context, version, series } = await loadContext(loader, search);
-  const parsed = readQuery(search, context);
+  const parsed = parseUrl(search, context);
   const { state } = parsed;
   return {
     query: search,

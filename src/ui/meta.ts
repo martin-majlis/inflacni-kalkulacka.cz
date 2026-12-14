@@ -4,6 +4,7 @@
  */
 import { fmtKc } from '../format/number';
 import { PARAMS } from '../url/types';
+import { growthView } from './growth-model';
 import { multiView } from './multi-model';
 import { shareUrl } from './share';
 import { singleView } from './single-model';
@@ -27,6 +28,15 @@ function resultTexts(model: ViewModel): PageTexts | undefined {
     const from = `${fmtKc(state.value)} z roku ${String(state.year)}`;
     const to = `${headline} v roce ${String(single.target)}${estimate(forecastNote !== null)}`;
     return { title: `${from} = ${to} | ${SITE_NAME}`, description: sentence };
+  }
+  const growth = growthView(model);
+  if (growth !== undefined) {
+    const { label, texts } = growth;
+    const mark = estimate(texts.forecastNote !== null);
+    return {
+      title: `${label}: ${texts.headline}${mark} | ${SITE_NAME}`,
+      description: texts.sentence,
+    };
   }
   const multi = multiView(model);
   const first = multi?.rows[0]?.year;
