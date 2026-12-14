@@ -51,19 +51,28 @@ const YEARS = /^(?<from>\d{4})(?:-(?<to>\d{4}))?$/u;
 const LINE_BREAK = /\r\n|\n|\r/u;
 const WHITESPACE = /\s+/gu;
 const LEGACY_MARK = /[;\t\r\n]/u;
-const TRAILING_ZEROS = /0+$/u;
+
+/**
+ * The precision of the canonical URL (15 significant digits), which drops floating point noise such
+ * as 0.1 + 0.2. The URL state holds amounts in this form, so that it survives a round trip.
+ */
+function normaliseAmount(amount: number): number {
+  return Number(amount.toPrecision(15));
+}
 
 /** Number as in rule 4.5.6: dot, no spaces, no needless zeros, no exponent. */
 function formatAmount(amount: number): string {
   if (!Number.isFinite(amount)) {
     throw new RangeError(`Amount ${String(amount)} is not finite`);
   }
-  // Drops floating point noise such as 0.1 + 0.2.
-  const clean = Number(amount.toPrecision(15));
+  const clean = normaliseAmount(amount);
   if (Math.abs(clean) >= 1e-6 || clean === 0) {
     return String(clean);
   }
-  return clean.toFixed(20).replace(TRAILING_ZEROS, '');
+  // `String` writes an exponent here (`-1.25e-25`): spell out the zeros instead.
+  const [digits = '', exponent] = String(Math.abs(clean)).split('e');
+  const zeros = '0'.repeat(-Number(exponent) - 1);
+  return `${clean < 0 ? '-' : ''}0.${zeros}${digits.replace('.', '')}`;
 }
 
 function itemError(item: number, reason: ValuesErrorCode, text: string): ItemError {
@@ -202,7 +211,7 @@ function canonicalValues(entries: readonly Entry[]): string {
     }
   };
   for (const { year, amount } of mergeEntries(entries)) {
-    const value = Number(amount.toPrecision(15));
+    const value = normaliseAmount(amount);
     if (run?.to === year - 1 && run.amount === value) {
       run.to = year;
     } else {
@@ -232,6 +241,7 @@ export {
   canonicalValues,
   duplicateYears,
   formatAmount,
+  normaliseAmount,
   parseCanonicalValues,
   parseLines,
   parseValuesParam,

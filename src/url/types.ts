@@ -1,0 +1,135 @@
+/** Types and constants of the URL state (see state.ts, serialise.ts). */
+import type { Entry } from '../calc/multi';
+import type { CalcError } from '../calc/validate';
+import type { ResolvedVersion } from '../data/loader';
+import type { AmountErrorCode } from '../format/parse';
+import type { parseCanonicalValues } from './values';
+
+const MODES = ['single', 'multi'] as const;
+
+const VIEWS = ['value', 'drawer'] as const;
+type View = (typeof VIEWS)[number];
+
+const DEFAULT_SERIES = 'cpi';
+const DEFAULT_VALUE = 1000;
+const DEFAULT_YEAR = 2000;
+
+/** Parameters of the canonical URL in their canonical order (rule 4.5.5). */
+const PARAMS = [
+  'mode',
+  'series',
+  'value',
+  'values',
+  'year',
+  'target',
+  'express',
+  'view',
+  'data',
+] as const;
+
+interface CommonState {
+  readonly series: string;
+  /** Resolved data version id (YYYY-MM-DD), always present. */
+  readonly data: string;
+  /** Not used in MVP-1; undefined means "none". */
+  readonly express?: string;
+  /** Undefined means the default `value`. */
+  readonly view?: Exclude<View, 'value'>;
+}
+
+interface SingleState extends CommonState {
+  readonly mode: 'single';
+  readonly value: number;
+  readonly year: number;
+  readonly target: number;
+}
+
+interface MultiState extends CommonState {
+  readonly mode: 'multi';
+  /** Merged (same years summed) and ascending, as `canonicalValues` writes them. */
+  readonly values: readonly Entry[];
+  readonly target: number;
+}
+
+type AppState = SingleState | MultiState;
+
+type ValuesItemReason = ReturnType<typeof parseCanonicalValues>['errors'][number]['reason'];
+
+/** Errors found by the URL parser itself; the calculation errors come from `calc/validate`. */
+type ParamError =
+  | {
+      readonly code: 'INVALID_AMOUNT';
+      readonly field: 'value';
+      readonly params: {
+        readonly text: string;
+        readonly reason: Exclude<AmountErrorCode, 'too_large'>;
+      };
+    }
+  | {
+      readonly code: 'INVALID_YEAR';
+      readonly field: 'year' | 'target';
+      readonly params: { readonly text: string };
+    }
+  | {
+      readonly code: 'UNKNOWN_VALUE';
+      readonly field: 'mode' | 'series' | 'express' | 'view';
+      readonly params: { readonly value: string };
+    }
+  | {
+      readonly code: 'VALUES_ITEM';
+      readonly field: 'values';
+      /** `item` is 1-based; 0 for errors of the whole text. */
+      readonly params: {
+        readonly item: number;
+        readonly reason: ValuesItemReason;
+        readonly text: string;
+      };
+    }
+  | {
+      readonly code: 'VALUES_EMPTY';
+      readonly field: 'values';
+      readonly params: Readonly<Record<string, never>>;
+    };
+
+type UrlError = CalcError | ParamError;
+
+/** A year entered `count` times; the amounts were summed (UC-02/A2). */
+interface DuplicateYear {
+  readonly year: number;
+  readonly count: number;
+}
+
+type ValuesItemError = Extract<ParamError, { code: 'VALUES_ITEM' }>;
+
+interface ParsedQuery {
+  /** Undefined when there are errors: no result is shown then (UC-12). */
+  readonly state: AppState | undefined;
+  /** Blocking errors. */
+  readonly errors: readonly UrlError[];
+  /**
+   * Non-blocking errors: items of `values` that were ignored while other items are valid
+   * (UC-02/A5). The caller must show them with the "N ignored" warning and must not rewrite the
+   * URL from `state`, so that the bad items are not silently lost.
+   */
+  readonly warnings: readonly ValuesItemError[];
+  /** Years of `values` entered more than once (UC-02/A2), ascending. */
+  readonly duplicateYears: readonly DuplicateYear[];
+  /** Names of parameters that are not part of the canonical URL (`utm_*`, `fbclid`, ...). */
+  readonly unknownParams: readonly string[];
+  /** The query had a `mode` (otherwise it is a legacy URL, IKA-12). */
+  readonly hasMode: boolean;
+  readonly version: ResolvedVersion;
+}
+
+export { DEFAULT_SERIES, DEFAULT_VALUE, DEFAULT_YEAR, MODES, PARAMS, VIEWS };
+export type {
+  AppState,
+  CommonState,
+  DuplicateYear,
+  ParamError,
+  ParsedQuery,
+  UrlError,
+  ValuesItemError,
+  ValuesItemReason,
+  View,
+};

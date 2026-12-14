@@ -52,7 +52,8 @@ type CalcError =
     }
   | {
       readonly code: 'AMOUNT_TOO_LARGE';
-      readonly field: 'value';
+      /** `values`: the sum of one year in multi mode (set by url/state). */
+      readonly field: 'value' | 'values';
       readonly params: { readonly amount: number; readonly max: number };
     };
 

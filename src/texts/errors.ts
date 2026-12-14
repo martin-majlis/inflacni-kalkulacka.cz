@@ -1,0 +1,166 @@
+/**
+ * Czech texts of the errors of UC-12 (NF-26). Errors are data (`UrlError`: code, field, params);
+ * this is the only place that turns them into sentences. Pure.
+ */
+import { plural } from '../format/plural';
+import type { DuplicateYear, ParamError, UrlError, ValuesItemReason } from '../url/types';
+
+/** A one-click correction offered next to the message ("Použít rok 1993"). */
+interface ErrorFix {
+  readonly label: string;
+  /** URL parameter to change. */
+  readonly param: string;
+  /** New value; undefined removes the parameter (= the default is used). */
+  readonly value: string | undefined;
+}
+
+interface ErrorMessage {
+  /** Form field / URL parameter the message belongs to. */
+  readonly field: string;
+  readonly text: string;
+  readonly fix?: ErrorFix;
+}
+
+type SeriesName = (seriesId: string) => string;
+
+const AMOUNT_EXAMPLES = 'Příklady: 12345; 12 345,67.';
+
+const AMOUNT_REASONS: Record<'empty' | 'invalid' | 'ambiguous', (text: string) => string> = {
+  empty: () => `Částka chybí. ${AMOUNT_EXAMPLES}`,
+  invalid: (text) => `„${text}“ není platná částka. ${AMOUNT_EXAMPLES}`,
+  ambiguous: (text) =>
+    `„${text}“ je nejednoznačná částka, použijte jen jeden oddělovač desetin. ${AMOUNT_EXAMPLES}`,
+};
+
+const ITEM_REASONS: Record<ValuesItemReason, string> = {
+  format: 'očekávaný tvar je rok:částka nebo od-do:částka',
+  range_order: 'počáteční rok je větší než koncový',
+  bad_year: 'rok není platný',
+  too_many: 'je zadáno příliš mnoho roků',
+  too_long: 'zadání je příliš dlouhé',
+  empty: 'částka chybí',
+  invalid: 'částka není platná',
+  ambiguous: 'částka je nejednoznačná',
+  too_large: 'částka je příliš velká',
+};
+
+const PARAM_NAMES: Record<'mode' | 'series' | 'express' | 'view', string> = {
+  mode: 'scénář (mode)',
+  series: 'řada (series)',
+  express: 'vyjádření (express)',
+  view: 'zobrazení (view)',
+};
+
+/** `2026-12-15` -> `15. 12. 2026`. */
+function czechDate(id: string): string {
+  const [year, month, day] = id.split('-').map(Number);
+  return `${String(day)}. ${String(month)}. ${String(year)}`;
+}
+
+function yearOutOfRange(
+  error: Extract<UrlError, { code: 'YEAR_OUT_OF_RANGE' }>,
+  seriesName: SeriesName,
+): ErrorMessage {
+  const { year, first, max, series } = error.params;
+  const text =
+    `Rok ${String(year)} není podporován. Data řady ${seriesName(series)} jsou v této ` +
+    `datové verzi k dispozici pro roky ${String(first)}–${String(max)}.`;
+  // `values` has no single year to replace; the user edits the list.
+  if (error.field === 'values') {
+    return { field: error.field, text };
+  }
+  const nearest = year < first ? first : max;
+  return {
+    field: error.field,
+    text,
+    fix: { label: `Použít rok ${String(nearest)}`, param: error.field, value: String(nearest) },
+  };
+}
+
+function seriesNotInVersion(
+  error: Extract<UrlError, { code: 'SERIES_NOT_IN_VERSION' }>,
+  seriesName: SeriesName,
+): ErrorMessage {
+  const { series, oldestVersionWithSeries } = error.params;
+  const since =
+    oldestVersionWithSeries === null
+      ? ''
+      : ` Je k dispozici od datové verze ${czechDate(oldestVersionWithSeries)}.`;
+  return {
+    field: error.field,
+    text: `Řada ${seriesName(series)} v této datové verzi není k dispozici.${since}`,
+  };
+}
+
+function valuesItem(error: Extract<UrlError, { code: 'VALUES_ITEM' }>): ErrorMessage {
+  const { item, reason, text } = error.params;
+  const why = ITEM_REASONS[reason];
+  return {
+    field: error.field,
+    text:
+      item === 0 ? `Zadání je neplatné: ${why}.` : `Položka ${String(item)} („${text}“): ${why}.`,
+  };
+}
+
+/** Errors found by the URL parser (`ParamError`). */
+function describeParamError(error: ParamError): ErrorMessage {
+  if (error.code === 'INVALID_AMOUNT') {
+    return { field: error.field, text: AMOUNT_REASONS[error.params.reason](error.params.text) };
+  }
+  if (error.code === 'INVALID_YEAR') {
+    return {
+      field: error.field,
+      text: `„${error.params.text}“ není platný rok. Zadejte rok číslicemi, například 2000.`,
+    };
+  }
+  if (error.code === 'UNKNOWN_VALUE') {
+    return {
+      field: error.field,
+      text: `Hodnota „${error.params.value}“ parametru ${PARAM_NAMES[error.field]} není známá.`,
+      // Removing `mode` would make the URL a legacy one with other defaults (IKA-12).
+      fix: {
+        label: 'Použít výchozí hodnotu',
+        param: error.field,
+        value: error.field === 'mode' ? 'single' : undefined,
+      },
+    };
+  }
+  if (error.code === 'VALUES_ITEM') {
+    return valuesItem(error);
+  }
+  return { field: error.field, text: 'Zadejte aspoň jednu částku s rokem.' };
+}
+
+/** Czech message of one error; `seriesName` maps a series id to its name (default: the id). */
+function describeError(
+  error: UrlError,
+  seriesName: SeriesName = (seriesId) => seriesId,
+): ErrorMessage {
+  if (error.code === 'YEAR_OUT_OF_RANGE') {
+    return yearOutOfRange(error, seriesName);
+  }
+  if (error.code === 'AMOUNT_TOO_LARGE') {
+    return { field: error.field, text: 'Částka je příliš velká.' };
+  }
+  if (error.code === 'SERIES_NOT_IN_VERSION') {
+    return seriesNotInVersion(error, seriesName);
+  }
+  return describeParamError(error);
+}
+
+/** Warning of UC-02/A5 shown with the result when `count` items of `values` were ignored. */
+function describeIgnored(count: number): string {
+  const what = plural(count, [
+    'řádek byl ignorován',
+    'řádky byly ignorovány',
+    'řádků bylo ignorováno',
+  ]);
+  return `${String(count)} ${what}.`;
+}
+
+/** Notice of UC-02/A2 for a year entered more than once. */
+function describeDuplicateYear({ year, count }: DuplicateYear): string {
+  return `Rok ${String(year)} je zadán ${String(count)}×, částky byly sečteny.`;
+}
+
+export { describeDuplicateYear, describeError, describeIgnored };
