@@ -1,0 +1,57 @@
+# query<TAB>expectedMode<TAB>expectedCanonicalQuery<TAB>note   ('-' = no canonical URL, the URL shows an error)
+# Canonical = use-cases 4.5 (order mode,value,values,year,target,data), data=V0 (tests/fixtures/v0.ts). Defaults per 6.2.
+	single	mode=single&value=10000&year=2025&target=2020&data=2026-12-14	nginx 1: no params; defaults: value 10000, year = last final year 2025, target = year-5 (6.2)
+year=2000&value=1000&target=2025	single	mode=single&value=1000&year=2000&target=2025&data=2026-12-14	nginx 2 / use-cases 0.2: basic single (2 145 CZK, AC-01)
+values=1994%3B10000%0A1995%3B10000&target=2025	multi	mode=multi&values=1994-1995:10000&target=2025&data=2026-12-14	nginx 3 / 0.2: values with %3B and %0A; consecutive equal amounts merge to a range (6.1, 4.5)
+year=2000&value=1000&values=&target=2025	single	mode=single&value=1000&year=2000&target=2025&data=2026-12-14	nginx 4 / 0.2 table links: empty values= is ignored, mode single (6.1, 6.2)
+values=1994%3B10000%0D%0A1995%3B10000&target=2025	multi	mode=multi&values=1994-1995:10000&target=2025&data=2026-12-14	nginx 5: %0D%0A line separator (6.1)
+year=2000&value=1%20000&target=2025	single	mode=single&value=1000&year=2000&target=2025&data=2026-12-14	nginx 6: Czech space in value, 1 000 = 1000 (6.2 value)
+year=2000&value=1000,50&target=2025	single	mode=single&value=1000.5&year=2000&target=2025&data=2026-12-14	nginx 7: decimal comma, canonical uses a dot (6.2 value, 4.5 rule 6)
+year=2000&target=2025	single	mode=single&value=10000&year=2000&target=2025&data=2026-12-14	nginx 8: missing value -> default 10000 (6.2)
+year=2000&value=1000	single	mode=single&value=1000&year=2000&target=1995&data=2026-12-14	nginx 9: missing target -> year-5 = 1995 (6.2)
+value=1000	single	mode=single&value=1000&year=2025&target=2020&data=2026-12-14	nginx 10: missing year -> 2025, target 2020 (6.2)
+target=2025	single	mode=single&value=10000&year=2025&target=2025&data=2026-12-14	nginx 11: only target; defaults value 10000 and year 2025 (6.2)
+values=1994%3B10000&target=2020	multi	mode=multi&values=1994:10000&target=2020&data=2026-12-14	nginx 12: single values row (6.1)
+year=2000&value=1000&target=2025&format=html	single	mode=single&value=1000&year=2000&target=2025&data=2026-12-14	nginx 13: format=html is the default; dropped from canonical (6.2 format)
+year=2000&value=1000&target=2025&format=json	single	mode=single&value=1000&year=2000&target=2025&data=2026-12-14	nginx 14: format=json; PHP answers JSON with result:null, new app ignores format (6.2, OQ-04)
+year=2000&value=1000&target=2025&format=xml	single	mode=single&value=1000&year=2000&target=2025&data=2026-12-14	nginx 15: other format; PHP answers 301 to the URL without format, new app ignores it (6.2)
+year=abc&value=xyz	single	-	nginx 16: garbage year and value; PHP HTTP 400 with two errors, no main result (UC-12)
+year=2025&value=1000&target=2020	single	mode=single&value=1000&year=2025&target=2020&data=2026-12-14	nginx 17: target before the base year (deflation direction, 6.2)
+year=1990&value=1000&target=2025	single	-	nginx 18: year below 1993; PHP HTTP 400, falls back to year 2025 and still renders (UC-12, 0.2)
+values=1994%3B10000%0A1995%3B10000%0A1996%3B10000%0A1997%3B10000%0A1998%3B10000%0A1999%3B10000%0A2000%3B10000&target=2025	multi	mode=multi&values=1994-2000:10000&target=2025&data=2026-12-14	AC-02.2: 7 rows, total 70 000 nominal, 181 186 in 2025 (6.1)
+values=1994%3B10000%0A1995%3B10000%0A1996%3B10000%0A1997%3B10000%0A1998%3B10000%0A1999%3B10000%0A2000%3B10000	multi	mode=multi&values=1994-2000:10000&target=2020&data=2026-12-14	default values of the old page, missing target -> 2020 (6.2)
+year=1993&value=1000&target=2025	single	mode=single&value=1000&year=1993&target=2025&data=2026-12-14	lower boundary year 1993 (0.2)
+year=1993&value=1000	single	mode=single&value=1000&year=1993&target=1998&data=2026-12-14	year 1993 without target: year-5 < 1993, so year+5 = 1998 (6.2)
+year=2033&value=1000&target=2025	single	mode=single&value=1000&year=2033&target=2025&data=2026-12-14	upper boundary year 2033 (0.2)
+year=2034&value=1000&target=2025	single	-	year 2034 out of range: PHP HTTP 400 (0.2, UC-12)
+year=2000&value=1000&target=2034	single	-	target 2034 out of range: PHP HTTP 400, default target is used (UC-12)
+year=2000&value=1000&target=1993	single	mode=single&value=1000&year=2000&target=1993&data=2026-12-14	target at lower boundary 1993
+year=2000&value=1000&target=2033	single	mode=single&value=1000&year=2000&target=2033&data=2026-12-14	target at upper boundary 2033
+year=2000&value=1000&target=2000	single	mode=single&value=1000&year=2000&target=2000&data=2026-12-14	year equals target: result equals the amount
+year=2000&value=-1000&target=2025	single	mode=single&value=-1000&year=2000&target=2025&data=2026-12-14	negative amount is accepted by PHP (6.2 value)
+year=2000&value=0&target=2025	single	mode=single&value=0&year=2000&target=2025&data=2026-12-14	zero amount
+year=2000&value=12%20345%2C67&target=2025	single	mode=single&value=12345.67&year=2000&target=2025&data=2026-12-14	Czech number 12 345,67 (6.2 value)
+year=2000&value=10+000.24&target=2025	single	mode=single&value=10000.24&year=2000&target=2025&data=2026-12-14	literal + in a query string is a space, so 10+000.24 = 10 000.24 (6.2 value)
+year=2000&value=10%2B000.24&target=2025	single	-	encoded %2B stays a plus sign and is not a number: PHP HTTP 400, no result (UC-12)
+year=2000&value=1e3&target=2025	single	mode=single&value=1000&year=2000&target=2025&data=2026-12-14	PHP is_numeric accepts exponent notation: 1e3 = 1000 (surprising, 6.2 value)
+year=2000&value=1,000.50&target=2025	single	-	thousands comma plus decimal dot is not a valid number in PHP: HTTP 400
+year=2000&value=&target=2025	single	mode=single&value=10000&year=2000&target=2025&data=2026-12-14	empty value= -> default 10000 (6.2)
+year=2%20000&value=1000&target=2025	single	mode=single&value=1000&year=2000&target=2025&data=2026-12-14	PHP removes spaces inside year: "2 000" = 2000 (6.2 year)
+year=2000.9&value=1000&target=2025	single	mode=single&value=1000&year=2000&target=2025&data=2026-12-14	PHP truncates a fractional year via intval: 2000.9 = 2000 (6.2 year)
+year=2000&year=2010&value=1000&target=2025	single	mode=single&value=1000&year=2010&target=2025&data=2026-12-14	repeated parameter: the last one wins (6.2 year)
+year=2000&value=1000&target=2025&utm_source=test&fbclid=abc	single	mode=single&value=1000&year=2000&target=2025&data=2026-12-14	unknown parameters are ignored and not carried to the canonical URL (4.5 rule 8)
+year=2000&value=1000&target=2025&format=JSON	single	mode=single&value=1000&year=2000&target=2025&data=2026-12-14	format is case sensitive: JSON is "other", PHP answers 301 (6.2 format)
+year%5B%5D=2000&value=1000&target=2025	single	-	array parameter year[]: PHP TypeError (fatal, HTTP 500); new app must not crash (UC-12)
+values=2000%3B1%20200,50%0A2001%3B900&target=2025	multi	mode=multi&values=2000:1200.5,2001:900&target=2025&data=2026-12-14	values with Czech decimal comma and space (6.2 values)
+values=2000%3B1000%0A%0A%20%0A2001%3B2000%0A&target=2025	multi	mode=multi&values=2000:1000,2001:2000&target=2025&data=2026-12-14	empty and whitespace-only lines are skipped (0.2 values)
+values=2000%3B1000%0A2000%3B500&target=2025	multi	mode=multi&values=2000:1500&target=2025&data=2026-12-14	duplicate year rows are allowed and summed (use-cases UC-02 canonicalization)
+values=2000%3B1000%0A2001%3B-500&target=2025	multi	mode=multi&values=2000:1000,2001:-500&target=2025&data=2026-12-14	negative amount in a values row
+values=2000%09100&target=2025	multi	-	tab separator is NOT accepted by PHP (needs ;): HTTP 400, no result (UC-12)
+values=2000%3B1000%3B5&target=2025	multi	-	three fields in a row: PHP error "not in format year;value", HTTP 400
+values=1990%3B1000&target=2025	multi	-	year out of range inside a values row: PHP HTTP 400
+values=garbage&target=2025	multi	-	values garbage: PHP error, HTTP 400, no result
+values=2000%3B1000&target=2034	multi	-	values with out-of-range target: PHP HTTP 400
+values=2020%3B1000&target=2000	multi	mode=multi&values=2020:1000&target=2000&data=2026-12-14	values row after the target year (deflating)
+value=500&values=2000%3B1000&target=2025	multi	mode=multi&values=2000:1000&target=2025&data=2026-12-14	value and values together: multi wins (6.1)
+values=%20%20&target=2025	single	mode=single&value=10000&year=2025&target=2025&data=2026-12-14	whitespace-only values counts as empty -> single (6.1); PHP opens the "V čase" tab
+values=2000%3B1000	multi	mode=multi&values=2000:1000&target=2020&data=2026-12-14	values without target -> year(2025)-5 = 2020 (6.2)

@@ -6,3 +6,4 @@ vendor/
 composer.lock
 package-lock.json
 dist-styleguide/
+tests/fixtures/legacy-urls.json
