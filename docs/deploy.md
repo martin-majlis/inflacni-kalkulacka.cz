@@ -26,7 +26,7 @@ gh run watch
 ```
 
 Workflow: `npm ci`, `BETA=1 npm run build` (do `index.html` přidá `noindex`), `BETA=1 npm run build:styleguide`
-(výstup se zkopíruje do `dist/styleguide/`), kontrola výstupu a FTP upload `./dist/` do
+(výstup se zkopíruje do `dist/styleguide/` bez duplicitního `data/` a `robots.txt`), kontrola výstupu a FTP upload `./dist/` do
 `/inflacni-kalkulacka.cz/www/beta/`. Vite používá `base: './'`, takže relativní cesty fungují
 v `/beta/` i `/beta/styleguide/`. Styleguide má `index.html` (adresář `/beta/styleguide/` se otevře
 bez názvu souboru) a zároveň zůstává `styleguide.html` kvůli odkazu v hlavičce.

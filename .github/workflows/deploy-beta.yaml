@@ -40,6 +40,8 @@ jobs:
           npm run build:styleguide
           mkdir dist/styleguide
           cp -r dist-styleguide/. dist/styleguide/
+          # Vite copies public/ into every build; the app already has data/ and robots.txt.
+          rm -rf dist/styleguide/data dist/styleguide/robots.txt
           # /beta/styleguide/ must open without a file name (nginx index.html).
           cp dist-styleguide/styleguide.html dist/styleguide/index.html
       - name: Check dist/ before upload
