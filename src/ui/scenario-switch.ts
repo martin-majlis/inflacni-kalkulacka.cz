@@ -3,13 +3,15 @@
  * and the empty slot of the series selection (UC-07).
  */
 import { parseAmount } from '../format/parse';
-import { DEFAULT_VALUE, DEFAULT_YEAR, MODES } from '../url/types';
+import { DEFAULT_VALUE, DEFAULT_YEAR } from '../url/types';
 import { canonicalValues, formatAmount } from '../url/values';
 import { element } from './dom';
 import { formInputs, seriesFile, yearOptions } from './single-model';
 import type { ParamPatch, ViewModel } from './store';
 
-type Mode = (typeof MODES)[number];
+/** Scenarios with a page; `growth` is added by IKA-28. */
+const SCENARIOS = ['single', 'multi'] as const;
+type Mode = (typeof SCENARIOS)[number];
 
 const LABELS: Readonly<Record<Mode, string>> = {
   single: 'Jedna částka',
@@ -146,7 +148,7 @@ function createScenarioSwitch(onSwitch: (patch: ParamPatch) => void): ScenarioSw
   let current: ViewModel | undefined;
   const fieldset = element('fieldset', 'segmented');
   fieldset.append(element('legend', 'visually-hidden', 'Scénář'));
-  const inputs = MODES.map((mode) => {
+  const inputs = SCENARIOS.map((mode) => {
     const [label, input] = radio(mode, () => {
       if (current !== undefined) {
         const switched = mode === 'multi' ? toMulti(current, memory) : toSingle(current, memory);

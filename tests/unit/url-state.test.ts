@@ -171,7 +171,7 @@ describe('invalid input: every row of the UC-12 table (AC-12.1)', () => {
 
   it('unknown mode, series, express and view are errors, never replaced (AC-12.4)', () => {
     for (const [query, field] of [
-      ['mode=growth', 'mode'],
+      ['mode=trend', 'mode'],
       ['mode=single&series=bitcoin', 'series'],
       ['mode=single&express=banana', 'express'],
       ['mode=single&view=3d', 'view'],

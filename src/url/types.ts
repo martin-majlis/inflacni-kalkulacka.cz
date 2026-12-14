@@ -5,7 +5,7 @@ import type { ResolvedVersion } from '../data/loader';
 import type { AmountErrorCode } from '../format/parse';
 import type { parseCanonicalValues } from './values';
 
-const MODES = ['single', 'multi'] as const;
+const MODES = ['single', 'multi', 'growth'] as const;
 
 const VIEWS = ['value', 'drawer'] as const;
 type View = (typeof VIEWS)[number];
@@ -51,7 +51,15 @@ interface MultiState extends CommonState {
   readonly target: number;
 }
 
-type AppState = SingleState | MultiState;
+interface GrowthState extends CommonState {
+  readonly mode: 'growth';
+  /** A and B in the order given; the same year twice is kept as two values (UC-04). */
+  readonly values: readonly [Entry, Entry];
+  /** Year in whose prices the amounts are compared. */
+  readonly target: number;
+}
+
+type AppState = SingleState | MultiState | GrowthState;
 
 type ValuesItemReason = ReturnType<typeof parseCanonicalValues>['errors'][number]['reason'];
 
@@ -91,6 +99,12 @@ type ParamError =
       readonly code: 'VALUES_EMPTY';
       readonly field: 'values';
       readonly params: Readonly<Record<string, never>>;
+    }
+  | {
+      /** `mode=growth` needs exactly `expected` values. */
+      readonly code: 'VALUES_COUNT';
+      readonly field: 'values';
+      readonly params: { readonly count: number; readonly expected: number };
     };
 
 type UrlError = CalcError | ParamError;
@@ -103,9 +117,9 @@ interface DuplicateYear {
 
 type ValuesItemError = Extract<ParamError, { code: 'VALUES_ITEM' }>;
 
-interface ParsedQuery {
+interface ParsedQuery<S extends AppState = AppState> {
   /** Undefined when there are errors: no result is shown then (UC-12). */
-  readonly state: AppState | undefined;
+  readonly state: S | undefined;
   /** Blocking errors. */
   readonly errors: readonly UrlError[];
   /**

@@ -207,5 +207,5 @@ function multiTexts(result: MultiResult, target: number, series: TextSeries): Re
   };
 }
 
-export { multiTexts, singleTexts, yearList };
+export { forecastNoteOf, multiTexts, singleTexts, yearList };
 export type { ForecastNote, ResultTexts, TextSeries };

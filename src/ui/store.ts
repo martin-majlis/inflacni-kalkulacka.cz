@@ -22,6 +22,9 @@ import type { DataLoader } from './context';
  */
 type Change = 'load' | 'input' | 'commit';
 
+/** The states the page can show: `growth` gets its page in IKA-28. */
+type ShownState = Exclude<AppState, { readonly mode: 'growth' }>;
+
 /** The same inputs computed from the current data version (UC-03 A1). */
 interface NewerResult {
   readonly version: ManifestVersion;
@@ -32,7 +35,7 @@ interface ViewModel {
   /** Query the model was computed from, as given (not necessarily canonical). */
   readonly query: string;
   /** Reading of a canonical or a legacy URL. */
-  readonly parsed: ParsedQuery;
+  readonly parsed: ParsedQuery<ShownState>;
   /** Undefined when there is no state (errors). */
   readonly result: SingleResult | MultiResult | undefined;
   /**
@@ -64,8 +67,27 @@ interface StoreOptions {
   readonly loader: DataLoader;
 }
 
+/** Until IKA-28 a `growth` link is answered as before: an unknown mode, nothing computed. */
+function readQuery(
+  search: string,
+  context: Parameters<typeof parseUrl>[1],
+): ParsedQuery<ShownState> {
+  const parsed = parseUrl(search, context);
+  const { state } = parsed;
+  if (state?.mode !== 'growth' && new URLSearchParams(search).get('mode') !== 'growth') {
+    return { ...parsed, state };
+  }
+  return {
+    ...parsed,
+    state: undefined,
+    errors: [{ code: 'UNKNOWN_VALUE', field: 'mode', params: { value: 'growth' } }],
+    warnings: [],
+    duplicateYears: [],
+  };
+}
+
 function compute(
-  state: AppState,
+  state: ShownState,
   files: readonly SeriesFile[],
 ): SingleResult | MultiResult | undefined {
   const file = files.find((item) => item.id === state.series);
@@ -80,7 +102,7 @@ function compute(
 
 /** A failure must not hide the result of the link, so it only means "nothing to compare with". */
 async function computeNewer(
-  state: AppState,
+  state: ShownState,
   manifest: Manifest,
   loader: DataLoader,
 ): Promise<NewerResult | undefined> {
@@ -91,7 +113,7 @@ async function computeNewer(
   const query = toCanonicalQuery({ ...state, data: current });
   try {
     const { context, version, series } = await loadContext(loader, query);
-    const parsed = parseUrl(query, context);
+    const parsed = readQuery(query, context);
     const result = parsed.state === undefined ? undefined : compute(parsed.state, series);
     return result === undefined ? undefined : { version, result };
   } catch {
@@ -101,7 +123,7 @@ async function computeNewer(
 
 async function buildModel(search: string, { loader }: StoreOptions): Promise<ViewModel> {
   const { context, version, series } = await loadContext(loader, search);
-  const parsed = parseUrl(search, context);
+  const parsed = readQuery(search, context);
   const { state } = parsed;
   return {
     query: search,
