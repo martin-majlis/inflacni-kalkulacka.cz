@@ -4,6 +4,7 @@
  */
 import { plural } from '../format/plural';
 import type { DuplicateYear, ParamError, UrlError, ValuesItemReason } from '../url/types';
+import { yearList } from './sentences';
 
 /** A one-click correction offered next to the message ("Použít rok 1993"). */
 interface ErrorFix {
@@ -76,6 +77,34 @@ function yearOutOfRange(
     text,
     fix: { label: `Použít rok ${String(nearest)}`, param: error.field, value: String(nearest) },
   };
+}
+
+type YearError = Extract<UrlError, { code: 'YEAR_OUT_OF_RANGE' }>;
+
+/** One message for all the years of `values` outside the series, not one per year. */
+function describeYearsOutOfRange(
+  errors: readonly YearError[],
+  seriesName: SeriesName,
+  field: string,
+): ErrorMessage[] {
+  const [error] = errors;
+  if (error === undefined) {
+    return [];
+  }
+  if (errors.length === 1) {
+    return [{ ...yearOutOfRange(error, seriesName), field }];
+  }
+  const { first, max, series } = error.params;
+  const years = errors.map((item) => item.params.year).toSorted((a, b) => a - b);
+  const text =
+    `Nepodporované ${yearList(years)}. Data řady ${seriesName(series)} jsou v této ` +
+    `datové verzi k dispozici pro roky ${String(first)}–${String(max)}.`;
+  return [{ field, text }];
+}
+
+/** Stands for the messages that are not listed. */
+function describeMore(count: number): string {
+  return `A ještě ${String(count)} ${plural(count, ['chyba', 'chyby', 'chyb'])}.`;
 }
 
 function seriesNotInVersion(
@@ -185,6 +214,8 @@ export {
   describeError,
   describeIgnored,
   describeMissingVersion,
+  describeMore,
+  describeYearsOutOfRange,
   LOAD_FAILED,
 };
-export type { ErrorFix, ErrorMessage };
+export type { ErrorFix, ErrorMessage, YearError };

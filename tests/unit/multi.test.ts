@@ -1,81 +1,21 @@
 /** UC-02 mode a) and its result, on the V0 data, without a browser. */
-import { readFile } from 'node:fs/promises';
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import type { createDataLoader } from '../../src/data/loader';
-import type { Manifest, SeriesFile } from '../../src/data/types';
-import { syncHistory } from '../../src/ui/history';
-import { multiMessages, rangeValues } from '../../src/ui/multi-model';
-import { createRenderer } from '../../src/ui/render';
-import { createStore } from '../../src/ui/store';
-import { defined } from './url-helpers';
-
-const V0 = '2026-12-14';
-const PAGE = `<div id="slot-alerts"></div><div id="slot-switcher"></div>
-<div id="slot-calculator"></div><footer id="site-footer"></footer>`;
-
-/** The files are validated by `npm run data:validate`, so the typed cast is safe. */
-async function read<T>(path: string): Promise<T> {
-  const parsed: unknown = JSON.parse(await readFile(`public/data/${path}`, 'utf8'));
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  return parsed as T;
-}
-
-const manifest = await read<Manifest>('manifest.json');
-const cpi = await read<SeriesFile>(`${V0}/cpi.json`);
-const loader: ReturnType<typeof createDataLoader> = {
-  manifest: () => Promise.resolve(manifest),
-  series: (versionId) =>
-    Promise.resolve({ found: true, series: cpi, earliestVersionId: versionId }),
-};
-
-async function setup(search: string) {
-  window.history.replaceState(null, '', `/${search}`);
-  document.body.innerHTML = PAGE;
-  const store = createStore({ loader });
-  let done = Promise.resolve();
-  store.subscribe(
-    createRenderer((patch, change) => {
-      done = store.update(patch, change);
-    }),
-  );
-  const dispose = syncHistory(store, window, vi.fn<(error: unknown) => void>());
-  onTestFinished(dispose);
-  await store.load(window.location.search);
-  return { store, settled: () => done };
-}
-
-const find = (selector: string): HTMLElement =>
-  defined(document.querySelector<HTMLElement>(selector) ?? undefined);
-const input = (): HTMLInputElement =>
-  defined(document.querySelector<HTMLInputElement>('#multi-values') ?? undefined);
-const singleAmount = (): HTMLInputElement =>
-  defined(document.querySelector<HTMLInputElement>('#single-value') ?? undefined);
-const select = (name: string): HTMLSelectElement =>
-  defined(document.querySelector<HTMLSelectElement>(`#multi-${name}`) ?? undefined);
-const plain = (value: string): string => value.replaceAll(' ', ' ');
-const text = (selector: string): string =>
-  plain(document.querySelector(selector)?.textContent ?? '');
-const sums = (): string[] =>
-  ['nominal', 'real'].map((kind) => text(`.multi-sum--${kind} .result__value`));
-const url = (): URLSearchParams => new URLSearchParams(window.location.search);
-const formValues = (): string[] => [
-  plain(input().value),
-  select('from').value,
-  select('to').value,
-  select('target').value,
-];
-
-function type(typed: string): void {
-  input().value = typed;
-  input().dispatchEvent(new Event('input'));
-}
-
-function choose(name: string, option: string): void {
-  select(name).value = option;
-  select(name).dispatchEvent(new Event('change'));
-}
-
-const AC_021 = `?mode=multi&values=2000-2026:1000&target=2026&data=${V0}`;
+import { describe, expect, it, vi } from 'vitest';
+import {
+  V0,
+  setup,
+  find,
+  input,
+  singleAmount,
+  select,
+  plain,
+  text,
+  sums,
+  url,
+  formValues,
+  type,
+  choose,
+  AC_021,
+} from './multi-helpers';
 
 describe('amounts by year', () => {
   it('shows both sums, the sentence, the table and the forecast label (AC-02.1)', async () => {
@@ -152,7 +92,7 @@ describe('amounts by year', () => {
     type('1,000.50');
     await settled();
 
-    expect(text('#multi-values-error')).toContain('„1.000.50“');
+    expect(text('#multi-values-error')).toContain('„1|000.50“');
     expect(input().value).toBe('1,000.50');
     expect(find('.multi-result .result')).toHaveProperty('hidden', true);
   });
@@ -214,33 +154,5 @@ describe('amounts by year', () => {
     await settled();
 
     expect([url().get('mode'), url().get('value')]).toStrictEqual(['single', 'abc']);
-  });
-});
-
-describe('multi model', () => {
-  it.each([
-    ['1 000,50', '2000-2001:1000.5'],
-    ['1,000.50', '2000-2001:1.000.50'],
-    ['', '2000-2001:'],
-  ])('writes the amount %j as one item', (typed, values) => {
-    expect(rangeValues('2000', '2001', typed)).toBe(values);
-  });
-
-  it.each([
-    ['', 'values', 'Zadejte aspoň jednu částku'],
-    ['&values=2000-2001:', 'values', 'Částka chybí'],
-    ['&values=2001-2000:1', 'to', 'Koncový rok je menší'],
-    ['&values=1980-2001:1', 'from', 'Rok 1980 není podporován'],
-    ['&values=2000-2099:1', 'to', 'není podporován'],
-  ])('puts the error of %j at the field %s', async (query, field, message) => {
-    const store = createStore({ loader });
-    const found = vi.fn<(at: string | undefined, text: string | undefined) => void>();
-    store.subscribe((model) => {
-      const [first] = multiMessages(model, String).form;
-      found(first?.field, first?.text);
-    });
-    await store.load(`?mode=multi${query}`);
-
-    expect(found).toHaveBeenCalledWith(field, expect.stringContaining(message));
   });
 });

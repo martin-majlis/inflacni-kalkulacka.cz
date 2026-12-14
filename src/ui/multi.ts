@@ -22,8 +22,9 @@ interface MultiScenario {
 function createMultiScenario(onChange: OnChange, onRow: OnRow): MultiScenario {
   let latest: ViewModel | undefined;
   const form = createMultiForm(onChange, () => {
-    if (latest !== undefined) {
-      onChange(uniformPatch(latest), 'commit');
+    const patch = latest && uniformPatch(latest);
+    if (patch !== undefined) {
+      onChange(patch, 'commit');
     }
   });
   const result = createMultiResult(onRow);

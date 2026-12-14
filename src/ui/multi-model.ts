@@ -2,16 +2,17 @@
 import type { MultiResult } from '../calc/multi';
 import type { SeriesFile, ValueStatus } from '../data/types';
 import { parseAmount } from '../format/parse';
-import { describeError } from '../texts/errors';
-import type { ErrorMessage } from '../texts/errors';
+import { describeError, describeMore, describeYearsOutOfRange } from '../texts/errors';
+import type { ErrorMessage, YearError } from '../texts/errors';
 import { multiTexts } from '../texts/sentences';
 import type { ResultTexts } from '../texts/sentences';
-import { DEFAULT_VALUE, DEFAULT_YEAR } from '../url/types';
+import { DEFAULT_YEAR } from '../url/types';
 import type { UrlError } from '../url/types';
-import { canonicalValues, formatAmount } from '../url/values';
+import { canonicalValues, formatAmount, parseValuesParam } from '../url/values';
 import { seriesFile } from './single-model';
 import type { ParamPatch, ViewModel } from './store';
 
+const MESSAGES_PER_FIELD = 3;
 /** One `values` item: `2000-2026:1000` (also a single year, `2000:1000`). */
 const ONE_ITEM = /^(?<from>\d{4})(?:-(?<to>\d{4}))?:(?<amount>[^,;\t\r\n]*)$/u;
 
@@ -25,6 +26,8 @@ interface Range {
 interface MultiInputs {
   /** Undefined when `values` is a list of different amounts (mode b, the table). */
   readonly range: Range | undefined;
+  /** The state is valid, so a list can be replaced without losing an amount unseen. */
+  readonly replaceable: boolean;
   readonly target: string;
 }
 
@@ -55,8 +58,8 @@ interface MultiMessages {
 /** `from-to:amount` as the form writes it; an invalid amount is kept, to be reported. */
 function rangeValues(from: string, to: string, text: string): string {
   const parsed = parseAmount(text);
-  // A comma separates items: `1,000.50` stays invalid with a dot too.
-  const amount = parsed.ok ? formatAmount(parsed.value) : text.replaceAll(/[,;]/gu, '.');
+  // `,` separates items, `;` and tab mean old lines; `|` keeps an invalid text invalid.
+  const amount = parsed.ok ? formatAmount(parsed.value) : text.replaceAll(/[,;\t\r\n]/gu, '|');
   return from === to ? `${from}:${amount}` : `${from}-${to}:${amount}`;
 }
 
@@ -76,16 +79,23 @@ function rangeOf(text: string): Range | undefined {
   return { from, to: to ?? from, amount: parsed.ok ? parsed.value : amount };
 }
 
+/** Mode a) for a text with nothing to lose: empty, one item, or no valid item at all. */
+function rangeOfInvalid(text: string, file: SeriesFile | undefined): Range | undefined {
+  const lost = text === '' || parseValuesParam(text).entries.length === 0;
+  return rangeOf(text) ?? (lost ? emptyRange(file, '') : undefined);
+}
+
 function multiInputs(model: ViewModel): MultiInputs {
   const { state } = model.parsed;
   const file = seriesFile(model);
   if (state?.mode === 'multi') {
-    return { range: rangeOf(canonicalValues(state.values)), target: String(state.target) };
+    const range = rangeOf(canonicalValues(state.values));
+    return { range, replaceable: true, target: String(state.target) };
   }
   const params = new URLSearchParams(model.query);
-  const text = (params.get('values') ?? '').trim();
   return {
-    range: text === '' ? emptyRange(file, '') : rangeOf(text),
+    range: rangeOfInvalid((params.get('values') ?? '').trim(), file),
+    replaceable: false,
     target: params.get('target') ?? String(file?.last_final_year ?? DEFAULT_YEAR),
   };
 }
@@ -120,9 +130,6 @@ function multiView(model: ViewModel): MultiView | undefined {
 
 /** The message of an error of `values` at the control of the same-amount form that causes it. */
 function rangeMessage(error: UrlError, message: ErrorMessage): ErrorMessage {
-  if (error.code === 'YEAR_OUT_OF_RANGE') {
-    return { ...message, field: error.params.year < error.params.first ? 'from' : 'to' };
-  }
   if (error.code !== 'VALUES_ITEM') {
     return message;
   }
@@ -142,11 +149,46 @@ function rangeMessage(error: UrlError, message: ErrorMessage): ErrorMessage {
   return message;
 }
 
+const isYearOfList = (error: UrlError): error is YearError =>
+  error.code === 'YEAR_OUT_OF_RANGE' && error.field === 'values';
+
+/** Years outside the series: one message, at `from` and `to` in the same-amount form. */
+function yearMessages(
+  errors: readonly YearError[],
+  inRange: boolean,
+  seriesName: (id: string) => string,
+): ErrorMessage[] {
+  const below = errors.filter(({ params }) => inRange && params.year < params.first);
+  const rest = errors.filter((error) => !below.includes(error));
+  return [
+    ...describeYearsOutOfRange(below, seriesName, 'from'),
+    ...describeYearsOutOfRange(rest, seriesName, inRange ? 'to' : 'values'),
+  ];
+}
+
+/** Drops repeated messages and keeps at most `MESSAGES_PER_FIELD` of one field. */
+function limited(messages: readonly ErrorMessage[]): ErrorMessage[] {
+  const kept: ErrorMessage[] = [];
+  for (const field of new Set(messages.map((message) => message.field))) {
+    const own = messages.filter((message) => message.field === field);
+    const unique = own.filter(
+      (one, at) => own.findIndex((other) => other.text === one.text) === at,
+    );
+    const hidden = unique.length - MESSAGES_PER_FIELD;
+    kept.push(...unique.slice(0, MESSAGES_PER_FIELD));
+    if (hidden > 0) {
+      kept.push({ field, text: describeMore(hidden) });
+    }
+  }
+  return kept;
+}
+
 function multiMessages(model: ViewModel, seriesName: (id: string) => string): MultiMessages {
   const { range } = multiInputs(model);
+  const { errors } = model.parsed;
   const form: ErrorMessage[] = [];
   const page: ErrorMessage[] = [];
-  for (const error of model.parsed.errors) {
+  for (const error of errors.filter((item) => !isYearOfList(item))) {
     const message = describeError(error, seriesName);
     if (error.field === 'target') {
       form.push(message);
@@ -156,22 +198,27 @@ function multiMessages(model: ViewModel, seriesName: (id: string) => string): Mu
       page.push(message);
     }
   }
-  return { form, page };
+  const years = errors.filter((error) => isYearOfList(error));
+  const inRange = range !== undefined;
+  (inRange ? form : page).push(...yearMessages(years, inRange, seriesName));
+  return { form: limited(form), page: limited(page) };
 }
 
-/** Replaces a list of different amounts by the same amount over its years. */
-function uniformPatch(model: ViewModel): ParamPatch {
+/** Replaces a valid list of different amounts by its first amount over its years. */
+function uniformPatch(model: ViewModel): ParamPatch | undefined {
   const { state } = model.parsed;
-  const entries = state?.mode === 'multi' ? state.values : [];
-  const fallback = emptyRange(seriesFile(model), DEFAULT_VALUE);
-  const [first] = entries;
-  const from = first === undefined ? fallback.from : String(first.year);
-  const to = String(entries.at(-1)?.year ?? fallback.to);
-  const amount = formatAmount(first?.amount ?? DEFAULT_VALUE);
+  if (state?.mode !== 'multi') {
+    return undefined;
+  }
+  const [first] = state.values;
+  const last = state.values.at(-1);
+  if (first === undefined || last === undefined) {
+    return undefined;
+  }
   return {
     mode: 'multi',
-    values: rangeValues(from, to, amount),
-    target: multiInputs(model).target,
+    values: rangeValues(String(first.year), String(last.year), formatAmount(first.amount)),
+    target: String(state.target),
   };
 }
 

@@ -24,6 +24,8 @@ import type { Change } from './store';
 
 const LIST_NOTE =
   'Částky se v jednotlivých letech liší. Úpravu po řádcích připravujeme; jednotlivé roky ukazuje tabulka.';
+const BROKEN_NOTE =
+  'Zadané částky po letech zůstávají beze změny. Výsledek se ukáže, až bude zadání bez chyb.';
 const REPLACE_LABEL = 'Nahradit stejnou částkou každý rok';
 
 interface MultiForm {
@@ -116,15 +118,37 @@ function layout({ amount, from, to, target }: Controls, list: HTMLElement) {
   return { form, range };
 }
 
+/** The note of a list of different amounts; the focus follows its button to the amount. */
+function createList(amount: HTMLInputElement, onReplace: () => void) {
+  const note = element('p', 'muted');
+  const replace = element('button', 'btn btn--secondary', REPLACE_LABEL);
+  replace.type = 'button';
+  let replaced = false;
+  replace.addEventListener('click', () => {
+    replaced = true;
+    onReplace();
+  });
+  const root = element('div', 'multi-list stack');
+  root.append(note, replace);
+  return {
+    element: root,
+    sync: ({ range, replaceable }: MultiInputs): void => {
+      root.hidden = range !== undefined;
+      note.textContent = replaceable ? LIST_NOTE : BROKEN_NOTE;
+      replace.hidden = !replaceable;
+      if (replaced && range !== undefined) {
+        replaced = false;
+        amount.focus();
+      }
+    },
+  };
+}
+
 function createMultiForm(onChange: OnChange, onReplace: () => void): MultiForm {
   const controls = createControls();
   const { amount, from, to, target } = controls;
-  const replace = element('button', 'btn btn--secondary', REPLACE_LABEL);
-  replace.type = 'button';
-  replace.addEventListener('click', onReplace);
-  const list = element('div', 'multi-list stack');
-  list.append(element('p', 'muted', LIST_NOTE), replace);
-  const { form, range } = layout(controls, list);
+  const list = createList(amount, onReplace);
+  const { form, range } = layout(controls, list.element);
   listen(form, controls, onChange);
 
   const fill = yearFiller([from, to, target]);
@@ -133,7 +157,6 @@ function createMultiForm(onChange: OnChange, onReplace: () => void): MultiForm {
     sync: (inputs, file, change) => {
       fill(yearOptions(file));
       range.hidden = inputs.range === undefined;
-      list.hidden = inputs.range !== undefined;
       to.dataset.lastFinal = String(file.last_final_year);
       to.dataset.to = inputs.range?.to ?? '';
       if (inputs.range !== undefined) {
@@ -141,6 +164,8 @@ function createMultiForm(onChange: OnChange, onReplace: () => void): MultiForm {
         selectYear(to, inputs.range.to);
         syncAmount(amount, inputs.range.amount, change);
       }
+      // After the fields are shown, so that the amount can take the focus.
+      list.sync(inputs);
       selectYear(target, inputs.target);
     },
     showErrors: errorPresenter(form, [amount, from, to, target]),

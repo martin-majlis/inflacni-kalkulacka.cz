@@ -92,19 +92,14 @@ class AddressBar {
 }
 
 /**
- * A scenario switch is written even when its inputs have errors: the address would otherwise keep
- * the scenario that was left, and a reload would show that one with other numbers (IKA-16 review).
- * A link with ignored items is never rewritten (UC-02/A5).
+ * A scenario switch is written even when there is no canonical URL (errors, ignored items): the
+ * address would otherwise keep the scenario that was left, and a reload would show that one with
+ * other numbers (IKA-16 review). The query is written as it is, so that nothing is lost.
  */
-function switchedQuery(
-  { query, parsed }: ViewModel,
-  win: Window,
-  change: Change,
-): string | undefined {
+function switchedQuery({ query }: ViewModel, win: Window, change: Change): string | undefined {
   const mode = new URLSearchParams(query).get('mode');
   const shown = new URLSearchParams(win.location.search).get('mode');
-  const switched = change === 'commit' && mode !== null && mode !== shown;
-  return switched && parsed.warnings.length === 0 ? query : undefined;
+  return change === 'commit' && mode !== shown ? query : undefined;
 }
 
 /**
