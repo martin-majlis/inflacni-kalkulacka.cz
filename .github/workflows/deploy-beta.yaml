@@ -57,12 +57,13 @@ jobs:
           mkdir dist/styleguide
           cp -r dist-styleguide/. dist/styleguide/
           # Vite copies public/ into every build; the app already has data/ and robots.txt.
-          rm -rf dist/styleguide/data dist/styleguide/robots.txt
+          rm -rf dist/styleguide/data dist/styleguide/robots.txt dist/styleguide/sitemap.xml
           # /beta/styleguide/ must open without a file name (nginx index.html).
           cp dist-styleguide/styleguide.html dist/styleguide/index.html
       - name: Check dist/ before upload
         run: |
           grep -q 'name="robots" content="noindex"' dist/index.html
+          ! grep -q 'rel="canonical"' dist/index.html || exit 1
           grep -q 'name="robots" content="noindex"' dist/styleguide/index.html
           test -f dist/data/manifest.json
       # Everything except data/**. Excluded files never enter the sync state,

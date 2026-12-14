@@ -1,0 +1,99 @@
+/**
+ * Title, description, `og:*`, `twitter:*` and canonical link by the result (NF-14, NF-15). Only
+ * for visitors and crawlers running JavaScript; the generic texts are in index.html.
+ */
+import { fmtKc } from '../format/number';
+import { multiView } from './multi-model';
+import { shareUrl } from './share';
+import { singleView } from './single-model';
+import type { ViewModel } from './store';
+
+const SITE_NAME = 'Inflační kalkulačka';
+
+interface PageTexts {
+  readonly title: string;
+  readonly description: string;
+}
+
+const estimate = (isEstimate: boolean): string => (isEstimate ? ' (odhad)' : '');
+
+/** Undefined when there is no result, so that the generic texts apply. */
+function resultTexts(model: ViewModel): PageTexts | undefined {
+  const { state } = model.parsed;
+  const single = singleView(model);
+  if (state?.mode === 'single' && single !== undefined) {
+    const { headline, sentence, forecastNote } = single.texts;
+    const from = `${fmtKc(state.value)} z roku ${String(state.year)}`;
+    const to = `${headline} v roce ${String(single.target)}${estimate(forecastNote !== null)}`;
+    return { title: `${from} = ${to} | ${SITE_NAME}`, description: sentence };
+  }
+  const multi = multiView(model);
+  const first = multi?.rows[0]?.year;
+  const last = multi?.rows.at(-1)?.year;
+  if (multi === undefined || first === undefined || last === undefined) {
+    return undefined;
+  }
+  const { headline, sentence, forecastNote } = multi.texts;
+  const period = first === last ? `z roku ${String(first)}` : `z let ${first}–${last}`;
+  const to = `${headline} v cenách roku ${String(multi.target)}${estimate(forecastNote !== null)}`;
+  return { title: `Částky ${period} = ${to} | ${SITE_NAME}`, description: sentence };
+}
+
+/** An attribute that names a tag of the head, as `['property', 'og:title']`. */
+type Name = readonly [key: 'name' | 'property' | 'rel', value: string];
+
+/** Sets `attribute` of a tag of the head, created when the page (the beta one) has none. */
+function setInHead(
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the DOM is mutable
+  doc: Document,
+  [key, value]: Name,
+  [attribute, content]: readonly [string, string],
+): void {
+  const tag = key === 'rel' ? 'link' : 'meta';
+  let node = doc.head.querySelector(`${tag}[${key}="${value}"]`);
+  if (node === null) {
+    node = doc.createElement(tag);
+    node.setAttribute(key, value);
+    doc.head.append(node);
+  }
+  node.setAttribute(attribute, content);
+}
+
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the DOM is mutable
+function write(doc: Document, { title, description }: PageTexts, url: string): void {
+  doc.title = title;
+  const tags: readonly (readonly [Name, string])[] = [
+    [['name', 'description'], description],
+    [['property', 'og:title'], title],
+    [['property', 'og:description'], description],
+    [['property', 'og:url'], url],
+    [['name', 'twitter:title'], title],
+    [['name', 'twitter:description'], description],
+  ];
+  for (const [name, content] of tags) {
+    setInHead(doc, name, ['content', content]);
+  }
+  setInHead(doc, ['rel', 'canonical'], ['href', url]);
+}
+
+/**
+ * A store listener. The address is that of the page (so `/beta/` stays) with the query of the
+ * result; without a result it is the bare page with the texts of index.html.
+ */
+function createMetaUpdater(
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the DOM is mutable
+  doc: Document,
+  win: Readonly<{ location: Readonly<{ origin: string; pathname: string }> }>,
+): (model: ViewModel) => void {
+  const generic: PageTexts = {
+    title: doc.title,
+    description:
+      doc.head.querySelector('meta[name="description"]')?.getAttribute('content') ?? SITE_NAME,
+  };
+  return (model) => {
+    const page = `${win.location.origin}${win.location.pathname}`;
+    write(doc, resultTexts(model) ?? generic, shareUrl(model, page) ?? page);
+  };
+}
+
+export { createMetaUpdater };
