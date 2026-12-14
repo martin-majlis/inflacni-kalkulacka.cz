@@ -10,6 +10,16 @@ const spaced = (text: string): string => text.replaceAll(' ', ' ');
 
 const wage: SeriesFile = { ...wageFile, short_name: 'průměrné mzdy', terms: 'level_growth' };
 
+const fallingWage: SeriesFile = {
+  ...wage,
+  values: Object.fromEntries(
+    Array.from({ length: 26 }, (_, i): [string, { v: number }] => [
+      String(2000 + i),
+      { v: 40_000 - i * 1200 },
+    ]),
+  ),
+};
+
 type Value = readonly [year: number, amount: number];
 
 interface Options {
@@ -26,7 +36,7 @@ function texts(pair: readonly [Value, Value], options: Options = {}): GrowthText
     b: { year: yearB, amount: amountB },
     target,
   };
-  return growthTexts(growth(request, buildSeries(file)), request, file);
+  return growthTexts(growth(request, buildSeries(file)), target, file);
 }
 
 const sentence = (...input: Parameters<typeof texts>): string => spaced(texts(...input).sentence);
@@ -86,7 +96,7 @@ describe('growth texts (UC-04)', () => {
     [
       [2025, 46_000],
       [2015, 30_000],
-      'Hodnota klesla nominálně o 34,8 %, ale po započtení inflace (ceny −35,7 %) reálně vzrostla o 1,4 %.',
+      'Hodnota vzrostla nominálně o 53,3 %, ale po započtení inflace (ceny +55,5 %) reálně klesla o 1,4 %.',
     ],
     [
       [2015, 30_000],
@@ -126,7 +136,7 @@ describe('growth texts (UC-04)', () => {
 
     expect(spaced(result.headline)).toBe('+46 000 Kč');
     expect(spaced(result.sentence)).toBe(
-      'Hodnota vzrostla o 46 000 Kč nominálně; po započtení inflace (ceny +55,5 %) reálně vzrostla o 46 000 Kč (v cenách roku 2025). Procentní změnu nelze spočítat, protože výchozí částka je nulová.',
+      'Hodnota nominálně vzrostla o 46 000 Kč; po započtení inflace (ceny +55,5 %) reálně vzrostla o 46 000 Kč v cenách roku 2025. Procentní změnu nelze spočítat, protože výchozí částka je nulová.',
     );
     expect(spaced(result.nominalLine)).toBe('Nominální změna: +46 000 Kč (nelze spočítat %).');
     expect(spaced(result.realLine)).toContain('Reálná změna: +46 000 Kč.');
@@ -139,7 +149,7 @@ describe('growth texts (UC-04)', () => {
         [2025, 100],
       ]),
     ).toBe(
-      'Obě částky jsou z roku 2025, proto se porovnávají přímo: hodnota reálně i nominálně vzrostla o 100 Kč. Procentní změnu nelze spočítat, protože výchozí částka je nulová.',
+      'Obě částky jsou z roku 2025, proto se porovnávají přímo v korunách roku 2025: hodnota vzrostla o 100 Kč. Procentní změnu nelze spočítat, protože výchozí částka je nulová.',
     );
   });
 
@@ -149,7 +159,9 @@ describe('growth texts (UC-04)', () => {
         [2015, 0],
         [2025, 0],
       ]),
-    ).toContain('Hodnota se nezměnila nominálně;');
+    ).toBe(
+      'Hodnota se nominálně nezměnila; po započtení inflace (ceny +55,5 %) se reálně nezměnila v cenách roku 2025. Procentní změnu nelze spočítat, protože výchozí částka je nulová.',
+    );
   });
 
   it('does not say "reálně" for wages of one year', () => {
@@ -181,16 +193,40 @@ describe('growth texts (UC-04)', () => {
     ).toContain('výchozí částka je záporná.');
   });
 
-  it('speaks of estimated years in the future tense', () => {
-    const result = texts([
-      [2025, 1000],
-      [2027, 1100],
-    ]);
+  it.each<[string, Value, Value]>([
+    ['vzrostla nominálně o 60,0 %', [2015, 30_000], [2026, 48_000]],
+    ['vzrostla nominálně o 10,0 %', [2025, 1000], [2027, 1100]],
+  ])('keeps the past tense over estimated years: %s', (start, a, b) => {
+    const result = sentence([a, b]);
 
-    expect(spaced(result.sentence)).toMatch(
-      /^Hodnota vzroste nominálně o 10,0 %, a i po započtení odhadované inflace \(ceny \+4,2 %\) reálně vzroste o 5,5 % \(rok 2026 podle prognózy .+, rok 2027 při předpokládané inflaci 2 %\)\.$/u,
+    expect(result).toContain(`Hodnota ${start}, `);
+    expect(result).toContain('po započtení odhadované inflace');
+    expect(result).toMatch(/\(.*prognózy.*\)\.$/u);
+  });
+
+  it('adds no estimate to amounts of one year with another target (S1)', () => {
+    const pair = [
+      [2025, 0],
+      [2025, 100],
+    ] as const;
+    const result = texts(pair, { target: 2030 });
+
+    expect(spaced(result.sentence)).toBe(
+      'Obě částky jsou z roku 2025, proto se porovnávají přímo v korunách roku 2025: hodnota vzrostla o 100 Kč. Procentní změnu nelze spočítat, protože výchozí částka je nulová.',
     );
-    expect(result.forecastNote?.label).toBe('odhad');
+    expect(spaced(result.realLine)).toContain('Reálná změna: +111 Kč.');
+    expect(result.forecastNote).not.toBeNull();
+  });
+
+  it('ends the first sentence with the estimate when there is no percentage (S2)', () => {
+    const pair = [
+      [2025, 0],
+      [2027, 100],
+    ] as const;
+
+    expect(sentence(pair)).toMatch(
+      /v cenách roku 2027 \(rok 2026 podle prognózy .+\)\. Procentní změnu nelze spočítat, protože výchozí částka je nulová\.$/u,
+    );
   });
 
   it('marks only the amounts when just the target is estimated', () => {
@@ -227,6 +263,17 @@ describe('growth texts (UC-04)', () => {
     expect(Object.values(result).join(' ')).not.toMatch(/reáln|inflac|cen/iu);
   });
 
+  it('compares wages with the average wage in the explanation', () => {
+    const pair = [
+      [2000, 1000],
+      [2025, 3000],
+    ] as const;
+
+    expect(texts(pair, { file: wage }).explanation).toContain(
+      'rychleji, nebo pomaleji než průměrné mzdy.',
+    );
+  });
+
   it('speaks of the course of a falling series', () => {
     expect(
       sentence(
@@ -234,7 +281,7 @@ describe('growth texts (UC-04)', () => {
           [2025, 1000],
           [2000, 1000],
         ],
-        { file: wage },
+        { file: fallingWage },
       ),
     ).toContain('vzhledem k vývoji průměrné mzdy (−75,0 %) vzrostla o 300,0 %');
   });

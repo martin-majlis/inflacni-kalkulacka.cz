@@ -394,6 +394,7 @@ Režim zadání (a/b) se z `values` odvodí: obsahuje-li `values` jedinou polož
 - **A1 – víc než 2 hodnoty** (časová řada, např. rozpočet po letech): vstup jako v UC-02 (`values`) a cíl „vývoj v reálných cenách“; výstup = řada přepočtená na ceny roku T + identifikace reálného maxima („reálně nejvyšší hodnota byla v roce 2009“). → **F2** (sdílí vstup s UC-02, jiný výstup; parametr `mode=trend`).
 - **A2 – rok A = rok B:** reálná = nominální změna.
 - **A3 – hodnota A = 0:** procentní změna se nezobrazí („nelze spočítat %“).
+- **A4 – rok A > rok B:** změna se počítá i popisuje od dřívějšího roku k pozdějšímu („hodnota A“ je pak částka dřívějšího roku). Pořadí v URL se nemění a výchozí `target` zůstává rok B. Při stejném roku (A2) platí zadané pořadí.
 
 #### Výstupy
 

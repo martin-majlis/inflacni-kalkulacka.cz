@@ -11,8 +11,13 @@ interface GrowthRequest {
   readonly target: number;
 }
 
-/** All numbers are unrounded; percentages are in percent. */
+/**
+ * All numbers are unrounded; percentages are in percent. A is the value of the earlier year and B of
+ * the later one, whatever their order in the request; values of one year keep their order.
+ */
 interface GrowthResult {
+  readonly a: Entry;
+  readonly b: Entry;
   /** `B − A`, in the crowns of the two values. */
   readonly nominalAbs: number;
   /** `(B − A) / A`; null when `hasPercent` is false. */
@@ -55,6 +60,11 @@ interface Percentages {
   readonly avgAnnualRealPct: number | null;
 }
 
+/** The two values from the earlier year to the later one (UC-04 A4). */
+function byYear({ a, b, target }: GrowthRequest): GrowthRequest {
+  return a.year > b.year ? { a: b, b: a, target } : { a, b, target };
+}
+
 /** Null when A is not positive or so small that the percentages overflow. */
 function percentages({ a, b }: GrowthRequest, k: number): Percentages | null {
   const ratio = b.amount / (a.amount * k);
@@ -63,7 +73,7 @@ function percentages({ a, b }: GrowthRequest, k: number): Percentages | null {
   if (a.amount <= 0 || !Number.isFinite(nominalPct) || !Number.isFinite(realPct)) {
     return null;
   }
-  const span = Math.abs(b.year - a.year);
+  const span = b.year - a.year;
   const annual = span === 0 || ratio < 0 ? null : (ratio ** (1 / span) - 1) * 100;
   return { nominalPct, realPct, avgAnnualRealPct: annual };
 }
@@ -73,13 +83,16 @@ function percentages({ a, b }: GrowthRequest, k: number): Percentages | null {
  * for years outside the series (validate first with `validateRequest`).
  */
 function growth(request: GrowthRequest, series: Series): GrowthResult {
-  const { a, b, target } = request;
+  const ordered = byYear(request);
+  const { a, b, target } = ordered;
   const k = coefficient(series, a.year, b.year);
   const aInTargetPrices = a.amount * coefficient(series, a.year, target);
   const bInTargetPrices = b.amount * coefficient(series, b.year, target);
-  const percent = percentages(request, k);
+  const percent = percentages(ordered, k);
   const forecastYears = flaggedBetween(series, a.year, b.year, target);
   return {
+    a,
+    b,
     nominalAbs: b.amount - a.amount,
     nominalPct: percent?.nominalPct ?? null,
     aInTargetPrices,

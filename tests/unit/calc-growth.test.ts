@@ -77,12 +77,18 @@ describe('growth (UC-04)', () => {
     expect(result.realPct).toBeLessThan(-100);
   });
 
-  it('works backwards when A is the later year', () => {
-    const result = growth({ a: B, b: A, target: 2015 }, cpi);
+  it('computes from the earlier year to the later one (A4)', () => {
+    const reversed = growth({ a: B, b: A, target: 2015 }, cpi);
 
-    expect(result.nominalPct).toBeCloseTo(-34.783, 2);
-    expect(result.priceChangePct).toBeCloseTo(-35.693, 2);
-    expect(result.realPct).toBeCloseTo(1.416, 2);
+    expect(reversed).toStrictEqual(growth({ a: A, b: B, target: 2015 }, cpi));
+    expect(reversed).toMatchObject({ a: A, b: B });
+  });
+
+  it('keeps the order of two values of one year', () => {
+    const a = { year: 2025, amount: 150 };
+    const result = growth({ a, b: { year: 2025, amount: 100 }, target: 2025 }, cpi);
+
+    expect(result).toMatchObject({ a, nominalAbs: -50 });
   });
 
   it('flags only the amounts when just the target is estimated', () => {
