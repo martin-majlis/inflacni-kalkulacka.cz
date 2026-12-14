@@ -31,7 +31,7 @@
   margin-top: var(--space-2);
 }
 
-.single-result > [hidden] + * {
+.single-result > [hidden]:first-child + * {
   margin-top: 0;
 }
 

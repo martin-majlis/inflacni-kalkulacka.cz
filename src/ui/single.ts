@@ -2,6 +2,7 @@
 import type { ErrorMessage } from '../texts/errors';
 import { element } from './dom';
 import type { OnFix } from './errors';
+import { createSingleChartPanel } from './single-chart';
 import { createSingleForm } from './single-form';
 import type { OnChange } from './single-form';
 import { formInputs, seriesFile, singleView } from './single-model';
@@ -24,7 +25,8 @@ interface SingleScenario {
 
 function createSingleScenario(onChange: OnChange): SingleScenario {
   const form = createSingleForm(onChange);
-  const result = createResultPanel();
+  const chart = createSingleChartPanel();
+  const result = createResultPanel(chart.element);
   const root = element('div', 'calc__grid');
   root.append(form.element, result.element);
   return {
@@ -35,7 +37,9 @@ function createSingleScenario(onChange: OnChange): SingleScenario {
         form.sync(formInputs(model), file, change);
       }
       form.showErrors(messages, onFix);
-      result.show(singleView(model));
+      const view = singleView(model);
+      result.show(view);
+      chart.show(view?.chart);
     },
   };
 }

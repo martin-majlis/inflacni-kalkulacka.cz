@@ -129,6 +129,12 @@
   },
   "overrides": [
     {
+      "files": ["src/chart/**"],
+      "rules": {
+        "typescript/prefer-readonly-parameter-types": "off"
+      }
+    },
+    {
       "files": ["scripts/**"],
       "env": { "node": true },
       "rules": {

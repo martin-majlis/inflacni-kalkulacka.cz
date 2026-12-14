@@ -43,6 +43,8 @@ jobs:
         run: npm run test:coverage
       - name: Build
         run: npm run build
+      - name: Check bundle size budget
+        run: npm run size
       - name: Report dist size
         run: scripts/ci/dist-size.sh dist
       - name: Validate data
