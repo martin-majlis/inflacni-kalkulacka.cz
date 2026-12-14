@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "2026-12-20",
+  "published": "2026-12-20",
+  "updated": "2026-12-20",
+  "changelog": ["Testovací sada TEST-W: vymyšlená mzda, nikdy se nepublikuje."],
+  "series": {
+    "cpi": {
+      "file": "cpi.json"
+    },
+    "wage": {
+      "file": "wage.json"
+    }
+  }
+}

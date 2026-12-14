@@ -142,6 +142,8 @@ function singleTexts(
   }
   const dictionary = dictionaryOf(series);
   const forecastNote = forecastNoteOf(series, result.forecastYears);
+  // Coefficient from the earlier year to the later one.
+  const forward = to > from ? result.k : 1 / result.k;
   const words: SingleWording = {
     amount: fmtKc(amount),
     value: amount,
@@ -152,6 +154,7 @@ function singleTexts(
     estimate: result.hasForecast,
     fromEstimated: isEstimated(series, from),
     toEstimated: isEstimated(series, to),
+    grew: forward >= 1,
   };
   return {
     headline,
@@ -159,7 +162,7 @@ function singleTexts(
     secondary: dictionary.singleSecondary({
       first: Math.min(from, to),
       last: Math.max(from, to),
-      k: to > from ? result.k : 1 / result.k,
+      k: forward,
       name: series.short_name,
       estimate: result.hasForecast,
     }),
@@ -194,6 +197,7 @@ function multiTexts(result: MultiResult, target: number, series: TextSeries): Re
     target,
     name: series.short_name,
     estimate: result.hasForecast,
+    grew: result.rows.every(({ year, k }: MultiRow) => (year < target ? k >= 1 : k <= 1)),
   };
   // A percentage of a negative sum would contradict the sign of the difference.
   const share =

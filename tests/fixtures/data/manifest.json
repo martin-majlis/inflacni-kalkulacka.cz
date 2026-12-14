@@ -8,6 +8,12 @@
       "note": "První verze (V0): převzato z původní tabulky."
     },
     {
+      "id": "2026-12-20",
+      "published": "2026-12-20",
+      "series": ["cpi", "wage"],
+      "note": "Testovací sada TEST-W: CPI jako V0, vymyšlená mzda."
+    },
+    {
       "id": "2027-01-20",
       "published": "2027-01-20",
       "series": ["cpi"],

@@ -19,6 +19,7 @@ function seriesMeta(file: SeriesFile): SeriesMeta {
     firstYear: file.first_year,
     lastFinalYear: file.last_final_year,
     maxYear: file.max_year,
+    convertible: file.uses?.includes('convert') ?? true,
   };
 }
 
