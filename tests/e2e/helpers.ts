@@ -66,11 +66,103 @@ function singleForm(page: Page) {
   };
 }
 
+/**
+ * NF-11: result and URL are updated this soon after the last change. A slow development machine
+ * (Raspberry Pi) may need a higher limit; CI keeps the default.
+ */
+const UPDATE_LIMIT_MS = Number(process.env.E2E_UPDATE_LIMIT_MS ?? '200');
+
+/**
+ * Time from the `input` or `change` event of `change` until the result and the URL are the
+ * expected ones, measured in the page.
+ */
+async function updateTime(
+  page: Page,
+  change: () => Promise<unknown>,
+  expected: { readonly result: string; readonly query: string },
+): Promise<number> {
+  await page.evaluate(() => {
+    for (const type of ['input', 'change']) {
+      document.addEventListener(
+        type,
+        () => {
+          document.body.dataset.changedAt ??= String(performance.now());
+        },
+        { capture: true, once: true },
+      );
+    }
+  });
+  // Polls in every frame from before the change.
+  const measured = page.waitForFunction(
+    ({ result, query }) => {
+      const shown = [...document.querySelectorAll<HTMLElement>('.result__value')].some(
+        (node) => node.offsetParent !== null && node.textContent.replaceAll(/\s/gu, ' ') === result,
+      );
+      const { changedAt } = document.body.dataset;
+      return changedAt !== undefined && shown && location.search.includes(query)
+        ? performance.now() - Number(changedAt)
+        : false;
+    },
+    expected,
+    { polling: 'raf' },
+  );
+  await change();
+  const handle = await measured;
+  return Number(await handle.jsonValue());
+}
+
+/** Puts `text` on the real clipboard and pastes it into `target`; works in every engine. */
+async function pasteInto(page: Page, target: Locator, text: string): Promise<void> {
+  await page.evaluate((value) => {
+    const source = document.createElement('textarea');
+    source.id = 'e2e-clipboard';
+    source.value = value;
+    document.body.append(source);
+    source.select();
+  }, text);
+  await page.keyboard.press('ControlOrMeta+c');
+  await page.locator('#e2e-clipboard').evaluate((node) => {
+    node.remove();
+  });
+  await target.focus();
+  await page.keyboard.press('ControlOrMeta+v');
+}
+
+/** What is on the clipboard, read by pasting it: reading it directly needs Chromium. */
+async function clipboardText(page: Page): Promise<string> {
+  await page.evaluate(() => {
+    const sink = document.createElement('textarea');
+    sink.id = 'e2e-clipboard';
+    document.body.append(sink);
+    sink.focus();
+  });
+  await page.keyboard.press('ControlOrMeta+v');
+  const sink = page.locator('#e2e-clipboard');
+  const text = await sink.inputValue();
+  await sink.evaluate((node) => {
+    node.remove();
+  });
+  return text;
+}
+
 /** Presses "copy link" and returns what went to the clipboard. */
 async function copyLink(page: Page): Promise<string> {
   await page.getByRole('button', { name: 'Kopírovat odkaz' }).click();
   await expect(page.getByText('Odkaz zkopírován')).toBeVisible();
-  return page.evaluate(() => navigator.clipboard.readText());
+  return clipboardText(page);
 }
 
-export { collectErrors, copyLink, messages, NEWER_ID, onlyV0, queryOf, results, singleForm, test };
+export {
+  collectErrors,
+  copyLink,
+  messages,
+  NEWER_ID,
+  onlyV0,
+  pasteInto,
+  queryOf,
+  results,
+  singleForm,
+  test,
+  UPDATE_LIMIT_MS,
+  updateTime,
+};

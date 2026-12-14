@@ -21,7 +21,6 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     locale: 'cs-CZ',
-    permissions: ['clipboard-read', 'clipboard-write'],
     trace: isCi ? 'retain-on-failure' : 'off',
   },
   projects: [
@@ -29,9 +28,13 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
+        permissions: ['clipboard-read', 'clipboard-write'],
         ...(executablePath === undefined ? {} : { launchOptions: { executablePath } }),
       },
     },
+    // NF-29: only in the nightly run (`.github/workflows/nightly.yaml`).
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
   ],
   webServer: {
     command: `npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,

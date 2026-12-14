@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints raw and gzip sizes of the built assets in dist/ (informational; budgets come with IKA-23).
+# Prints raw and gzip sizes of the built assets in dist/ (informational; the budgets are in the `size-limit` key of package.json).
 set -euo pipefail
 cd "${1:-dist}"
 du -sh .

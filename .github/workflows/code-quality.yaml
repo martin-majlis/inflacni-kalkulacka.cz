@@ -98,6 +98,33 @@ jobs:
             test-results/
           retention-days: 7
 
+  # Report only (NF-10): no assertions, and a failure does not block the pull request.
+  lighthouse:
+    name: Lighthouse (mobile, report only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install npm dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      # The mobile preset with throttling is the default of Lighthouse.
+      - name: Lighthouse CI
+        uses: treosh/lighthouse-ci-action@f7e634c1119b73c70851271c2182a2be93d762a1 # v13
+        with:
+          configPath: ./lighthouserc.json
+          uploadArtifacts: true
+
   build:
     runs-on: ubuntu-24.04
 
