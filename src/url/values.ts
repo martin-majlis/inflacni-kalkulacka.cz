@@ -45,7 +45,8 @@ interface ParsedParam {
   readonly errors: (ItemError | LineError)[];
 }
 
-const YEAR = /^\d{4}$/u;
+/** PHP `is_numeric` for a year (spaces already removed). */
+const LEGACY_YEAR = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/iu;
 const YEARS = /^(?<from>\d{4})(?:-(?<to>\d{4}))?$/u;
 const LINE_BREAK = /\r\n|\n|\r/u;
 const WHITESPACE = /\s+/gu;
@@ -129,11 +130,14 @@ function parseLine(line: string): Entry | ValuesErrorCode {
     return 'format';
   }
   const yearCompact = yearText.replaceAll(WHITESPACE, '');
-  if (!YEAR.test(yearCompact)) {
+  // Like PHP `is_numeric` + `intval`: `2000.0`, `02000`, `2000.9` (truncated), `2e3`; the range is
+  // checked later by `validateEntries`.
+  const year = LEGACY_YEAR.test(yearCompact) ? Math.trunc(Number(yearCompact)) + 0 : Number.NaN;
+  if (!Number.isFinite(year)) {
     return 'bad_year';
   }
   const amount = parseAmount(amountText);
-  return amount.ok ? { year: Number(yearCompact), amount: amount.value } : amount.code;
+  return amount.ok ? { year, amount: amount.value } : amount.code;
 }
 
 /**

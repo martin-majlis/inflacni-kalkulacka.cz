@@ -35,6 +35,11 @@ $scenarios = array(
     ),
     array('id' => 'duplicate-years', 'target' => 2025, 'text' => "2005;1000\n2005;500\n2000;1000\n2005;250,5"),
     array('id' => 'target-before-all', 'target' => 1995, 'text' => "2000;1000\r\n2010;2000\r\n2020;3000"),
+    array(
+        'id' => 'numeric-year-forms',
+        'target' => 2025,
+        'text' => "2000.0;1000\n02001;500\n 2002 ;250\n2 003;1000\n2004.9;300\n2005;,5\n2006;.5\n2007;5.\n2008;1000,",
+    ),
     array('id' => 'target-in-forecast', 'target' => 2030, 'text' => "1993;1000\n2026;1000\n2030;1000"),
 );
 

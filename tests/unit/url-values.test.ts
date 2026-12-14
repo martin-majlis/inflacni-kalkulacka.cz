@@ -8,6 +8,7 @@ import {
   duplicateYears,
   formatAmount,
   parseCanonicalValues,
+  parseLines,
   validateEntries,
 } from '../../src/url/values';
 
@@ -173,6 +174,15 @@ describe('validateEntries', () => {
 
   it('accepts years in range', () => {
     expect(validateEntries([{ year: 1993, amount: 1 }], 2033, meta)).toStrictEqual([]);
+  });
+
+  it('leaves the range of legacy years to validation', () => {
+    const { entries } = parseLines('99;1\n20000;1');
+
+    expect(validateEntries(entries, 2000, meta).map((e) => e.code)).toStrictEqual([
+      'YEAR_OUT_OF_RANGE',
+      'YEAR_OUT_OF_RANGE',
+    ]);
   });
 
   it('reports each out-of-range year once and the target', () => {

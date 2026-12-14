@@ -40,8 +40,11 @@ describe('parseLines', () => {
     ['2000;1,000.5', 'ambiguous'],
     ['2000;1e20', 'invalid'],
     ['2000;2000000000000000', 'too_large'],
-    ['99;5', 'bad_year'],
-    ['20000;5', 'bad_year'],
+    ['x2000;5', 'bad_year'],
+    ['2000,5;5', 'bad_year'],
+    ['1e999;5', 'bad_year'],
+    ['-;5', 'bad_year'],
+    ['.;5', 'bad_year'],
     [';5', 'bad_year'],
   ])('reports %j as %s with its line number', (line, reason) => {
     const parsed = parseLines(`\n2020;1\n${line}`);
@@ -103,5 +106,32 @@ describe('parseValuesParam', () => {
     expect(parseValuesParam('x;1').errors).toStrictEqual([
       { line: 1, reason: 'bad_year', text: 'x;1' },
     ]);
+  });
+});
+
+describe('parseLines legacy years (PHP is_numeric + intval)', () => {
+  it.each([
+    ['2000.0;1000', 2000],
+    ['2000.9;1000', 2000],
+    ['2000.;1000', 2000],
+    ['02000;1000', 2000],
+    [' 2000 ;1000', 2000],
+    ['2 000;1000', 2000],
+    ['+2000;1000', 2000],
+    ['2e3;1000', 2000],
+    ['2000.5e0;1000', 2000],
+    ['-0.5;1000', 0],
+    ['99;1000', 99],
+    ['20000;1000', 20_000],
+    ['-5;1000', -5],
+  ])('accepts %j as year %s', (line, year) => {
+    expect(parseLines(line)).toStrictEqual({ entries: [{ year, amount: 1000 }], errors: [] });
+  });
+
+  it('accepts amounts like PHP: .5, ,5, 5. and 1000,', () => {
+    const { entries, errors } = parseLines('2000;,5\r\n2001;.5\r\n2002;5.\r\n2003;1000,');
+
+    expect(errors).toStrictEqual([]);
+    expect(entries.map((e) => e.amount)).toStrictEqual([0.5, 0.5, 5, 1000]);
   });
 });
