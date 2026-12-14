@@ -3,6 +3,7 @@
  * for visitors and crawlers running JavaScript; the generic texts are in index.html.
  */
 import { fmtKc } from '../format/number';
+import { PARAMS } from '../url/types';
 import { multiView } from './multi-model';
 import { shareUrl } from './share';
 import { singleView } from './single-model';
@@ -76,9 +77,16 @@ function write(doc: Document, { title, description }: PageTexts, url: string): v
   setInHead(doc, ['rel', 'canonical'], ['href', url]);
 }
 
+/** Opened without any calculator parameter (`utm_*` and the like do not count). */
+function isHomePage({ query }: ViewModel): boolean {
+  const params = new URLSearchParams(query);
+  return PARAMS.every((name) => !params.has(name));
+}
+
 /**
  * A store listener. The address is that of the page (so `/beta/` stays) with the query of the
- * result; without a result it is the bare page with the texts of index.html.
+ * result. It is the bare page for the home page, as in index.html and the sitemap (NF-15), and
+ * without a result, when the texts are those of index.html too.
  */
 function createMetaUpdater(
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the DOM is mutable
@@ -92,7 +100,8 @@ function createMetaUpdater(
   };
   return (model) => {
     const page = `${win.location.origin}${win.location.pathname}`;
-    write(doc, resultTexts(model) ?? generic, shareUrl(model, page) ?? page);
+    const url = isHomePage(model) ? page : (shareUrl(model, page) ?? page);
+    write(doc, resultTexts(model) ?? generic, url);
   };
 }
 

@@ -80,6 +80,25 @@ describe('createMetaUpdater', () => {
     expect(doc.head.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
   });
 
+  it.each(['', '?utm_source=x'])(
+    'keeps the bare page as the canonical one when opened with "%s"',
+    async (search) => {
+      const { doc, store } = setup('/beta/');
+      await store.load(search);
+
+      expect(canonicalOf(doc)).toBe(`${ORIGIN}/beta/`);
+      expect(attribute(doc, 'meta[property="og:url"]')).toBe(`${ORIGIN}/beta/`);
+    },
+  );
+
+  it('names the parameters once something is changed on the home page', async () => {
+    const { doc, store } = setup();
+    await store.load('');
+    await store.update({ year: '2001' }, 'commit');
+
+    expect(canonicalOf(doc)).toContain('&year=2001&');
+  });
+
   it('keeps the path of the beta and labels an estimate', async () => {
     const { doc, store } = setup('/beta/');
     await store.load('?mode=single&value=1000&year=2000&target=2030&utm_source=x');
