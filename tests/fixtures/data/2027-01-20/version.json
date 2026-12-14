@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "id": "2027-01-20",
+  "published": "2027-01-20",
+  "updated": "2027-01-20",
+  "changelog": ["Testovací verze: vymyšlené hodnoty 2024 a 2025, nikdy se nepublikuje."],
+  "series": { "cpi": { "file": "cpi.json" } }
+}

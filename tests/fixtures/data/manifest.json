@@ -6,6 +6,12 @@
       "published": "2026-12-14",
       "series": ["cpi"],
       "note": "První verze (V0): převzato z původní tabulky."
+    },
+    {
+      "id": "2027-01-20",
+      "published": "2027-01-20",
+      "series": ["cpi"],
+      "note": "Testovací verze."
     }
   ]
 }

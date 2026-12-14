@@ -137,7 +137,8 @@ describe('amounts by year', () => {
 
     expect(text('#slot-alerts')).toContain('1 řádek byl ignorován.');
     expect(sums()[0]).toBe('3 000 Kč');
-    expect(window.location.search).toBe(legacy);
+    // UC-03 A3: only the data version is added, the ignored line is kept.
+    expect(window.location.search).toBe(`${legacy}&data=${V0}`);
 
     choose('target', '2010');
     await settled();
