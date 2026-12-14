@@ -55,6 +55,11 @@
   background: linear-gradient(135deg, var(--color-nominal) 50%, var(--color-real) 50%);
 }
 
+.footer a {
+  display: inline-block;
+  padding-block: var(--space-1);
+}
+
 .site-nav {
   display: flex;
   flex-wrap: wrap;
@@ -135,6 +140,7 @@
 }
 
 .footer {
+  margin-top: auto;
   padding-block: var(--space-6);
   border-top: 1px solid var(--color-border);
 
@@ -149,6 +155,23 @@
   gap: var(--space-3);
   width: min(100% - 2 * var(--space-4), var(--page-width));
   margin-inline: auto;
+}
+
+.footer__heading {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+  letter-spacing: 0;
+}
+
+.footer code {
+  white-space: nowrap;
+}
+
+.footer__list {
+  margin-top: var(--space-1);
+  padding: 0;
+  list-style: none;
 }
 
 /* Shown by the server-rendered page when JavaScript is off */

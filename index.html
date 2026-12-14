@@ -9,7 +9,44 @@
     <!--BETA_ROBOTS-->
   </head>
   <body>
-    <div id="app"></div>
+    <a class="skip-link" href="#main">Přeskočit na obsah</a>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="./">Inflační kalkulačka</a>
+      </div>
+    </header>
+
+    <main id="main" class="page stack-lg">
+      <div class="page__intro">
+        <h1>Inflační kalkulačka</h1>
+        <p>Zjistěte, kolik by dnes stála částka z minulosti, a jak se změnily ceny v Česku.</p>
+      </div>
+
+      <div id="slot-alerts" class="stack"></div>
+      <div id="slot-switcher"></div>
+      <div id="slot-calculator" class="calc">
+        <noscript>
+          <p class="no-js">
+            Kalkulačka potřebuje zapnutý JavaScript. Zapněte ho prosím v prohlížeči.
+          </p>
+        </noscript>
+        <p class="panel muted">Kalkulačka se připravuje.</p>
+      </div>
+    </main>
+
+    <footer id="site-footer" class="footer">
+      <div class="footer__inner">
+        <p>
+          Zdroj dat: Český statistický úřad, Průměrná roční míra inflace (CEN0101H). Bez cookies a
+          bez analytiky.
+        </p>
+        <p>
+          <a href="https://github.com/martin-majlis/inflacni-kalkulacka.cz" rel="noopener"
+            >Zdrojový kód na GitHubu</a
+          >
+        </p>
+      </div>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
