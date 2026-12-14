@@ -1,11 +1,11 @@
-# Monthly look for ČSÚ data newer than the published data version (NF-22, docs/data-update.md).
+# Weekly look for ČSÚ data newer than the published data version (NF-22, docs/data-update.md).
 # It only opens an issue; a new version is always made and reviewed by a person.
 name: Data watch
 
 on:
   schedule:
-    # ČSÚ publishes the annual inflation around the 10th of January.
-    - cron: "17 6 14 * *"
+    # Mondays: new data are noticed within the 7 days of NF-22. No issue is opened twice.
+    - cron: "17 6 * * 1"
   workflow_dispatch:
     inputs:
       dry-run:

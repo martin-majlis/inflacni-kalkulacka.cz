@@ -5,7 +5,7 @@ nikdy nemění; oprava i revize zdroje = nová verze.
 
 ## Automatická kontrola nových dat
 
-Workflow `.github/workflows/data-watch.yaml` 14. den v měsíci spustí
+Workflow `.github/workflows/data-watch.yaml` každé pondělí (NF-22: do 7 dní) spustí
 `scripts/data/check-upstream.ts`. Ten stáhne CSV CEN0101H a MZDR, přečte je stejnými importéry
 jako nástroj níže a porovná s poslední verzí v `public/data`:
 
