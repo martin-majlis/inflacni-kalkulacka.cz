@@ -1,5 +1,6 @@
 {
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.0",
     "@size-limit/file": "14.3.0",
     "@types/node": "26.6.12",
@@ -31,6 +32,12 @@
       "path": "dist/assets/*.js",
       "limit": "150 kB",
       "gzip": true
+    },
+    {
+      "name": "CSS (gzip)",
+      "path": "dist/assets/*.css",
+      "limit": "20 kB",
+      "gzip": true
     }
   ],
   "scripts": {
@@ -55,7 +62,7 @@
     "size": "size-limit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "npm run build:e2e && playwright test"
+    "test:e2e": "npm run build:e2e && playwright test --project=chromium"
   },
   "type": "module",
   "version": "0.0.0",

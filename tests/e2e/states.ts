@@ -1,0 +1,59 @@
+/** The main states of the page, checked for accessibility and at 320 px. */
+import type { Page } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { V0_ID } from '../fixtures/v0';
+import { results } from './helpers';
+
+interface State {
+  readonly name: string;
+  readonly query: string;
+  /** Brings the loaded page into the state, and waits until it is there. */
+  readonly arrive: (page: Page) => Promise<void>;
+}
+
+async function hasResult(page: Page): Promise<void> {
+  await expect(results(page).first()).toBeVisible();
+  await expect(page.locator('canvas').filter({ visible: true }).first()).toBeVisible();
+}
+
+async function hasErrors(page: Page): Promise<void> {
+  await expect(
+    page.locator('.field__error p, .notice').filter({ visible: true }).first(),
+  ).toBeVisible();
+}
+
+async function tableWithRowError(page: Page): Promise<void> {
+  await page.getByRole('radio', { name: 'Tabulka po letech' }).check();
+  await page.getByRole('button', { name: 'Přidat řádek' }).click();
+  await page.getByLabel('Rok, řádek 3').fill('20x0');
+  await page.getByLabel('Částka v Kč, řádek 3').fill('1000');
+  await page.getByLabel('Částka v Kč, řádek 3').press('Enter');
+  await expect(page.locator('.multi-row__error').nth(2)).toContainText('Řádek 3');
+}
+
+const STATES: readonly State[] = [
+  {
+    name: 'single',
+    query: `mode=single&value=1000&year=2000&target=2025&data=${V0_ID}`,
+    arrive: hasResult,
+  },
+  {
+    name: 'single with big numbers, forecast and an older data version',
+    query: `mode=single&value=999999999999&year=1993&target=2033&data=${V0_ID}`,
+    arrive: hasResult,
+  },
+  {
+    name: 'multi, same amount',
+    query: `mode=multi&values=2000-2026:1000&target=2026&data=${V0_ID}`,
+    arrive: hasResult,
+  },
+  {
+    name: 'multi, table with a row error',
+    query: `mode=multi&values=2000:999999999999,2001:1&target=2033&data=${V0_ID}`,
+    arrive: tableWithRowError,
+  },
+  { name: 'UC-12, errors at the fields', query: 'year=abc&value=xyz', arrive: hasErrors },
+  { name: 'UC-12, unknown mode', query: 'mode=foo', arrive: hasErrors },
+];
+
+export { STATES };

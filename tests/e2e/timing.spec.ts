@@ -5,56 +5,12 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { V0_ID } from '../fixtures/v0';
-import { results, singleForm, test } from './helpers';
+import { pasteInto, results, singleForm, test, UPDATE_LIMIT_MS, updateTime } from './helpers';
+import { amountOf, HUNDRED, HUNDRED_SUMS, openTable, rows, yearOf } from './multi-parts';
 
 test.use({ trace: 'off' });
 
 const CANONICAL = `mode=single&value=1000&year=2000&target=2025&data=${V0_ID}`;
-/**
- * NF-11: result and URL are updated this soon after the last change. A slow development machine
- * (Raspberry Pi) may need a higher limit; CI keeps the default.
- */
-const UPDATE_LIMIT_MS = Number(process.env.E2E_UPDATE_LIMIT_MS ?? '200');
-
-/**
- * Time from the `input` or `change` event of `change` until the result and the URL are the
- * expected ones, measured in the page.
- */
-async function updateTime(
-  page: Page,
-  change: () => Promise<unknown>,
-  expected: { readonly result: string; readonly query: string },
-): Promise<number> {
-  await page.evaluate(() => {
-    for (const type of ['input', 'change']) {
-      document.addEventListener(
-        type,
-        () => {
-          document.body.dataset.changedAt ??= String(performance.now());
-        },
-        { capture: true, once: true },
-      );
-    }
-  });
-  // Polls in every frame from before the change.
-  const measured = page.waitForFunction(
-    ({ result, query }) => {
-      const shown = [...document.querySelectorAll<HTMLElement>('.result__value')].some(
-        (node) => node.offsetParent !== null && node.textContent.replaceAll(/\s/gu, ' ') === result,
-      );
-      const { changedAt } = document.body.dataset;
-      return changedAt !== undefined && shown && location.search.includes(query)
-        ? performance.now() - Number(changedAt)
-        : false;
-    },
-    expected,
-    { polling: 'raf' },
-  );
-  await change();
-  const handle = await measured;
-  return Number(await handle.jsonValue());
-}
-
 /** The page is loaded and drawn, as when a person starts to type. */
 async function openSettled(page: Page): Promise<void> {
   await page.goto(`./?${CANONICAL}`);
@@ -80,6 +36,24 @@ test('AC-01.4: a chosen year updates the result and the URL in time', async ({ p
   const elapsed = await updateTime(page, () => singleForm(page).target.selectOption('2000'), {
     result: '1 000 Kč',
     query: 'target=2000&',
+  });
+
+  expect(elapsed).toBeLessThan(UPDATE_LIMIT_MS);
+});
+
+test('AC-02.6 / NF-11: a change among 100 rows is shown in time', async ({ page }) => {
+  await openTable(page);
+  await page.getByRole('button', { name: 'Smazat vše' }).click();
+  const lines = HUNDRED.map(({ year, amount }) => `${String(year)}\t${String(amount)}`);
+  await pasteInto(page, yearOf(page, 1), lines.join('\n'));
+  await expect(rows(page)).toHaveCount(100);
+  await expect(results(page)).toHaveText(HUNDRED_SUMS);
+  await expect(page.locator('canvas').filter({ visible: true })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+
+  const elapsed = await updateTime(page, () => amountOf(page, 100).fill('2099'), {
+    result: '105 950 Kč',
+    query: 'mode=multi',
   });
 
   expect(elapsed).toBeLessThan(UPDATE_LIMIT_MS);

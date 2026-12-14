@@ -13,6 +13,9 @@ Inflační kalkulačka pro přepočet hodnoty peněz podle inflace v jednotlivý
 Chromium (např. Raspberry Pi): `E2E_CHROMIUM=/usr/bin/chromium npm run test:e2e`. Na Raspberry Pi se nevejde překreslení do
 200 ms z AC-01.4; lokálně jde limit zvýšit (`E2E_UPDATE_LIMIT_MS=1500`), CI drží výchozí.
 
+`npm run test:e2e` běží jen v Chromiu; WebKit a Firefox zkouší noční běh
+(`.github/workflows/nightly.yaml`, lze spustit i ručně).
+
 ## Kontroly kódu
 
 Požadavky: Node 26 (`.nvmrc`), `npm ci`. Verze všech nástrojů jsou přesně pinnované jen v
