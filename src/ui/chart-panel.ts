@@ -1,6 +1,7 @@
 /**
  * Container shared by the charts: title, canvas, legend and description. A chart module (and with
- * it Chart.js) is loaded only when there is something to draw, so that the result does not wait.
+ * it Chart.js) is loaded only when there is something to draw and the chart comes on screen, so
+ * that the result does not wait and a phone does no work for a chart below the fold (NF-10).
  */
 import { CHART_FAILED } from '../texts/chart';
 import { element } from './dom';
@@ -39,6 +40,38 @@ function createParts(title: string): ChartParts {
   return { figure, canvas, legend, summary };
 }
 
+/**
+ * Returns a function that runs `draw` once `node` has come on screen: at once from then on, and
+ * where that cannot be observed.
+ */
+function whenOnScreen(node: Element, draw: () => void): () => void {
+  if (typeof IntersectionObserver === 'undefined') {
+    return draw;
+  }
+  let seen = false;
+  let watching = false;
+  return () => {
+    if (seen) {
+      draw();
+      return;
+    }
+    if (watching) {
+      return;
+    }
+    watching = true;
+    // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- DOM entries are mutable
+    const observer = new IntersectionObserver((entries) => {
+      // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- DOM entries are mutable
+      if (entries.some((entry) => entry.isIntersecting)) {
+        seen = true;
+        observer.disconnect();
+        draw();
+      }
+    });
+    observer.observe(node);
+  };
+}
+
 /** `fill` writes what differs between the charts, i.e. the legend. */
 function chartPanel<TView extends ViewTexts>(
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- DOM elements are mutable
@@ -69,6 +102,10 @@ function chartPanel<TView extends ViewTexts>(
     }
   }
 
+  const drawWhenSeen = whenOnScreen(figure, () => {
+    void draw();
+  });
+
   return {
     element: figure,
     show: (view) => {
@@ -80,7 +117,7 @@ function chartPanel<TView extends ViewTexts>(
       canvas.setAttribute('aria-label', view.description);
       summary.textContent = view.summary;
       fill(view);
-      void draw();
+      drawWhenSeen();
     },
   };
 }
