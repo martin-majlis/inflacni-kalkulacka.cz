@@ -2,6 +2,7 @@
  * "Copy link" and "Share" (UC-03). The link is the query of the result on screen, which is also
  * what `ui/history` writes to the address bar (AC-03.2).
  */
+import { PARAMS } from '../url/types';
 import { element } from './dom';
 import type { ViewModel } from './store';
 
@@ -20,10 +21,12 @@ interface ShareBar {
   readonly update: (url: string | undefined) => void;
 }
 
+const KNOWN: ReadonlySet<string> = new Set(PARAMS);
+
 /**
  * The query that reproduces the screen; undefined without a result. It is the canonical one, or,
  * when a rewrite would lose ignored items (UC-02/A5), the query as it is with the data version
- * that was used (UC-03 A2, A3).
+ * that was used (UC-03 A2, A3) and without foreign parameters such as `utm_*` (4.5.8).
  */
 function shareQuery({ parsed, canonical, query, version }: ViewModel): string | undefined {
   if (parsed.state === undefined) {
@@ -33,8 +36,12 @@ function shareQuery({ parsed, canonical, query, version }: ViewModel): string | 
     return canonical;
   }
   const params = new URLSearchParams(query);
-  if (params.get('data') === version.id) {
+  const foreign = [...params.keys()].filter((name) => !KNOWN.has(name));
+  if (foreign.length === 0 && params.get('data') === version.id) {
     return query;
+  }
+  for (const name of foreign) {
+    params.delete(name);
   }
   params.set('data', version.id);
   return params.toString();

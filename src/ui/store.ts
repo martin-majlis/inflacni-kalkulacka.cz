@@ -35,7 +35,10 @@ interface ViewModel {
   readonly parsed: ParsedQuery;
   /** Undefined when there is no state (errors). */
   readonly result: SingleResult | MultiResult | undefined;
-  /** Query to write to the address bar; undefined means the URL must not be rewritten. */
+  /**
+   * Canonical query of the state; undefined with errors or ignored items, which it would lose.
+   * What goes to the address bar is `shareQuery` of `ui/share`.
+   */
   readonly canonical: string | undefined;
   /** Data version used and the series files it contains. */
   readonly version: ManifestVersion;

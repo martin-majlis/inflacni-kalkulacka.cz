@@ -56,3 +56,8 @@
 .notice .btn {
   justify-self: start;
 }
+
+/* The banner of newer data keeps its place in the page also while it is empty. */
+#slot-alerts > [hidden]:first-child + * {
+  margin-top: 0;
+}

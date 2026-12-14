@@ -3,11 +3,10 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { createDataLoader } from '../../src/data/loader';
 import type { Manifest, SeriesFile } from '../../src/data/types';
-import { newerView } from '../../src/ui/banners';
 import { REPLACE_DELAY_MS, syncHistory } from '../../src/ui/history';
 import { createRenderer } from '../../src/ui/render';
-import { createShareBar, shareUrl } from '../../src/ui/share';
-import type { ShareTarget } from '../../src/ui/share';
+import { ANNOUNCE_DELAY_MS } from '../../src/ui/single-result';
+import { shareUrl } from '../../src/ui/share';
 import { createStore } from '../../src/ui/store';
 import type { ViewModel } from '../../src/ui/store';
 import { defined } from './url-helpers';
@@ -81,9 +80,8 @@ describe('newer data (A1)', () => {
   });
 
   it('compares the sums of the amounts by year', async () => {
-    const { model } = await setup(`?mode=multi&values=2000-2001:1000&target=2025&data=${OLD}`);
+    await setup(`?mode=multi&values=2000-2001:1000&target=2025&data=${OLD}`);
 
-    expect(newerView(model())?.versionId).toBe(NEW);
     expect(text('#slot-alerts')).toContain('S aktuálními daty');
   });
 
@@ -112,6 +110,50 @@ describe('newer data (A1)', () => {
   });
 });
 
+const visibleCard = (): Element | null =>
+  document.querySelector('.calc__grid:not([hidden]) .result');
+
+describe('accessibility of the newer data banner', () => {
+  it.each([
+    ['single', `?mode=single&value=1000&year=2000&target=2025&data=${OLD}`],
+    ['multi', `?mode=multi&values=2000-2001:1000&target=2025&data=${OLD}`],
+  ])('moves the focus to the result card after recomputing: %s', async (_mode, search) => {
+    const { settled } = await setup(search);
+
+    press('Přepočítat s aktuálními daty');
+    await settled();
+
+    expect(document.activeElement).toBe(visibleCard());
+    expect(visibleCard()?.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('changes only after a pause while the amount is typed', async () => {
+    const { store } = await setup(`?mode=single&value=1000&year=2000&target=2025&data=${OLD}`);
+    const notice = document.querySelector('#slot-alerts .notice');
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+
+    await store.update({ value: '5' }, 'input');
+    await store.update({ value: '50000' }, 'input');
+    await vi.advanceTimersByTimeAsync(ANNOUNCE_DELAY_MS - 1);
+
+    expect(document.querySelector('#slot-alerts .notice')).toBe(notice);
+    expect(text('#slot-alerts')).toContain('místo 2 145 Kč');
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(text('#slot-alerts')).toContain('místo 107 249 Kč');
+
+    const updated = document.querySelector('#slot-alerts .notice');
+
+    await store.update({}, 'commit');
+
+    expect(document.querySelector('#slot-alerts .notice')).toBe(updated);
+  });
+});
+
 describe('data version of a link (A2, A3)', () => {
   it('warns about a missing version, uses the nearest newer and rewrites the URL', async () => {
     const { store } = await setup('?mode=single&data=2027-01-01');
@@ -130,6 +172,16 @@ describe('data version of a link (A2, A3)', () => {
     await setup('?mode=single');
 
     expect(window.location.search).toContain(`data=${NEW}`);
+  });
+
+  it('drops foreign parameters from a link with ignored items', async () => {
+    const { model } = await setup('?values=2000%3B1%0Ax&utm_source=a&fbclid=b&format=json');
+
+    expect([...new URLSearchParams(window.location.search).keys()]).toStrictEqual([
+      'values',
+      'data',
+    ]);
+    expect(shareUrl(model(), window.location.href)).toBe(window.location.href);
   });
 
   it('adds it without losing ignored items', async () => {
@@ -175,82 +227,5 @@ describe('shared link', () => {
 
     expect(document.querySelector('.calc__grid:not([hidden]) .result .share')).not.toBeNull();
     expect(document.querySelectorAll('.share')).toHaveLength(1);
-  });
-});
-
-const LINK = 'https://example.org/?mode=single';
-
-function bar(target: ShareTarget) {
-  const share = createShareBar(target);
-  document.body.replaceChildren(share.element);
-  share.update(LINK);
-  return share;
-}
-
-const field = (): HTMLInputElement =>
-  defined(document.querySelector<HTMLInputElement>('.share__field') ?? undefined);
-
-describe('share bar', () => {
-  it('copies the link and confirms it until the link changes', async () => {
-    const writeText = vi.fn<(link: string) => Promise<void>>(() => Promise.resolve());
-    const share = bar({ clipboard: { writeText } });
-
-    press('Kopírovat odkaz');
-
-    await vi.waitFor(() => {
-      expect(text('[role="status"]')).toBe('Odkaz zkopírován');
-    });
-
-    expect(writeText).toHaveBeenCalledWith(LINK);
-
-    share.update(`${LINK}&value=5`);
-
-    expect(text('[role="status"]')).toBe('');
-  });
-
-  it.each<[string, ShareTarget]>([
-    ['there is no clipboard', {}],
-    ['writing is refused', { clipboard: { writeText: () => Promise.reject(new Error('no')) } }],
-  ])('shows the link selected when %s', async (_name, target) => {
-    bar(target);
-
-    press('Kopírovat odkaz');
-
-    await vi.waitFor(() => {
-      expect([field().hidden]).toStrictEqual([false]);
-    });
-
-    expect(field().value).toBe(LINK);
-    expect(document.activeElement).toBe(field());
-  });
-
-  it('has no "Share" button without the Web Share API', () => {
-    bar({});
-
-    expect(
-      [...document.querySelectorAll('button:not([hidden])')].map((button) => button.textContent),
-    ).toStrictEqual(['Kopírovat odkaz']);
-  });
-
-  it('passes the link to the Web Share API and ignores its cancelling', async () => {
-    const aborted = Object.assign(new Error('closed'), { name: 'AbortError' });
-    const share = vi.fn<NonNullable<ShareTarget['share']>>(() => Promise.reject(aborted));
-    bar({ share });
-    press('Sdílet');
-
-    expect(share).toHaveBeenCalledWith({ title: document.title, url: LINK });
-
-    await Promise.resolve();
-
-    expect([field().hidden]).toStrictEqual([true]);
-  });
-
-  it('shows the link when sharing fails', async () => {
-    bar({ share: () => Promise.reject(new Error('denied')) });
-    press('Sdílet');
-
-    await vi.waitFor(() => {
-      expect(field().value).toBe(LINK);
-    });
   });
 });

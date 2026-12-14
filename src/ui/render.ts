@@ -18,8 +18,10 @@ import type { Change, ParamPatch, ViewModel } from './store';
 const REPO_URL = 'https://github.com/martin-majlis/inflacni-kalkulacka.cz';
 
 /** Replaces the notices only when they differ, so that screen readers do not hear them again. */
-function showAlerts(root: HTMLElement, nodes: readonly Element[], errors: HTMLElement): void {
-  const signature = [...nodes, errors].map((node) => node.textContent).join('\n');
+function showAlerts(root: HTMLElement, nodes: readonly HTMLElement[], errors: HTMLElement): void {
+  const signature = [...nodes, errors]
+    .map((node) => node.dataset.key ?? node.textContent)
+    .join('\n');
   if (root.dataset.signature !== signature) {
     root.dataset.signature = signature;
     root.replaceChildren(...nodes, ...errors.children);
@@ -62,6 +64,24 @@ function focusControl(param: string): void {
     ...switcher.querySelectorAll<HTMLElement>('input:checked'),
   ].find((node) => node.closest('[hidden]') === null);
   control?.focus();
+}
+
+/**
+ * A1: the button disappears with its banner. The focus goes to the card with the new number, not
+ * to a control: a text field would open the keyboard and a radio would switch with an arrow key.
+ */
+function createRecompute(
+  apply: Parameters<typeof createSingleScenario>[0],
+): (versionId: string) => void {
+  return (versionId) => {
+    const cards = getLayoutSlots().calculator.querySelectorAll<HTMLElement>('.result');
+    const card = [...cards].find((node) => node.closest('[hidden]') === null);
+    if (card !== undefined) {
+      card.tabIndex = -1;
+      card.focus();
+    }
+    apply({ data: versionId }, 'commit');
+  };
 }
 
 /** Splits the messages into those of the controls of the single form and page notices. */
@@ -126,7 +146,7 @@ function createRenderer(
     focusControl(param);
     apply({ [param]: value }, 'commit');
   };
-  const banners = createVersionBanners(onFix);
+  const banners = createVersionBanners(createRecompute(apply));
 
   return (model, change) => {
     latest = model;

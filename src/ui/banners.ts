@@ -15,7 +15,7 @@ import {
 } from '../texts/errors';
 import type { ParsedQuery } from '../url/types';
 import { renderNotice } from './errors';
-import type { OnFix } from './errors';
+import { ANNOUNCE_DELAY_MS } from './single-result';
 import type { Change, ViewModel } from './store';
 
 const TITLE_WARNING = 'Upozornění';
@@ -52,21 +52,51 @@ function newerView({ result, version, newer }: ViewModel): NewerView | undefined
   return { text, versionId: newer.version.id };
 }
 
-function newerNotice(model: ViewModel, onFix: OnFix): HTMLElement[] {
-  const view = newerView(model);
-  if (view === undefined) {
-    return [];
-  }
+type OnRecompute = (versionId: string) => void;
+
+function newerNotice({ text, versionId }: NewerView, onRecompute: OnRecompute): HTMLElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn btn--secondary';
   button.textContent = RECOMPUTE;
   button.addEventListener('click', () => {
-    onFix({ label: RECOMPUTE, param: 'data', value: view.versionId });
+    onRecompute(versionId);
   });
-  return [
-    renderNotice({ kind: 'info', title: TITLE_NEWER, lines: [view.text], actions: [button] }),
-  ];
+  return renderNotice({ kind: 'info', title: TITLE_NEWER, lines: [text], actions: [button] });
+}
+
+/**
+ * The A1 banner in a node of its own, which stays in the page. While the user types, it changes
+ * only after a pause, so that a screen reader does not read the number after every key (NF-07).
+ */
+function createNewerBanner(
+  onRecompute: OnRecompute,
+): (model: ViewModel, change: Change) => HTMLElement {
+  const host = document.createElement('div');
+  // Its content does not count when `ui/render` looks for changed notices.
+  host.dataset.key = 'newer';
+  host.hidden = true;
+  let text: string | undefined;
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  const show = (view: NewerView | undefined): void => {
+    if (view?.text !== text) {
+      text = view?.text;
+      host.hidden = view === undefined;
+      host.replaceChildren(...(view === undefined ? [] : [newerNotice(view, onRecompute)]));
+    }
+  };
+  return (model, change) => {
+    const view = newerView(model);
+    clearTimeout(pending);
+    if (change === 'input') {
+      pending = setTimeout(() => {
+        show(view);
+      }, ANNOUNCE_DELAY_MS);
+    } else {
+      show(view);
+    }
+    return host;
+  };
 }
 
 function warningNotices({ warnings, duplicateYears }: ParsedQuery): HTMLElement[] {
@@ -89,7 +119,10 @@ function warningNotices({ warnings, duplicateYears }: ParsedQuery): HTMLElement[
  * The banners of one page. The missing data version of a link is reported until another state is
  * loaded: the first change rewrites `data`, but the numbers still are not those of the link.
  */
-function createVersionBanners(onFix: OnFix): (model: ViewModel, change: Change) => HTMLElement[] {
+function createVersionBanners(
+  onRecompute: OnRecompute,
+): (model: ViewModel, change: Change) => HTMLElement[] {
+  const newer = createNewerBanner(onRecompute);
   let missing: string | undefined;
   return (model, change) => {
     const { version } = model.parsed;
@@ -102,8 +135,8 @@ function createVersionBanners(onFix: OnFix): (model: ViewModel, change: Change) 
       missing === undefined
         ? []
         : [renderNotice({ kind: 'warning', title: TITLE_WARNING, lines: [missing] })];
-    return [...warning, ...newerNotice(model, onFix), ...warningNotices(model.parsed)];
+    return [...warning, ...warningNotices(model.parsed), newer(model, change)];
   };
 }
 
-export { createVersionBanners, newerView };
+export { createVersionBanners };

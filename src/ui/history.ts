@@ -30,18 +30,18 @@ class AddressBar {
     this.confirmed = win.location.search;
   }
 
-  /** Reacts to one change of the store; `canonical` is undefined when the URL must not change. */
-  apply(canonical: string | undefined, change: Change): void {
+  /** Reacts to one change of the store; `query` is undefined when the URL must not change. */
+  apply(query: string | undefined, change: Change): void {
     clearTimeout(this.pending);
-    if (canonical !== undefined && change === 'input') {
+    if (query !== undefined && change === 'input') {
       this.pending = setTimeout(() => {
-        this.write('replaceState', canonical);
+        this.write('replaceState', query);
       }, REPLACE_DELAY_MS);
-    } else if (canonical !== undefined && change === 'commit') {
-      this.commit(canonical);
+    } else if (query !== undefined && change === 'commit') {
+      this.commit(query);
     } else if (change === 'load') {
-      if (canonical !== undefined) {
-        this.write('replaceState', canonical);
+      if (query !== undefined) {
+        this.write('replaceState', query);
       }
       this.confirmed = this.win.location.search;
     }
@@ -93,9 +93,9 @@ class AddressBar {
 }
 
 /**
- * A scenario switch is written even when there is no canonical URL (errors, ignored items): the
- * address would otherwise keep the scenario that was left, and a reload would show that one with
- * other numbers (IKA-16 review). The query is written as it is, so that nothing is lost.
+ * A scenario switch is written also when `shareQuery` gives none (errors): the address would
+ * otherwise keep the scenario that was left, and a reload would show that one with other numbers
+ * (IKA-16 review). The query is written as it is, so that nothing is lost.
  */
 function switchedQuery({ query }: ViewModel, win: Window, change: Change): string | undefined {
   const mode = new URLSearchParams(query).get('mode');
