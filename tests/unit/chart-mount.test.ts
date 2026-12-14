@@ -86,7 +86,10 @@ function fakeContext() {
 describe('mountChart', () => {
   it('creates the chart once, then updates it and redraws on a scheme change', () => {
     const listeners = fakeBrowser({ reducedMotion: false });
-    const render = renderSingleChart(document.createElement('canvas'));
+    const render = renderSingleChart(
+      document.createElement('canvas'),
+      vi.fn<(year: number) => void>(),
+    );
 
     render(DATA);
     render({ ...DATA, reference: 2 });
@@ -101,7 +104,7 @@ describe('mountChart', () => {
   it('does not animate when reduced motion is preferred (NF-08)', () => {
     fakeBrowser({ reducedMotion: true });
 
-    renderSingleChart(document.createElement('canvas'))(DATA);
+    renderSingleChart(document.createElement('canvas'), vi.fn<(year: number) => void>())(DATA);
 
     expect(fake.charts[0]).toHaveProperty('options.animation', false);
   });
@@ -110,7 +113,7 @@ describe('mountChart', () => {
     vi.unstubAllGlobals();
     fake.charts.length = 0;
 
-    renderSingleChart(document.createElement('canvas'))(DATA);
+    renderSingleChart(document.createElement('canvas'), vi.fn<(year: number) => void>())(DATA);
 
     expect(fake.charts).toHaveLength(0);
   });

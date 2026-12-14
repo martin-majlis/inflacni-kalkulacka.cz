@@ -7,6 +7,7 @@ import { createSingleForm } from './single-form';
 import type { OnChange } from './form-controls';
 import { formInputs, seriesFile, singleView } from './single-model';
 import { createResultPanel } from './single-result';
+import { createYearTable } from './table';
 import type { Change, ViewModel } from './store';
 
 /** URL parameters with a control in this form; errors of the others are page notices. */
@@ -25,8 +26,12 @@ interface SingleScenario {
 
 function createSingleScenario(onChange: OnChange): SingleScenario {
   const form = createSingleForm(onChange);
-  const chart = createSingleChartPanel();
-  const result = createResultPanel(chart.element);
+  const selectTarget = (year: number): void => {
+    onChange({ target: String(year) }, 'commit');
+  };
+  const chart = createSingleChartPanel(selectTarget);
+  const table = createYearTable(selectTarget);
+  const result = createResultPanel(chart.element, table.element);
   const root = element('div', 'calc__grid');
   root.append(form.element, result.element);
   return {
@@ -40,6 +45,7 @@ function createSingleScenario(onChange: OnChange): SingleScenario {
       const view = singleView(model);
       result.show(view);
       chart.show(view?.chart);
+      table.show(view?.table);
     },
   };
 }

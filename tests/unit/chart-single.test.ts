@@ -1,4 +1,5 @@
 /** Data of the UC-01 chart, its Chart.js configuration and the panel around the canvas. */
+import type { ActiveElement, Chart, ChartEvent } from 'chart.js';
 import { describe, expect, it, vi } from 'vitest';
 import { placeLabel } from '../../src/chart/common';
 import { segmentStyle, singleChartConfig } from '../../src/chart/single';
@@ -85,7 +86,7 @@ describe('estimateLegend', () => {
 });
 
 describe('singleChartConfig', () => {
-  const config = singleChartConfig(VIEW, THEME);
+  const config = singleChartConfig(VIEW, THEME, vi.fn<(year: number) => void>());
   const dataset = defined(config.data.datasets[0]);
 
   it('plots the amounts and highlights the labelled points', () => {
@@ -132,7 +133,7 @@ describe('chart panel', () => {
     const load = vi.fn<() => Promise<{ renderSingleChart: () => typeof render }>>(() =>
       Promise.resolve({ renderSingleChart: () => render }),
     );
-    const panel = createSingleChartPanel(load);
+    const panel = createSingleChartPanel(vi.fn<(year: number) => void>(), load);
     const next = { ...VIEW, description: 'Jiná věta.' };
 
     panel.show(VIEW);
@@ -153,7 +154,7 @@ describe('chart panel', () => {
 
   it('says so when the chart cannot be loaded and tries again', async () => {
     const load = vi.fn<() => Promise<never>>(() => Promise.reject(new Error('offline')));
-    const panel = createSingleChartPanel(load);
+    const panel = createSingleChartPanel(vi.fn<(year: number) => void>(), load);
 
     panel.show(VIEW);
     await vi.waitFor(() => {
@@ -163,5 +164,33 @@ describe('chart panel', () => {
     await vi.waitFor(() => {
       expect(load).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe('click on the chart (UC-01 A6)', () => {
+  const onSelect = vi.fn<(year: number) => void>();
+  const { options } = singleChartConfig(VIEW, THEME, onSelect);
+  const canvas = document.createElement('canvas');
+  // Only the native event is read by the handlers; Chart.js passes more.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  const event = { native: { target: canvas } as unknown as Event } as ChartEvent;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  const chart = null as unknown as Chart;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  const over = [{ index: 2 }] as ActiveElement[];
+
+  it('selects the year under the pointer and nothing outside', () => {
+    options?.onClick?.(event, [], chart);
+    options?.onClick?.(event, over, chart);
+
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(2002);
+  });
+
+  it('shows a pointer over a year', () => {
+    options?.onHover?.(event, over, chart);
+    const overYear = canvas.style.cursor;
+    options?.onHover?.(event, [], chart);
+
+    expect([overYear, canvas.style.cursor]).toStrictEqual(['pointer', 'default']);
   });
 });
