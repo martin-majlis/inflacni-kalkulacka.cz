@@ -734,6 +734,8 @@ Všechny dnes existující odkazy (vyhledávače, sociální sítě, články) m
 
 URL je legacy, pokud **nemá** `mode`. Pak:
 
+**Výjimka:** URL bez `mode`, která nemá ani žádný legacy parametr (`value`, `values`, `year`, `target`, `format`) – tedy holá adresa nebo jen `utm_*`, `fbclid` apod. – je titulní stránka a platí defaulty z 4.2, nikoli převod dle 6.2 (i když staré PHP zde počítalo 10 000 Kč z roku 2025 do roku 2020).
+
 | Podmínka (v tomto pořadí)                | Výsledný `mode`                                                 |
 | ---------------------------------------- | --------------------------------------------------------------- |
 | `values` existuje a po trim není prázdné | `multi` (shodně s dnešním chováním; i když je přítomno `value`) |

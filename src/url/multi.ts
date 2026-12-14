@@ -27,10 +27,10 @@ function itemErrors(parsed: {
   readonly errors: readonly UrlError[];
   readonly warnings: readonly ValuesItemError[];
 } {
-  const items = parsed.errors.map(({ item, reason, text }): ValuesItemError => ({
+  const items = parsed.errors.map((params): ValuesItemError => ({
     code: 'VALUES_ITEM',
     field: 'values',
-    params: { item, reason, text },
+    params,
   }));
   if (parsed.entries.length === 0) {
     const empty: UrlError = { code: 'VALUES_EMPTY', field: 'values', params: {} };

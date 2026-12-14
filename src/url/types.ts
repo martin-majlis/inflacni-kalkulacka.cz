@@ -83,6 +83,8 @@ type ParamError =
         readonly item: number;
         readonly reason: ValuesItemReason;
         readonly text: string;
+        /** Set when the item is a line `rok;hodnota` of a legacy URL. */
+        readonly unit?: 'line';
       };
     }
   | {

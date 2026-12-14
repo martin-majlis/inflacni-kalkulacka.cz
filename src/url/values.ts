@@ -8,7 +8,7 @@ import type { Entry } from '../calc/multi';
 import { validateRequest } from '../calc/validate';
 import type { CalcError, SeriesMeta } from '../calc/validate';
 import { parseAmount } from '../format/parse';
-import type { AmountErrorCode } from '../format/parse';
+import type { AmountErrorCode, AmountResult } from '../format/parse';
 
 /** Longest accepted `values` text (about 1 000 items). */
 const MAX_LENGTH = 20_000;
@@ -131,21 +131,40 @@ function parseCanonicalValues(text: string): ParsedValues<ItemError> {
   return { entries, errors };
 }
 
-/** Parses one pasted line (tab or `;` separated); a string is the reason code of the failure. */
-function parseLine(line: string): Entry | ValuesErrorCode {
-  const parts = line.includes('\t') ? line.split('\t') : line.split(';');
+/**
+ * Year of a pasted or legacy text, NaN when it is no number. Like PHP `is_numeric` + `intval`:
+ * `2 000`, `2000.0`, `02000`, `2000.9` (truncated), `2e3`; the range is checked later.
+ */
+function parseLegacyYear(text: string): number {
+  const compact = text.replaceAll(WHITESPACE, '');
+  const year = LEGACY_YEAR.test(compact) ? Math.trunc(Number(compact)) + 0 : Number.NaN;
+  return Number.isFinite(year) ? year : Number.NaN;
+}
+
+/** How a line is read; the default is the textarea (tab or `;`, Czech numbers). */
+interface LineFormat {
+  readonly split: (line: string) => string[];
+  readonly amount: (text: string) => AmountResult;
+}
+
+const PASTED: LineFormat = {
+  split: (line) => (line.includes('\t') ? line.split('\t') : line.split(';')),
+  amount: parseAmount,
+};
+
+/** Parses one line; a string is the reason code of the failure. */
+function parseLine(line: string, format: LineFormat): Entry | ValuesErrorCode {
+  const parts = format.split(line);
   const [yearText, amountText] = parts;
   if (parts.length !== 2 || yearText === undefined || amountText === undefined) {
     return 'format';
   }
-  const yearCompact = yearText.replaceAll(WHITESPACE, '');
-  // Like PHP `is_numeric` + `intval`: `2000.0`, `02000`, `2000.9` (truncated), `2e3`; the range is
-  // checked later by `validateEntries`.
-  const year = LEGACY_YEAR.test(yearCompact) ? Math.trunc(Number(yearCompact)) + 0 : Number.NaN;
-  if (!Number.isFinite(year)) {
+  // The range is checked later by `validateEntries`.
+  const year = parseLegacyYear(yearText);
+  if (Number.isNaN(year)) {
     return 'bad_year';
   }
-  const amount = parseAmount(amountText);
+  const amount = format.amount(amountText);
   return amount.ok ? { year, amount: amount.value } : amount.code;
 }
 
@@ -154,7 +173,7 @@ function parseLine(line: string): Entry | ValuesErrorCode {
  * `rok<TAB>hodnota`, as copied from Excel) per line, Czech numbers, empty lines ignored.
  * Invalid lines are reported with their 1-based number and skipped (AC-02.4).
  */
-function parseLines(text: string): ParsedValues<LineError> {
+function parseLines(text: string, format: LineFormat = PASTED): ParsedValues<LineError> {
   if (text.length > MAX_LENGTH) {
     return { entries: [], errors: [{ line: 0, reason: 'too_long', text: '' }] };
   }
@@ -162,7 +181,7 @@ function parseLines(text: string): ParsedValues<LineError> {
   const errors: LineError[] = [];
   for (const [index, raw] of text.split(LINE_BREAK).entries()) {
     const line = raw.trim();
-    const parsed = line === '' ? undefined : parseLine(line);
+    const parsed = line === '' ? undefined : parseLine(line, format);
     if (typeof parsed === 'string') {
       errors.push({ line: index + 1, reason: parsed, text: line });
     } else if (parsed !== undefined && entries.length >= MAX_ENTRIES) {
@@ -243,7 +262,9 @@ export {
   formatAmount,
   normaliseAmount,
   parseCanonicalValues,
+  parseLegacyYear,
   parseLines,
   parseValuesParam,
   validateEntries,
 };
+export type { LineFormat };
