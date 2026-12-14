@@ -85,6 +85,10 @@ interface Run {
   to: number;
 }
 
+function isEstimated(series: TextSeries, year: number): boolean {
+  return (series.values[String(year)]?.status ?? 'final') !== 'final';
+}
+
 /** Ascending years as `rok 2026`, `roky 2027–2030` or `roky 2027–2028, 2031`. */
 function yearList(years: readonly number[]): string {
   const runs: Run[] = [];
@@ -140,11 +144,14 @@ function singleTexts(
   const forecastNote = forecastNoteOf(series, result.forecastYears);
   const words: SingleWording = {
     amount: fmtKc(amount),
+    value: amount,
     result: headline,
     from,
     to,
     name: series.short_name,
     estimate: result.hasForecast,
+    fromEstimated: isEstimated(series, from),
+    toEstimated: isEstimated(series, to),
   };
   return {
     headline,
@@ -186,8 +193,11 @@ function multiTexts(result: MultiResult, target: number, series: TextSeries): Re
     diff: difference(result),
     target,
     name: series.short_name,
+    estimate: result.hasForecast,
   };
-  const share = result.diffPct === null ? '' : ` (${fmtPercent(result.diffPct)})`;
+  // A percentage of a negative sum would contradict the sign of the difference.
+  const share =
+    result.diffPct === null || result.nominalSum <= 0 ? '' : ` (${fmtPercent(result.diffPct)})`;
   return {
     headline: words.real,
     sentence: dictionary.multi(words, suffixOf(forecastNote)),

@@ -1,73 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { convertSingle } from '../../src/calc/convert';
 import { convertMulti } from '../../src/calc/multi';
 import { buildSeries } from '../../src/calc/series';
 import type { SeriesFile, SeriesValue } from '../../src/data/types';
-import { multiTexts, singleTexts } from '../../src/texts/sentences';
-import type { ResultTexts } from '../../src/texts/sentences';
+import { multiTexts } from '../../src/texts/sentences';
 import { cpiFile as v0Cpi } from '../fixtures/calc';
+import { convert, everyYear, multi, single } from '../fixtures/texts';
 
-const spaced = (text: string): string => text.replaceAll('\u00A0', ' ');
-const optional = (text: string | null): string | null => (text === null ? null : spaced(text));
-
-/** Texts with plain spaces instead of U+00A0, for readable expectations. */
-function plain(texts: ResultTexts | null): ResultTexts {
-  if (texts === null) {
-    throw new Error('No texts');
-  }
-  const note = texts.forecastNote;
-  return {
-    headline: spaced(texts.headline),
-    sentence: spaced(texts.sentence),
-    secondary: optional(texts.secondary),
-    forecastNote: note === null ? null : { ...note, detail: spaced(note.detail) },
-    explanation: optional(texts.explanation),
-  };
-}
-
-interface Request {
-  readonly amount: number;
-  readonly from: number;
-  readonly to: number;
-}
-
-function convert(request: Request, file: SeriesFile = v0Cpi): ResultTexts {
-  const result = convertSingle(buildSeries(file), request);
-  return plain(singleTexts(result, request, file));
-}
-
-const single = (from: number, to: number, file?: SeriesFile): ResultTexts =>
-  convert({ amount: 1000, from, to }, file);
-
-function multi(
-  entries: readonly (readonly [number, number])[],
-  target: number,
-  file: SeriesFile = v0Cpi,
-): ResultTexts {
-  const list = entries.map(([year, amount]) => ({ year, amount }));
-  const result = convertMulti(list, target, buildSeries(file));
-  return plain(multiTexts(result, target, file));
-}
-
-const everyYear = (from: number, to: number): [number, number][] =>
-  Array.from({ length: to - from + 1 }, (_, index) => [from + index, 1000]);
+const POWER = 'Kupní síla říká, kolik zboží a služeb se dá za peníze koupit.';
 
 const withValue = (year: number, value: SeriesValue): SeriesFile => ({
   ...v0Cpi,
   values: { ...v0Cpi.values, [String(year)]: value },
 });
-
-const wage: SeriesFile = {
-  ...v0Cpi,
-  id: 'wage',
-  short_name: 'průměrné mzdy',
-  kind: 'level',
-  terms: 'level_growth',
-  first_year: 2000,
-  last_final_year: 2002,
-  max_year: 2002,
-  values: { 2000: { v: 10_000 }, 2001: { v: 9000 }, 2002: { v: 40_000 } },
-};
 
 describe('single amount', () => {
   it('uses the exact sentences of UC-01', () => {
@@ -83,7 +27,9 @@ describe('single amount', () => {
     );
 
     expect(texts.forecastNote).toBeNull();
-    expect(texts.explanation).toContain('Rozdíl mezi oběma roky: 25 let.');
+    expect(texts.explanation).toBe(
+      `${POWER} Za 2 145 Kč se v roce 2025 dalo koupit přibližně tolik co za 1 000 Kč v roce 2000. Rozdíl mezi oběma roky: 25 let.`,
+    );
   });
 
   it('works back in time (A1)', () => {
@@ -93,7 +39,12 @@ describe('single amount', () => {
       '1 000 Kč v roce 2025 mělo stejnou kupní sílu jako 466 Kč v roce 2000.',
     );
 
-    expect(texts.secondary).toContain('vzrostly 2,145krát (o 114,5 %)');
+    expect(texts.secondary).toBe(
+      'Ceny mezi lety 2000 a 2025 vzrostly 2,145krát (o 114,5 %). Průměrná roční inflace v tomto období byla 3,1 %.',
+    );
+    expect(texts.explanation).toBe(
+      `${POWER} Za 466 Kč se v roce 2000 dalo koupit přibližně tolik co za 1 000 Kč v roce 2025. Rozdíl mezi oběma roky: 25 let.`,
+    );
   });
 
   it('says that the same year changes nothing (A3)', () => {
@@ -133,7 +84,36 @@ describe('single amount', () => {
 
     const flat = withValue(2001, { v: 0 });
 
-    expect(single(2000, 2001, flat).secondary).toContain('se prakticky nezměnily.');
+    expect(single(2000, 2001, flat).secondary).toBe(
+      'Ceny mezi lety 2000 a 2001 se prakticky nezměnily. Průměrná roční inflace v tomto období byla 0,0 %.',
+    );
+  });
+
+  it('describes falling and unchanged prices in the future', () => {
+    const flat = withValue(2027, { v: 0, status: 'assumption' });
+    const falling = withValue(2027, { v: -5, status: 'assumption' });
+
+    expect(single(2026, 2027, flat).secondary).toBe(
+      'Ceny mezi lety 2026 a 2027 se podle odhadu prakticky nezmění. Průměrná roční inflace v tomto období bude 0,0 %.',
+    );
+    expect(single(2026, 2027, falling).secondary).toBe(
+      'Ceny mezi lety 2026 a 2027 podle odhadu klesnou o 5,0 %. Průměrná roční inflace v tomto období bude −5,0 %.',
+    );
+  });
+
+  it('speaks of an estimated target year in the future tense', () => {
+    const texts = single(2025, 2030);
+
+    expect(texts.secondary).toBe(
+      'Ceny mezi lety 2025 a 2030 podle odhadu vzrostou 1,106krát (o 10,6 %). Průměrná roční inflace v tomto období bude 2,0 %.',
+    );
+    expect(texts.explanation).toBe(
+      `${POWER} Za 1 106 Kč se v roce 2030 podle odhadu dá koupit přibližně tolik co za 1 000 Kč v roce 2025. Rozdíl mezi oběma roky: 5 let.`,
+    );
+  });
+
+  it.each([0, -1000, 0.1])('explains no purchase for the amount %d', (amount) => {
+    expect(convert({ amount, from: 2000, to: 2025 }).explanation).toBeNull();
   });
 });
 
@@ -175,8 +155,15 @@ describe('forecast labelling', () => {
   });
 
   it('marks a conversion from a future year', () => {
-    expect(single(2030, 2025).sentence).toContain(
-      'v roce 2030 má stejnou kupní sílu jako přibližně',
+    const texts = single(2030, 2025);
+    const detail =
+      'rok 2026 podle prognózy ČNB z listopadu 2024, roky 2027–2030 při předpokládané inflaci 2 %';
+
+    expect(texts.sentence).toBe(
+      `1 000 Kč v roce 2030 bude mít stejnou kupní sílu jako přibližně 904 Kč v roce 2025 (${detail}).`,
+    );
+    expect(texts.explanation).toBe(
+      `${POWER} Za 904 Kč se v roce 2025 dalo koupit přibližně tolik, kolik se podle odhadu dá koupit za 1 000 Kč v roce 2030. Rozdíl mezi oběma roky: 5 let.`,
     );
   });
 });
@@ -204,42 +191,27 @@ describe('amounts by year', () => {
     );
   });
 
-  it('gives no percentage for a negative or zero sum', () => {
-    expect(multi([[2000, -1000]], 2025).sentence).not.toContain('%');
-    expect(multi([[2000, 0]], 2025).secondary).toBe('Nominální součet 0 Kč, rozdíl 0 Kč.');
+  it('gives no percentage for a negative sum', () => {
+    const texts = multi([[2000, -1000]], 2025);
+
+    expect(texts.sentence).toBe(
+      'Částky z roku 2000 dávají nominálně −1 000 Kč, v cenách roku 2025 odpovídají −2 145 Kč.',
+    );
+    expect(texts.secondary).toBe('Nominální součet −1 000 Kč, rozdíl −1 145 Kč.');
+  });
+
+  it('gives no percentage for a zero sum', () => {
+    const texts = multi([[2000, 0]], 2025);
+
+    expect(texts.sentence).toBe(
+      'Částky z roku 2000 dávají nominálně 0 Kč, v cenách roku 2025 odpovídají 0 Kč.',
+    );
+    expect(texts.secondary).toBe('Nominální součet 0 Kč, rozdíl 0 Kč.');
   });
 
   it('returns null without rows', () => {
     const result = convertMulti([], 2025, buildSeries(v0Cpi));
 
     expect(multiTexts(result, 2025, v0Cpi)).toBeNull();
-  });
-});
-
-describe('level_growth series', () => {
-  it('names the series instead of prices', () => {
-    expect(single(2000, 2002, wage).sentence).toBe(
-      '1 000 Kč v roce 2000 odpovídá vzhledem k růstu průměrné mzdy 4 000 Kč v roce 2002.',
-    );
-
-    expect(single(2000, 2002, wage).secondary).toBe(
-      'Růst průměrné mzdy mezi lety 2000 a 2002: 4,000krát (o 300,0 %), v průměru 100,0 % ročně.',
-    );
-
-    expect(single(2000, 2001, wage).secondary).toContain('Pokles průměrné mzdy');
-    expect(multi(everyYear(2000, 2001), 2002, wage).sentence).toContain(
-      '(nominálně 2 000 Kč) odpovídají vzhledem k růstu průměrné mzdy',
-    );
-  });
-
-  it('never speaks about inflation, real values or purchasing power', () => {
-    const results = [
-      single(2000, 2002, wage),
-      single(2002, 2001, wage),
-      multi(everyYear(2000, 2002), 2002, wage),
-    ];
-    const all = JSON.stringify(results);
-
-    expect(all).not.toMatch(/inflac|reáln|kupní|cen[aáuy]/iu);
   });
 });
