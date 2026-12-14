@@ -105,7 +105,8 @@
     "unicorn/no-null": "off",
     "unicorn/prefer-global-this": "off",
     "import/no-unassigned-import": "off",
-    "vitest/prefer-describe-function-title": "off"
+    "vitest/prefer-describe-function-title": "off",
+    "vitest/prefer-called-once": "off"
   },
   "overrides": [
     {
