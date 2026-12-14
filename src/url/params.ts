@@ -112,7 +112,7 @@ function parseValue(raw: string | undefined): Piece<number> {
 
 interface Common {
   readonly series: string;
-  /** The series exists in some data version (otherwise `UNKNOWN_VALUE` was reported). */
+  /** The series exists in some data version and converts (otherwise `UNKNOWN_VALUE` was reported). */
   readonly seriesKnown: boolean;
   readonly express: string | undefined;
   readonly view: View;
@@ -121,7 +121,9 @@ interface Common {
 
 function parseCommon(query: Query, ctx: UrlContext): Common {
   const series = query.series ?? DEFAULT_SERIES;
-  const seriesKnown = ctx.manifest.versions.some((version) => version.series.includes(series));
+  const seriesKnown =
+    ctx.manifest.versions.some((version) => version.series.includes(series)) &&
+    metaOf(ctx, series)?.convertible !== false;
   const express = query.express;
   const view = parseEnum(query.view, 'view', VIEWS);
   return {
@@ -140,8 +142,8 @@ function parseCommon(query: Query, ctx: UrlContext): Common {
 }
 
 /** Metadata of the series in the resolved version; own keys only (`constructor` is no series). */
-function metaOf(ctx: UrlContext, common: Common): SeriesMeta | undefined {
-  return Object.hasOwn(ctx.series, common.series) ? ctx.series[common.series] : undefined;
+function metaOf(ctx: UrlContext, series: string): SeriesMeta | undefined {
+  return Object.hasOwn(ctx.series, series) ? ctx.series[series] : undefined;
 }
 
 function validationContext(ctx: UrlContext): ValidationContext {

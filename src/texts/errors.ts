@@ -112,13 +112,15 @@ function seriesNotInVersion(
   seriesName: SeriesName,
 ): ErrorMessage {
   const { series, oldestVersionWithSeries } = error.params;
-  const since =
-    oldestVersionWithSeries === null
-      ? ''
-      : ` Je k dispozici od datové verze ${czechDate(oldestVersionWithSeries)}.`;
+  const text = `Řada ${seriesName(series)} v této datové verzi není k dispozici.`;
+  if (oldestVersionWithSeries === null) {
+    return { field: error.field, text };
+  }
   return {
     field: error.field,
-    text: `Řada ${seriesName(series)} v této datové verzi není k dispozici.${since}`,
+    text: `${text} Je k dispozici od datové verze ${czechDate(oldestVersionWithSeries)}.`,
+    // Only on a click: the version of a link is never replaced silently (AC-12.4).
+    fix: { label: 'Použít novější verzi', param: 'data', value: oldestVersionWithSeries },
   };
 }
 

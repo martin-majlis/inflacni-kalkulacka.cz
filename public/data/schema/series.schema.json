@@ -29,6 +29,13 @@
       "description": "Sada slovníku vět; default prices (u kind=level typicky level_growth).",
       "enum": ["prices", "level_growth"]
     },
+    "uses": {
+      "description": "Použití řady: convert (series=, UC-07), express (násobky, UC-08); default jen convert.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["convert", "express"] }
+    },
     "unit": { "type": "string", "minLength": 1 },
     "period": { "const": "year" },
     "source": {

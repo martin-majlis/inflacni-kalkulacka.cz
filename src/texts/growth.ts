@@ -210,5 +210,5 @@ function growthTexts(result: GrowthResult, target: number, series: TextSeries): 
   };
 }
 
-export { growthTexts };
+export { growthTexts, signed };
 export type { GrowthTexts };

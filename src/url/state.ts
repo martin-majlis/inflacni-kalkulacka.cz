@@ -49,7 +49,7 @@ function yearInputs(year: number, target: number): readonly YearInput[] {
 }
 
 function parseSingle(query: Query, ctx: UrlContext, common: Common): ParsedState {
-  const meta = metaOf(ctx, common);
+  const meta = metaOf(ctx, common.series);
   const value = parseValue(query.value);
   const year = parseYear(query.year, 'year', DEFAULT_YEAR);
   const target = targetOf(query, meta?.lastFinalYear);
@@ -86,7 +86,7 @@ function parseMulti(
   ctx: UrlContext,
   { common, parsed }: { readonly common: Common; readonly parsed: ParsedItems },
 ): ParsedState {
-  const meta = metaOf(ctx, common);
+  const meta = metaOf(ctx, common.series);
   const values = mergeEntries(parsed.entries).map(({ year, amount }) => ({
     year,
     amount: normaliseAmount(amount),
@@ -139,7 +139,7 @@ function parseGrowth(
   ctx: UrlContext,
   { common, parsed }: { readonly common: Common; readonly parsed: ParsedItems },
 ): ParsedState {
-  const meta = metaOf(ctx, common);
+  const meta = metaOf(ctx, common.series);
   const pair = growthPair(parsed);
   // The default target is the year of B (UC-04).
   const target = targetOf(query, pair.value?.[1].year);

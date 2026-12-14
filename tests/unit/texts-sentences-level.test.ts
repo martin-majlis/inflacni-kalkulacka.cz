@@ -20,7 +20,7 @@ describe('level_growth series', () => {
     const texts = single(2000, 2002, wage);
 
     expect(texts.sentence).toBe(
-      'Vzhledem k vývoji průměrné mzdy odpovídá 1 000 Kč z roku 2000 částce 4 000 Kč v roce 2002.',
+      '1 000 Kč v roce 2000 odpovídá vzhledem k růstu průměrné mzdy 4 000 Kč v roce 2002.',
     );
     expect(texts.secondary).toBe(
       'Růst průměrné mzdy mezi lety 2000 a 2002: 4,000krát (o 300,0 %), v průměru o 100,0 % ročně.',
@@ -34,7 +34,7 @@ describe('level_growth series', () => {
     const texts = single(2000, 2001, wage);
 
     expect(texts.sentence).toBe(
-      'Vzhledem k vývoji průměrné mzdy odpovídá 1 000 Kč z roku 2000 částce 900 Kč v roce 2001.',
+      '1 000 Kč v roce 2000 odpovídá vzhledem k vývoji průměrné mzdy 900 Kč v roce 2001.',
     );
     expect(texts.secondary).toBe(
       'Pokles průměrné mzdy mezi lety 2000 a 2001: o 10,0 %, v průměru o 10,0 % ročně.',
@@ -53,7 +53,7 @@ describe('level_growth series', () => {
     const texts = multi(everyYear(2000, 2001), 2002, wage);
 
     expect(texts.sentence).toBe(
-      'Vzhledem k vývoji průměrné mzdy odpovídají částky z let 2000–2001 (nominálně 2 000 Kč) částce 8 444 Kč v roce 2002.',
+      'Částky z let 2000–2001 (nominálně 2 000 Kč) odpovídají vzhledem k růstu průměrné mzdy 8 444 Kč v roce 2002.',
     );
     expect(texts.explanation).toBe(
       'Nominální součet sčítá částky tak, jak byly. Druhý součet každou z nich nejdřív upraví podle toho, jak se do roku 2002 změnila výše průměrné mzdy, a teprve potom je sečte.',
@@ -68,13 +68,35 @@ describe('level_growth series', () => {
     };
 
     expect(single(2000, 2002, forecast).sentence).toBe(
-      'Vzhledem k vývoji průměrné mzdy bude 1 000 Kč z roku 2000 odpovídat přibližně částce 4 000 Kč v roce 2002 (podle prognózy MF).',
+      '1 000 Kč z roku 2000 bude v roce 2002 vzhledem k růstu průměrné mzdy odpovídat přibližně 4 000 Kč (podle prognózy MF).',
     );
     expect(multi(everyYear(2000, 2001), 2002, forecast).sentence).toBe(
-      'Vzhledem k vývoji průměrné mzdy budou částky z let 2000–2001 (nominálně 2 000 Kč) odpovídat přibližně částce 8 444 Kč v roce 2002 (podle prognózy MF).',
+      'Částky z let 2000–2001 (nominálně 2 000 Kč) budou vzhledem k růstu průměrné mzdy odpovídat přibližně 8 444 Kč v roce 2002 (podle prognózy MF).',
     );
     expect(multi(everyYear(2000, 2001), 2002, forecast).explanation).toContain(
       'jak se do roku 2002 podle odhadu změní výše průměrné mzdy',
+    );
+  });
+
+  it('keeps the future tense off estimates converted to an earlier year', () => {
+    const forecast: SeriesFile = {
+      ...wage,
+      last_final_year: 2001,
+      values: { ...wage.values, 2002: { v: 40_000, status: 'forecast', source: 'MF' } },
+    };
+
+    expect(single(2002, 2000, forecast).sentence).toBe(
+      '1 000 Kč v roce 2002 odpovídá vzhledem k růstu průměrné mzdy přibližně 250 Kč v roce 2000 (podle prognózy MF).',
+    );
+
+    const summed = multi(everyYear(2001, 2002), 2000, forecast);
+
+    // 1 000 · 10/9 + 1 000 · 1/4
+    expect(summed.sentence).toBe(
+      'Částky z let 2001–2002 (nominálně 2 000 Kč) odpovídají vzhledem k vývoji průměrné mzdy přibližně 1 361 Kč v roce 2000 (podle prognózy MF).',
+    );
+    expect(summed.explanation).toContain(
+      'jak se do roku 2000 podle odhadu změnila výše průměrné mzdy',
     );
   });
 

@@ -373,6 +373,7 @@ Alternativa při překročení rozpočtu: uPlot + ruční plugin pro sloupce (ro
 - `format/number` je **vlastní** implementace (ne `Intl.NumberFormat`), protože výstup nesmí záviset na verzi ICU/prohlížeče (4.3 vyžaduje U+00A0 a U+2212; `Intl` pro `cs` v některých prostředích používá jiné mezery). Testovací tabulka: `2145 → "2 145 Kč"`, `1234567 → "1 234 567 Kč"`, `-3.2 → "−3,2 %"`, `45678901234 → "45 678 901 234 Kč"`, `fmtShort(1230000) → "1,23 mil. Kč"`.
 - `format/parse` akceptuje `1000`, `1 000` (vč. U+00A0, U+202F), `1000,50`, `1000.50`, `1 000 000`; odmítne `1,000.50`, `1.000,50` (nejednoznačné → chyba, ne hádání), prázdné, `NaN`, `Infinity`, > 1e15.
 - `texts/sentences` jsou funkce `(result, seriesMeta) → string` v jednom souboru na UC; plural přes `plural(n,['rok','roky','let'])`; slovník podle `terms` (viz 6.4). Prognózní dovětek vždy ze stavu `status` roků (4.4).
+- Srovnání s cenami u jiné řady (`texts/comparison`) vzniká jen tehdy, když CPI téže datové verze pokrývá všechny roky požadavku. Řada s nepovinným polem `uses` bez `convert` (jen násobky) není hodnotou `series` (AC-07.2).
 
 ---
 

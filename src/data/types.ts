@@ -3,6 +3,8 @@
 type SeriesKind = 'rate' | 'level';
 type ValueStatus = 'final' | 'forecast' | 'assumption';
 type Terms = 'prices' | 'level_growth';
+/** `convert`: a value of `series` (UC-07); `express`: the amount is divided by it (UC-08). */
+type SeriesUse = 'convert' | 'express';
 
 interface ManifestVersion {
   /** Format YYYY-MM-DD (publication date). */
@@ -54,6 +56,8 @@ interface SeriesFile {
   readonly kind: SeriesKind;
   /** Default `prices`. */
   readonly terms?: Terms;
+  /** Default `['convert']`. */
+  readonly uses?: readonly SeriesUse[];
   readonly unit: string;
   readonly period: 'year';
   readonly source: SeriesSource;
@@ -69,6 +73,7 @@ export type {
   SeriesKind,
   ValueStatus,
   Terms,
+  SeriesUse,
   ManifestVersion,
   Manifest,
   VersionMeta,

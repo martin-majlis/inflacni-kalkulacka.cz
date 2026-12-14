@@ -7,6 +7,8 @@ interface SeriesMeta {
   readonly firstYear: number;
   readonly lastFinalYear: number;
   readonly maxYear: number;
+  /** False for a series usable only for `express`: it is no value of `series` (AC-07.2). */
+  readonly convertible?: boolean;
 }
 
 interface ValidationContext {
