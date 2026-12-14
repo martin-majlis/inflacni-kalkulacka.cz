@@ -189,3 +189,4 @@ function createDataLoader(fetchFn: FetchFn = (input, init) => fetch(input, init)
 }
 
 export { DataLoadError, createDataLoader, currentVersion, loadManifest, resolveVersion };
+export type { ResolvedVersion };
