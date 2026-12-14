@@ -1,7 +1,7 @@
 /** NF-10: the page built by the script does not push the static text around (IKA-83). */
 import { setTimeout } from 'node:timers/promises';
 import { expect } from '@playwright/test';
-import { results, test } from './helpers';
+import { chartDrawn, results, test } from './helpers';
 
 /** Long enough for the static page to be painted before the script builds the calculator. */
 const SCRIPT_DELAY_MS = 500;
@@ -16,7 +16,11 @@ const SIZES = [
 ];
 
 for (const viewport of SIZES) {
-  test(`the first load does not shift the layout at ${viewport.width} px`, async ({ page }) => {
+  test(`the first load does not shift the layout at ${viewport.width} px`, async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium reports layout shifts.');
     await page.setViewportSize(viewport);
     await page.route('**/assets/*.js', async (route) => {
       await setTimeout(SCRIPT_DELAY_MS);
@@ -43,20 +47,47 @@ for (const viewport of SIZES) {
   });
 }
 
+const PHONE = { width: 412, height: 823 };
+
 test('a phone draws the chart below the screen only when it is scrolled to', async ({ page }) => {
-  await page.setViewportSize({ width: 412, height: 823 });
-  const scripts: string[] = [];
-  page.on('request', (request) => scripts.push(new URL(request.url()).pathname));
+  await page.setViewportSize(PHONE);
 
   await page.goto('./');
   await expect(results(page)).toBeVisible();
   await page.waitForLoadState('networkidle');
-  const atLoad = scripts.length;
-
-  const canvas = page.locator('canvas').filter({ visible: true });
-  await canvas.scrollIntoViewIfNeeded();
 
   // Chart.js sets an inline size on the canvas it draws on.
-  await expect(canvas).toHaveAttribute('style', /height/u);
-  expect(scripts.slice(atLoad).some((path) => path.endsWith('.js'))).toBe(true);
+  await expect(page.locator('canvas').filter({ visible: true })).not.toHaveAttribute('style');
+  await chartDrawn(page);
 });
+
+for (const [name, query] of [
+  ['one amount', ''],
+  ['amounts by year', '?mode=multi&values=2000-2026:1000&target=2026'],
+] as const) {
+  test(`a phone prints the chart that was never on screen: ${name}`, async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium prints to PDF.');
+    await page.setViewportSize(PHONE);
+    const chunk = page.waitForResponse(/\/assets\/common-.*\.js$/u);
+    await page.goto(`./${query}`);
+    await expect(results(page).first()).toBeVisible();
+    const response = await chunk;
+    await response.finished();
+    await page.waitForLoadState('networkidle');
+    const canvas = page.locator('canvas').filter({ visible: true });
+    await expect(canvas).not.toHaveAttribute('style');
+
+    await page.emulateMedia({ media: 'print' });
+    await page.pdf();
+
+    await expect(canvas).toHaveAttribute('style', /height/u);
+    const painted = await canvas.evaluate((node: HTMLCanvasElement) => {
+      const context = node.getContext('2d');
+      return context?.getImageData(0, 0, node.width, node.height).data.some((byte) => byte !== 0);
+    });
+    expect(painted).toBe(true);
+  });
+}

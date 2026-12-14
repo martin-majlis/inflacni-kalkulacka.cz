@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { V0_ID } from '../fixtures/v0';
-import { results } from './helpers';
+import { chartDrawn, results } from './helpers';
 
 interface State {
   readonly name: string;
@@ -13,7 +13,7 @@ interface State {
 
 async function hasResult(page: Page): Promise<void> {
   await expect(results(page).first()).toBeVisible();
-  await expect(page.locator('canvas').filter({ visible: true }).first()).toBeVisible();
+  await chartDrawn(page);
 }
 
 async function hasErrors(page: Page): Promise<void> {

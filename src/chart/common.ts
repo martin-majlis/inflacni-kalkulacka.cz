@@ -194,10 +194,11 @@ type ChartBuilder<TType extends ChartType> = (theme: ChartTheme) => ChartConfigu
 /**
  * Binds a chart to a canvas. The returned function draws what the builder describes; the last
  * builder is run again when the colour scheme changes, so that the colours follow the tokens.
+ * `still` draws at once, without animation: a print does not wait for one.
  */
 function mountChart<TType extends ChartType>(
   canvas: HTMLCanvasElement,
-): (build: ChartBuilder<TType>) => void {
+): (build: ChartBuilder<TType>, still?: boolean) => void {
   // Without canvas support the text beside the chart has to do.
   if (typeof CanvasRenderingContext2D === 'undefined') {
     return () => {
@@ -206,11 +207,14 @@ function mountChart<TType extends ChartType>(
   }
   let chart: Chart<TType> | undefined;
   let latest: ChartBuilder<TType> | undefined;
-  const draw = (): void => {
+  const draw = (still = false): void => {
     if (latest === undefined) {
       return;
     }
     const config = latest(readTheme(canvas.parentElement ?? document.documentElement));
+    if (still && config.options !== undefined) {
+      config.options.animation = false;
+    }
     if (chart === undefined) {
       chart = new Chart<TType>(canvas, config);
       return;
@@ -221,10 +225,12 @@ function mountChart<TType extends ChartType>(
     }
     chart.update();
   };
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
-  return (build) => {
-    latest = build;
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     draw();
+  });
+  return (build, still) => {
+    latest = build;
+    draw(still);
   };
 }
 

@@ -39,7 +39,7 @@ function fakeObserver() {
 }
 
 function panel() {
-  const render = vi.fn<(drawn: View) => void>();
+  const render = vi.fn<(drawn: View, still?: boolean) => void>();
   const load = vi.fn<() => Promise<typeof render>>().mockResolvedValue(render);
   const chart = chartPanel<View>(createParts('t'), load, () => {
     // No legend.
@@ -48,6 +48,37 @@ function panel() {
 }
 
 describe('chart off screen', () => {
+  it('fetches the module in idle time and draws at once before a print', async () => {
+    const { report } = fakeObserver();
+    const idle: (() => void)[] = [];
+    vi.stubGlobal('requestIdleCallback', (task: () => void) => idle.push(task));
+    const { chart, load, render } = panel();
+    chart.show(view('first'));
+
+    expect(load).not.toHaveBeenCalled();
+
+    idle.forEach((task) => {
+      task();
+    });
+    await vi.waitFor(() => {
+      expect(load).toHaveBeenCalledTimes(1);
+    });
+    await Promise.resolve();
+
+    expect(render).not.toHaveBeenCalled();
+
+    globalThis.dispatchEvent(new Event('beforeprint'));
+
+    expect(render).toHaveBeenLastCalledWith(view('first'), true);
+
+    report(true);
+    await vi.waitFor(() => {
+      expect(render).toHaveBeenLastCalledWith(view('first'));
+    });
+
+    vi.unstubAllGlobals();
+  });
+
   it('waits for the screen and then draws the newest data once', async () => {
     const { state, report } = fakeObserver();
     const { chart, load, render } = panel();

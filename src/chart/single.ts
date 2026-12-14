@@ -122,10 +122,10 @@ function singleChartConfig(
 function renderSingleChart(
   canvas: HTMLCanvasElement,
   onSelect: (year: number) => void,
-): (data: SingleChartData) => void {
+): (data: SingleChartData, still?: boolean) => void {
   const draw = mountChart<'line'>(canvas);
-  return (data) => {
-    draw((theme) => singleChartConfig(data, theme, onSelect));
+  return (data, still) => {
+    draw((theme) => singleChartConfig(data, theme, onSelect), still);
   };
 }
 
