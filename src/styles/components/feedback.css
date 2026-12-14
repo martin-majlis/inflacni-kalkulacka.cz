@@ -51,3 +51,8 @@
 .notice--ok .notice__title::before {
   content: '✓';
 }
+
+/* A button of a notice is as wide as its text. */
+.notice .btn {
+  justify-self: start;
+}

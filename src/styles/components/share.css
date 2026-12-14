@@ -1,0 +1,17 @@
+/* "Copy link" and "Share" in the result card (.result__actions.share). */
+
+.share__status {
+  flex-basis: 100%;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+/* A live region must exist before its text; it takes no space while empty. */
+.share__status:empty {
+  position: absolute;
+}
+
+.share__field {
+  flex-basis: 100%;
+  min-width: 0;
+}

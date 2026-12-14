@@ -2,61 +2,20 @@
  * Renders the view model into the page shell. The scenario switcher and the form are built once
  * and then only updated; chart and table tasks add their parts to the result column.
  */
-import {
-  describeDuplicateYear,
-  describeError,
-  describeIgnored,
-  describeMissingVersion,
-  LOAD_FAILED,
-} from '../texts/errors';
+import { describeError, LOAD_FAILED } from '../texts/errors';
 import type { ErrorMessage } from '../texts/errors';
-import type { ParsedQuery } from '../url/types';
-import { element } from './dom';
+import { createVersionBanners } from './banners';
 import { renderNotice, showErrors } from './errors';
 import type { OnFix } from './errors';
 import { forecastNote, renderFooter } from './footer';
 import { getLayoutSlots } from './layout';
 import { createMultiScenario, multiMessages, rowPatch } from './multi';
 import { createScenarioSwitch, modeOf } from './scenario-switch';
+import { createSharing } from './share';
 import { createSingleScenario, pinTarget, SINGLE_FIELDS } from './single';
 import type { Change, ParamPatch, ViewModel } from './store';
 
 const REPO_URL = 'https://github.com/martin-majlis/inflacni-kalkulacka.cz';
-const TITLE_WARNING = 'Upozornění';
-
-function warningNotices({ warnings, duplicateYears }: ParsedQuery): HTMLElement[] {
-  const nodes: HTMLElement[] = [];
-  if (warnings.length > 0) {
-    const lines = [
-      describeIgnored(warnings.length),
-      ...warnings.map((warning) => describeError(warning).text),
-    ];
-    nodes.push(renderNotice({ kind: 'warning', title: TITLE_WARNING, lines }));
-  }
-  if (duplicateYears.length > 0) {
-    const lines = duplicateYears.map((duplicate) => describeDuplicateYear(duplicate));
-    nodes.push(renderNotice({ kind: 'info', title: 'Informace', lines }));
-  }
-  return nodes;
-}
-
-/**
- * The missing data version of a link is reported until another state is loaded: the first change
- * rewrites `data`, but the numbers still are not those of the link (UC-03 A2).
- */
-function versionNotice(): (model: ViewModel, change: Change) => HTMLElement[] {
-  let line: string | undefined;
-  return ({ parsed: { version } }, change) => {
-    if (version.status === 'missing-used-newer') {
-      line = describeMissingVersion(version.requested ?? '', version.versionId);
-    } else if (change === 'load') {
-      line = undefined;
-    }
-    return line === undefined
-      ? []
-      : [renderNotice({ kind: 'warning', title: TITLE_WARNING, lines: [line] })];
-  };
-}
 
 /** Replaces the notices only when they differ, so that screen readers do not hear them again. */
 function showAlerts(root: HTMLElement, nodes: readonly Element[], errors: HTMLElement): void {
@@ -137,6 +96,15 @@ function createRowOpener(
   };
 }
 
+/** Puts the switch and both scenarios into the page, once. */
+function mount(scenarioSwitch: Element, ...scenarios: readonly HTMLElement[]): void {
+  const { switcher, calculator } = getLayoutSlots();
+  if (!switcher.contains(scenarioSwitch)) {
+    switcher.replaceChildren(scenarioSwitch);
+    calculator.replaceChildren(...scenarios);
+  }
+}
+
 /** Returns the listener of the store; `onChange` gets what the user changes. */
 function createRenderer(
   onChange: Parameters<typeof createSingleScenario>[0],
@@ -153,19 +121,16 @@ function createRenderer(
   const multi = createMultiScenario(apply, (row, target) => {
     rows.open(latest, rowPatch(row, target));
   });
-  const missingVersion = versionNotice();
+  const share = createSharing();
   const onFix: OnFix = ({ param, value }) => {
     focusControl(param);
     apply({ [param]: value }, 'commit');
   };
+  const banners = createVersionBanners(onFix);
 
   return (model, change) => {
     latest = model;
-    const { alerts, switcher, calculator } = getLayoutSlots();
-    if (!switcher.contains(scenario.element)) {
-      switcher.replaceChildren(scenario.element);
-      calculator.replaceChildren(single.element, multi.element);
-    }
+    mount(scenario.element, single.element, multi.element);
     const isSingle = modeOf(model) === 'single';
     single.element.hidden = !isSingle;
     multi.element.hidden = isSingle;
@@ -175,15 +140,16 @@ function createRenderer(
     const { form: messages, page } = isSingle
       ? singleMessages(model.parsed.errors.map((error) => describeError(error, seriesName)))
       : multiMessages(model, seriesName);
-    const others = element('div');
+    const others = document.createElement('div');
     showErrors(others, page, onFix);
-    showAlerts(alerts, [...missingVersion(model, change), ...warningNotices(model.parsed)], others);
+    showAlerts(getLayoutSlots().alerts, banners(model, change), others);
 
     scenario.update(model);
     single.update(model, change, { messages: isSingle ? messages : [], onFix });
     if (!isSingle) {
       multi.update(model, change, { messages, onFix });
     }
+    share(model, (isSingle ? single : multi).element);
     updateFooter(model);
     rows.focus();
   };

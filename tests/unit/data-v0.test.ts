@@ -90,7 +90,7 @@ describe('data version V0', () => {
   });
 
   it('has a fixture byte-identical to the published version', async () => {
-    const files = ['manifest.json', join(V0_ID, 'version.json'), join(V0_ID, 'cpi.json')];
+    const files = [join(V0_ID, 'version.json'), join(V0_ID, 'cpi.json')];
 
     const pairs = await Promise.all(
       files.map(async (file) => ({
@@ -107,5 +107,11 @@ describe('data version V0', () => {
     const publishedFiles = await readdir(join(publicData, V0_ID));
 
     expect(fixtureFiles.toSorted()).toStrictEqual(publishedFiles.toSorted());
+
+    // The fixture adds a made-up later version after V0 (tests of UC-03 A1).
+    const fixture = await readJson<Manifest>(join(fixtureData, 'manifest.json'));
+    const published = await readJson<Manifest>(join(publicData, 'manifest.json'));
+
+    expect(fixture.versions[0]).toStrictEqual(published.versions[0]);
   });
 });

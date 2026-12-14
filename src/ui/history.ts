@@ -3,6 +3,7 @@
  * Editing rewrites the current entry; a confirmed change adds an entry, so that "Back" returns the
  * previously confirmed state. Only the query is written: the path (e.g. /beta/) is kept.
  */
+import { shareQuery } from './share';
 import type { Change, Store, ViewModel } from './store';
 
 /** Delay of the URL update while the user is editing. */
@@ -109,7 +110,7 @@ function switchedQuery({ query }: ViewModel, win: Window, change: Change): strin
 function syncHistory(store: Store, win: Window, onError: (error: unknown) => void): () => void {
   const bar = new AddressBar(win);
   store.subscribe((model, change) => {
-    bar.apply(model.canonical ?? switchedQuery(model, win, change), change);
+    bar.apply(shareQuery(model) ?? switchedQuery(model, win, change), change);
   });
 
   const onPopState = async (): Promise<void> => {
