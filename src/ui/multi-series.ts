@@ -2,10 +2,12 @@
 import { formatAmount } from '../url/values';
 import { comparisonOf, pricesByRow } from './comparison-model';
 import { multiInputs, rangeValues } from './multi-model';
-import type { MultiMessages } from './multi-model';
+import type { MultiInputs, MultiMessages } from './multi-model';
 import type { ShownSeries } from './multi-result';
 import { seriesFile } from './single-model';
 import type { ViewModel } from './store';
+
+type Range = NonNullable<MultiInputs['range']>;
 
 /** What the result needs to know about the chosen series (UC-07). */
 function shownSeries(model: ViewModel): ShownSeries | undefined {
@@ -23,9 +25,16 @@ function shownSeries(model: ViewModel): ShownSeries | undefined {
   };
 }
 
+/** `values` with one end of the range moved to `year`; the other one stays as the user wrote it. */
+function withEnd({ from, to, amount }: Range, end: 'from' | 'to', year: string): string {
+  const text = typeof amount === 'number' ? formatAmount(amount) : amount;
+  return rangeValues(end === 'from' ? year : from, end === 'to' ? year : to, text);
+}
+
 /**
  * Years of the same-amount form outside the series, e.g. after the series was changed: a button
- * shortens the range, so that no year is changed unasked.
+ * moves the end it is next to, and only that one. A range with no year of the series gets none,
+ * as no single end would mend it.
  */
 function withRangeFix(model: ViewModel, messages: MultiMessages['form']): MultiMessages['form'] {
   const file = seriesFile(model);
@@ -34,19 +43,21 @@ function withRangeFix(model: ViewModel, messages: MultiMessages['form']): MultiM
   if (file === undefined || range === undefined || !outside) {
     return messages;
   }
-  const within = (year: string): number =>
-    Math.min(Math.max(Number(year), file.first_year), file.max_year);
+  if (Number(range.from) > file.max_year || Number(range.to) < file.first_year) {
+    return messages;
+  }
   return messages.map((message) => {
-    const year = message.field === 'from' || message.field === 'to' ? range[message.field] : '';
-    if (year === '' || message.fix !== undefined || within(year) === Number(year)) {
+    const { field, fix } = message;
+    if (fix !== undefined || (field !== 'from' && field !== 'to')) {
       return message;
     }
-    const amount = typeof range.amount === 'number' ? formatAmount(range.amount) : range.amount;
-    const value = rangeValues(String(within(range.from)), String(within(range.to)), amount);
-    return {
-      ...message,
-      fix: { label: `Použít rok ${String(within(year))}`, param: 'values', value },
-    };
+    const year = Number(range[field]);
+    const nearest = Math.min(Math.max(year, file.first_year), file.max_year);
+    if (nearest === year) {
+      return message;
+    }
+    const value = withEnd(range, field, String(nearest));
+    return { ...message, fix: { label: `Použít rok ${String(nearest)}`, param: 'values', value } };
   });
 }
 

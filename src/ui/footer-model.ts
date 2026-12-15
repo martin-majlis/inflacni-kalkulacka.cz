@@ -1,4 +1,6 @@
 /** What the footer says for a view model: the data version and every series behind the numbers. */
+import type { SeriesFile } from '../data/types';
+import { PRICES_LEGEND } from '../texts/series';
 import { DEFAULT_SERIES } from '../url/types';
 import { comparisonOf } from './comparison-model';
 import { forecastNote, renderFooter } from './footer';
@@ -6,6 +8,16 @@ import { seriesFile } from './single-model';
 import type { ViewModel } from './store';
 
 const REPO_URL = 'https://github.com/martin-majlis/inflacni-kalkulacka.cz';
+
+/**
+ * The attribution of forecast and assumed years of the chosen series; one of consumer prices shown
+ * beside another series says that it is theirs.
+ */
+function noteOf([chosen, compared]: readonly SeriesFile[]): string | undefined {
+  const own = chosen && forecastNote(chosen.values);
+  const prices = compared && forecastNote(compared.values);
+  return own ?? (prices === undefined ? undefined : `${PRICES_LEGEND}: ${prices}`);
+}
 
 /** The footer describes the data version and every series the numbers on screen come from. */
 function footerFor(model: ViewModel): HTMLElement | undefined {
@@ -25,9 +37,7 @@ function footerFor(model: ViewModel): HTMLElement | undefined {
     ),
     repoUrl: REPO_URL,
     lastFinalYear: file.last_final_year,
-    forecastNote: files
-      .map(({ values }) => forecastNote(values))
-      .find((note) => note !== undefined),
+    forecastNote: noteOf(files),
   });
 }
 

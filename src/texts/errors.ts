@@ -102,6 +102,25 @@ function describeYearsOutOfRange(
   return [{ field, text }];
 }
 
+/**
+ * The year of the target and another one outside the series give the same words and the same
+ * button: those of the target say which year they mean.
+ */
+function distinctTarget(messages: readonly ErrorMessage[]): readonly ErrorMessage[] {
+  return messages.map((message) => {
+    const twin = messages.some((other) => other !== message && other.text === message.text);
+    if (message.field !== 'target' || !twin) {
+      return message;
+    }
+    const { fix } = message;
+    return {
+      ...message,
+      text: message.text.replace(/^Rok /u, 'Cílový rok '),
+      ...(fix && { fix: { ...fix, label: fix.label.replace('rok', 'cílový rok') } }),
+    };
+  });
+}
+
 /** Stands for the messages that are not listed. */
 function describeMore(count: number): string {
   return `A ještě ${String(count)} ${plural(count, ['chyba', 'chyby', 'chyb'])}.`;
@@ -264,6 +283,7 @@ export {
   describeMoreDuplicates,
   describeNewerData,
   describeYearsOutOfRange,
+  distinctTarget,
   LINK_LONG,
   LINK_TOO_LONG,
   LOAD_FAILED,

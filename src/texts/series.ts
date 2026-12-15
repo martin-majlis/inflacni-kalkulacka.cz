@@ -12,6 +12,14 @@ const SERIES_NAMES: Readonly<Record<string, string>> = {
 };
 
 const PRICES_LEGEND = 'Podle cen (inflace)';
+const UNKNOWN_SERIES = 'Neznámá řada';
+
+/** Undefined for an id that is no series of the calculator, e.g. a mistake in a link. */
+const knownSeriesName = (id: string): string | undefined =>
+  Object.hasOwn(SERIES_NAMES, id) ? SERIES_NAMES[id] : undefined;
+
+/** Ends a title of a result of another series than consumer prices: `, podle průměrné mzdy`. */
+const bySeries = (shortName: string): string => `, podle ${shortName}`;
 
 const isPrices = (terms: Terms | undefined): boolean => terms !== 'level_growth';
 
@@ -47,12 +55,14 @@ function seriesInfo({ source, unit, first_year, last_final_year, max_year }: Ser
 }
 
 export {
+  bySeries,
   inYear,
+  knownSeriesName,
   inYearHeading,
   PICKER_LABEL,
   PRICES_LEGEND,
-  SERIES_NAMES,
   seriesInfo,
   seriesLegend,
   targetFieldLabel,
+  UNKNOWN_SERIES,
 };

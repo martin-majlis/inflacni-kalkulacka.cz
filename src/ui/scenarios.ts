@@ -1,7 +1,7 @@
 /** The three scenarios of the calculator: which one is shown and what each is filled with. */
 import { describeError } from '../texts/errors';
 import type { ErrorMessage } from '../texts/errors';
-import { SERIES_NAMES } from '../texts/series';
+import { knownSeriesName } from '../texts/series';
 import type { OnFix } from './errors';
 import type { OnChange } from './form-controls';
 import { createGrowthScenario, growthMessages } from './growth';
@@ -21,7 +21,7 @@ function singleMessages(messages: readonly ErrorMessage[]) {
 const seriesNames =
   ({ series }: ViewModel) =>
   (id: string): string =>
-    series.find((file) => file.id === id)?.name ?? SERIES_NAMES[id] ?? id;
+    series.find((file) => file.id === id)?.name ?? knownSeriesName(id) ?? id;
 
 /** Creates the three scenarios; `update` shows the one of the model and fills it. */
 function createScenarios(apply: OnChange, openRow: (patch: ParamPatch) => void) {

@@ -4,7 +4,7 @@
  * does not have stay and are reported as errors (UC-12).
  */
 import type { SeriesFile } from '../data/types';
-import { PICKER_LABEL, seriesInfo } from '../texts/series';
+import { knownSeriesName, PICKER_LABEL, seriesInfo, UNKNOWN_SERIES } from '../texts/series';
 import { DEFAULT_SERIES } from '../url/types';
 import { element } from './dom';
 import { selectYear } from './form-controls';
@@ -62,6 +62,11 @@ function createSeriesPicker(onSelect: (series: string | undefined) => void): Ser
       }
       const id = chosenSeries(model);
       selectYear(select, id);
+      // A series the version does not have is offered by its name, never by its id.
+      const extra = select.querySelector('[data-unsupported]');
+      if (extra !== null) {
+        extra.textContent = knownSeriesName(id) ?? UNKNOWN_SERIES;
+      }
       const file = files.find((item) => item.id === id);
       info.textContent = file === undefined ? '' : seriesInfo(file);
     },
