@@ -20,7 +20,8 @@
   "max_year": 2025,
   "notes": [
     "Národní hospodářství celkem, přepočtené počty zaměstnanců, zaokrouhleno na celé Kč.",
-    "Řada začíná rokem 2000; starší údaje mají jinou metodiku a nejsou zahrnuty."
+    "Řada začíná rokem 2000; starší údaje mají jinou metodiku a nejsou zahrnuty.",
+    "ČSÚ může údaje za poslední roky ještě zpřesnit; revize se projeví v další datové verzi."
   ],
   "values": {
     "2000": { "v": 13219 },
