@@ -3,7 +3,9 @@
  * the change between them written above. Gets finished numbers and texts, computes nothing.
  */
 import type { ChartConfiguration, ChartType, Plugin } from 'chart.js';
-import { baseOptions, hatch, mountChart, tooltipCallbacks, yearScales } from './common';
+import { baseOptions, hatch, tooltipCallbacks, yearScales } from './common';
+import { renderer } from './renderer';
+import type { Renderer } from './renderer';
 import type { ChartTheme } from './theme';
 
 /** Room above the bars for the change and the label of the higher bar, in px. */
@@ -139,13 +141,8 @@ function growthChartConfig(
 }
 
 /** Returns the function that draws (and redraws) the chart on the canvas. */
-function renderGrowthChart(
-  canvas: HTMLCanvasElement,
-): (data: GrowthChartData, still?: boolean) => void {
-  const draw = mountChart<'bar'>(canvas);
-  return (data, still) => {
-    draw((theme) => growthChartConfig(data, theme), still);
-  };
+function renderGrowthChart(canvas: HTMLCanvasElement): Renderer<GrowthChartData> {
+  return renderer<GrowthChartData, 'bar'>(canvas, growthChartConfig);
 }
 
 export { changeLabel, growthChartConfig, renderGrowthChart };

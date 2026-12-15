@@ -3,7 +3,9 @@
  * value in prices of the target year. Gets finished numbers and texts, computes nothing.
  */
 import type { ChartConfiguration, ChartType, Plugin } from 'chart.js';
-import { baseOptions, hatch, mountChart, tooltipCallbacks, yearScales } from './common';
+import { baseOptions, hatch, tooltipCallbacks, yearScales } from './common';
+import { renderer } from './renderer';
+import type { Renderer } from './renderer';
 import type { ChartTheme } from './theme';
 
 /** Dash of the estimated part of a line (use-cases 4.4). */
@@ -176,13 +178,8 @@ function multiChartConfig(
 }
 
 /** Returns the function that draws (and redraws) the chart on the canvas. */
-function renderMultiChart(
-  canvas: HTMLCanvasElement,
-): (data: MultiChartData, still?: boolean) => void {
-  const draw = mountChart<'bar' | 'line'>(canvas);
-  return (data, still) => {
-    draw((theme) => multiChartConfig(data, theme), still);
-  };
+function renderMultiChart(canvas: HTMLCanvasElement): Renderer<MultiChartData> {
+  return renderer<MultiChartData, 'bar' | 'line'>(canvas, multiChartConfig);
 }
 
 export { multiChartConfig, renderMultiChart, targetLine };

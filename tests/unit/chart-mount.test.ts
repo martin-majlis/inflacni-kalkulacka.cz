@@ -14,6 +14,7 @@ const fake = vi.hoisted(() => ({
   plugins: [] as unknown[],
   charts: [] as unknown[],
   updates: 0,
+  destroyed: 0,
 }));
 
 // Only `Chart` is used at run time; the other parts are merely passed to `register`.
@@ -36,6 +37,10 @@ vi.mock('chart.js', () => {
 
     update(): void {
       fake.updates += 1;
+    }
+
+    destroy(): void {
+      fake.destroyed += 1;
     }
   }
   const parts = ['BarController', 'BarElement', 'CategoryScale', 'LinearScale'];
@@ -123,6 +128,32 @@ describe('mountChart', () => {
     render(DATA, true);
 
     expect(fake.charts[0]).toHaveProperty('options.animation', false);
+  });
+
+  it('makes a picture of its own: light, sharp, not responsive and still (UC-09)', () => {
+    fakeBrowser({ reducedMotion: false });
+    const render = renderSingleChart(
+      document.createElement('canvas'),
+      vi.fn<(year: number) => void>(),
+    );
+    const picture = render.snapshot?.(DATA, { width: 700, height: 300, scale: 3 });
+
+    expect(picture?.width).toBe(700);
+    expect(fake.charts[0]).toHaveProperty('options.responsive', false);
+    expect(fake.charts[0]).toHaveProperty('options.devicePixelRatio', 3);
+    expect(fake.charts[0]).toHaveProperty('options.animation', false);
+    expect(fake.destroyed).toBe(1);
+  });
+
+  it('gives no picture without canvas support', () => {
+    vi.unstubAllGlobals();
+
+    const render = renderSingleChart(
+      document.createElement('canvas'),
+      vi.fn<(year: number) => void>(),
+    );
+
+    expect(render.snapshot?.(DATA, { width: 7, height: 3, scale: 3 })).toBeUndefined();
   });
 
   it('draws nothing without canvas support', () => {
