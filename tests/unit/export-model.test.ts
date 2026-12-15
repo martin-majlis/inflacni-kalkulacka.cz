@@ -77,6 +77,45 @@ describe('exportInfoOf', () => {
     expect(content.url).not.toContain('#');
   });
 
+  it.each([
+    ['single', `?mode=single&value=1000&year=2020&target=2026&data=${OLD}`],
+    ['multi', `?mode=multi&values=2020-2021:1000&target=2026&data=${OLD}`],
+    ['growth', `?mode=growth&values=2015:1000,2020:2000&target=2026&data=${OLD}`],
+  ])(
+    'marks a result of a forecast in the headline, the source and the file (%s)',
+    async (_mode, search) => {
+      const { content, filename } = defined(exportInfoOf(await modelOf(search), HREF));
+
+      expect(content.headline).toMatch(/ \(odhad\)$/u);
+      expect(content.source).toContain('Prognóza ČNB z listopadu 2024');
+      expect(filename).toMatch(/-odhad-2026\.png$/u);
+    },
+  );
+
+  it('names the years of an assumption too', async () => {
+    const search = `?mode=single&value=1000&year=2020&target=2028&data=${OLD}`;
+    const { content } = defined(exportInfoOf(await modelOf(search), HREF));
+
+    const line = content.source.find((text) => text.startsWith('Odhad: rok 2026 podle prognózy'));
+
+    expect(line).toContain('roky 2027–2028');
+    expect(line).toContain('předpokládan');
+  });
+
+  it('does not mark a result of final data', async () => {
+    const { content } = defined(exportInfoOf(await modelOf(SINGLE), HREF));
+
+    expect(content.headline).not.toContain('odhad');
+    expect(content.source.join(' ')).not.toContain('Prognóza');
+  });
+
+  it('says the period of a change', async () => {
+    const search = `?mode=growth&values=2015:1000,2020:2000&target=2025&data=${OLD}`;
+    const { content } = defined(exportInfoOf(await modelOf(search), HREF));
+
+    expect(content.sentence).toMatch(/^Reálná změna 2015 → 2020\. /u);
+  });
+
   it('gives nothing without a result', async () => {
     expect(exportInfoOf(await modelOf('?mode=single&value=abc'), HREF)).toBeUndefined();
   });

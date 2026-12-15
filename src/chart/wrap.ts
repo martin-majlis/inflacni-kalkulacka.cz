@@ -36,11 +36,11 @@ function wrapText(text: string, width: number, measure: Measure): readonly strin
   return line === '' ? lines : [...lines, line];
 }
 
-/** The address in lines that break after an `&`, the way it can be read; cut where it has to be. */
+/** The address in lines that break after an `&` or a `?`, the way it can be read; cut where it has to be. */
 function wrapUrl(url: string, width: number, measure: Measure): readonly string[] {
   const lines: string[] = [];
   let line = '';
-  for (const part of url.split(/(?<=&)/u)) {
+  for (const part of url.split(/(?<=[&?])/u)) {
     if (measure(line + part) <= width) {
       line += part;
     } else {

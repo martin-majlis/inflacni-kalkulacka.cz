@@ -20,6 +20,16 @@ const SCENARIOS: readonly (readonly [string, string, RegExp])[] = [
     /^inflacni-kalkulacka-[a-z0-9-]+\.png$/u,
   ],
   [
+    'one amount, a forecast',
+    `mode=single&value=1000&year=2020&target=2026&${OLD}`,
+    /-odhad-2026\.png$/u,
+  ],
+  [
+    'real change, a forecast',
+    `mode=growth&values=2015:30000,2020:46000&target=2026&${OLD}`,
+    /-odhad-2026\.png$/u,
+  ],
+  [
     'wage series with prices',
     `mode=single&value=1000&year=2000&target=2025&series=wage&${WAGE}`,
     /^inflacni-kalkulacka-[a-z0-9-]+\.png$/u,

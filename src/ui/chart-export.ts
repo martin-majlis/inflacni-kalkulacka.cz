@@ -21,8 +21,14 @@ type Snapshot = (size: PictureSize) => HTMLCanvasElement | undefined;
 /** The charts of all scenarios are in the page, but only the one of the result on screen is shown. */
 const shown: { info?: () => ExportInfo | undefined } = {};
 
+/** The status lines of all buttons: what was said about a result is not true of the next one. */
+const statuses = new Set<HTMLElement>();
+
 /** The page tells which result it shows; the address is worked out when the picture is made. */
 function showExportOf(model: Readonly<ViewModel>): void {
+  for (const status of statuses) {
+    status.textContent = '';
+  }
   shown.info = () => exportInfoOf(model, window.location.href);
 }
 
@@ -85,12 +91,17 @@ interface ExportControl {
   readonly bind: (legend: HTMLElement, picture: () => Promise<Snapshot | undefined>) => void;
 }
 
+/** A picture needs a canvas to draw on; without one there is no button to offer. */
+const canCanvas = (): boolean => document.createElement('canvas').getContext('2d') !== null;
+
 function createExportControl(): ExportControl {
   const root = element('div', 'chart__actions');
+  root.hidden = !canCanvas();
   const button = element('button', 'btn btn--secondary', EXPORT_BUTTON);
   button.type = 'button';
   const status = element('p', 'chart__status');
   status.setAttribute('role', 'status');
+  statuses.add(status);
   root.append(button, status);
   return {
     element: root,

@@ -135,6 +135,10 @@ describe('singleChartConfig', () => {
 describe('placeLabel', () => {
   const canvas = { canvasWidth: 300, taken: [] };
 
+  it('keeps the label off the ticks of the axis', () => {
+    expect(placeLabel({ x: 40, y: 100 }, 80, { ...canvas, left: 60 }).x).toBe(60);
+  });
+
   it('keeps the label inside the canvas', () => {
     expect(placeLabel({ x: 5, y: 100 }, 80, canvas).x).toBe(0);
     expect(placeLabel({ x: 299, y: 100 }, 80, canvas).x).toBe(220);

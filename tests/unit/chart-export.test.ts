@@ -29,6 +29,11 @@ describe('wrapUrl', () => {
       'http://a/?x=1&',
       'y=2&z=3',
     ]);
+    expect(wrapUrl('http://a/?x=12&y=2026-12-14', 130, measure)).toStrictEqual([
+      'http://a/?',
+      'x=12&',
+      'y=2026-12-14',
+    ]);
     expect(wrapUrl('abcdefghij', 40, measure)).toStrictEqual(['abcd', 'efgh', 'ij']);
   });
 });
@@ -67,8 +72,18 @@ const INFO: ExportInfo = {
 
 type Snapshot = (view: View, size: unknown) => HTMLCanvasElement | undefined;
 
+/** Enough of a drawing surface to be told that there is one. */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+const fakeContext = (): CanvasRenderingContext2D => ({}) as CanvasRenderingContext2D;
+
 /** A panel whose chart gives `snapshot`, with one legend item. */
-function panel(snapshot?: Snapshot) {
+function panel({
+  snapshot,
+  canvas = true,
+}: { readonly snapshot?: Snapshot; readonly canvas?: boolean } = {}) {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+    canvas ? fakeContext() : null,
+  );
   const render = Object.assign(
     vi.fn<(view: View, still?: boolean) => void>(),
     snapshot === undefined ? {} : { snapshot },
@@ -132,12 +147,30 @@ describe('download button', () => {
     expect(document.querySelector('.chart__legend + .chart__actions')).not.toBeNull();
   });
 
+  it('is not offered where there is no canvas to draw on', () => {
+    panel({ canvas: false });
+
+    expect(document.querySelector('.chart__actions')).toHaveProperty('hidden', true);
+  });
+
+  it('forgets what it said when another result is shown', async () => {
+    panel({ snapshot: vi.fn<Snapshot>() });
+    button().click();
+    await vi.waitFor(() => {
+      expect(status()).toBe(FAILED);
+    });
+
+    showExportOf(MODEL);
+
+    expect(status()).toBe('');
+  });
+
   it('downloads the picture under the name of the result and reports it politely', async () => {
     mocks.info.mockReturnValue(INFO);
     mocks.compose.mockReturnValue(fakeCanvas(new Blob(['png'], { type: 'image/png' })));
     const names = stubDownload();
     const snapshot = vi.fn<Snapshot>(() => document.createElement('canvas'));
-    panel(snapshot);
+    panel({ snapshot });
     button().click();
 
     await vi.waitFor(() => {
@@ -172,7 +205,7 @@ describe('download button', () => {
 
   it('says so when there is no result to describe', async () => {
     const names = stubDownload();
-    panel(() => document.createElement('canvas'));
+    panel({ snapshot: () => document.createElement('canvas') });
     button().click();
 
     await vi.waitFor(() => {
@@ -185,7 +218,7 @@ describe('download button', () => {
   it('says so when the canvas gives no PNG', async () => {
     mocks.info.mockReturnValue(INFO);
     mocks.compose.mockReturnValue(fakeCanvas(null));
-    panel(() => document.createElement('canvas'));
+    panel({ snapshot: () => document.createElement('canvas') });
     button().click();
 
     await vi.waitFor(() => {

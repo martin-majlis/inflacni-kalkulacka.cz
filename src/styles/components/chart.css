@@ -83,6 +83,10 @@
   margin-top: var(--space-3);
 }
 
+.chart__actions[hidden] {
+  display: none;
+}
+
 .chart__status {
   margin: 0;
   font-size: var(--text-sm);

@@ -183,7 +183,12 @@ describe('plugins', () => {
 
   it('writes the labels beside existing points only', () => {
     const ctx = fakeContext();
-    const chart = { ctx, width: 300, getDatasetMeta: () => ({ data: [{ x: 100, y: 100 }] }) };
+    const chart = {
+      ctx,
+      width: 300,
+      chartArea: { left: 40 },
+      getDatasetMeta: () => ({ data: [{ x: 100, y: 100 }] }),
+    };
     const labels = [
       { index: 0, text: 'první' },
       { index: 5, text: 'mimo' },
