@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "wage",
+  "name": "Průměrná hrubá měsíční mzda",
+  "short_name": "průměrné mzdy",
+  "kind": "level",
+  "terms": "level_growth",
+  "unit": "Kč/měsíc",
+  "period": "year",
+  "source": {
+    "institution": "ČSÚ",
+    "title": "Průměrná hrubá měsíční mzda na přepočtené počty zaměstnanců",
+    "dataset": "MZDR",
+    "url": "https://data.csu.gov.cz/opendata/sady/MZDR",
+    "retrieved": "2026-12-15",
+    "license": "CC BY 4.0, podmínky ČSÚ: https://csu.gov.cz/podminky_pro_vyuzivani_a_dalsi_zverejnovani_statistickych_udaju_csu"
+  },
+  "first_year": 2000,
+  "last_final_year": 2025,
+  "max_year": 2025,
+  "notes": [
+    "Národní hospodářství celkem, přepočtené počty zaměstnanců, zaokrouhleno na celé Kč.",
+    "Řada začíná rokem 2000; starší údaje mají jinou metodiku a nejsou zahrnuty."
+  ],
+  "values": {
+    "2000": { "v": 13219 },
+    "2001": { "v": 14378 },
+    "2002": { "v": 15524 },
+    "2003": { "v": 16430 },
+    "2004": { "v": 17466 },
+    "2005": { "v": 18344 },
+    "2006": { "v": 19546 },
+    "2007": { "v": 20957 },
+    "2008": { "v": 22592 },
+    "2009": { "v": 23344 },
+    "2010": { "v": 23864 },
+    "2011": { "v": 24455 },
+    "2012": { "v": 25067 },
+    "2013": { "v": 25035 },
+    "2014": { "v": 25768 },
+    "2015": { "v": 26591 },
+    "2016": { "v": 27764 },
+    "2017": { "v": 29638 },
+    "2018": { "v": 32051 },
+    "2019": { "v": 34578 },
+    "2020": { "v": 36176 },
+    "2021": { "v": 38277 },
+    "2022": { "v": 39932 },
+    "2023": { "v": 42801 },
+    "2024": { "v": 45643 },
+    "2025": { "v": 48670 }
+  }
+}

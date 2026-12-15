@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "2026-12-15",
+  "published": "2026-12-15",
+  "updated": "2026-12-15",
+  "changelog": [
+    "Inflace podle ČSÚ, prognóza ČNB z podzimu 2026 a nová řada průměrných mezd.",
+    "Index spotřebitelských cen (inflace) (%): 2024: 2,5 → 2,4; 2025: 2,6 → 2,5; 2026: 2,2 prognóza (ČNB 2024-11) → 2,1 prognóza (ČNB 2026-11); 2027: 2 předpoklad (cíl ČNB) → 3,2 prognóza (ČNB 2026-11); 2028: 2 předpoklad (cíl ČNB) → 2,3 prognóza (ČNB 2026-11).",
+    "Nová řada „Průměrná hrubá měsíční mzda“, roky 2000–2025.",
+    "Mzdy za rok 2025: 48 670 Kč podle otevřených dat ČSÚ (MZDR). ČSÚ údaj od zveřejnění v březnu 2026 (49 215 Kč) zpřesnil.",
+    "Zdroje: ČSÚ, sady CEN0101H a MZDR (staženo 15. 12. 2026, CC BY 4.0; mzdy zaokrouhleny na celé Kč).",
+    "Zdroj: ČNB, prognóza z podzimu 2026 zveřejněná 5. 11. 2026, https://www.cnb.cz/cs/menova-politika/prognoza/ (staženo 15. 12. 2026). Roky 2029–2033 zůstávají předpokladem 2 % (cíl ČNB)."
+  ],
+  "series": { "cpi": { "file": "cpi.json" }, "wage": { "file": "wage.json" } }
+}

@@ -13,6 +13,10 @@ interface CpiInput {
 
 type Values = Record<string, SeriesValue>;
 
+/** Licence of ČSÚ data: CC BY 4.0, further conditions on the linked page. */
+const CSU_LICENSE =
+  'CC BY 4.0, podmínky ČSÚ: https://csu.gov.cz/podminky_pro_vyuzivani_a_dalsi_zverejnovani_statistickych_udaju_csu';
+
 /** Imported years replace the previous values; earlier years stay. Returns the last final year. */
 function applyRates(
   values: Values,
@@ -106,7 +110,10 @@ function updateCpi(input: CpiInput): SeriesFile {
       : applyForecast(values, { forecast, lastFinal, maxYear: previous.max_year });
   return {
     ...previous,
-    source: rates === undefined ? previous.source : { ...previous.source, retrieved: date },
+    source:
+      rates === undefined
+        ? previous.source
+        : { ...previous.source, retrieved: date, license: CSU_LICENSE },
     last_final_year: lastFinal,
     max_year: maxYear,
     notes: cpiNotes(input, { values, lastFinal }),
@@ -142,7 +149,7 @@ function buildWage(
       dataset: 'MZDR',
       url: 'https://data.csu.gov.cz/opendata/sady/MZDR',
       retrieved: date,
-      license: 'viz Metodika',
+      license: CSU_LICENSE,
     },
     first_year: first,
     last_final_year: last,
