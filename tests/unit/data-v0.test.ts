@@ -8,7 +8,6 @@ import { V0_ID } from '../fixtures/v0';
 const root = join(import.meta.dirname, '..', '..');
 const publicData = join(root, 'public', 'data');
 const fixtureData = join(root, 'tests', 'fixtures', 'data');
-const TARGET_INFLATION_RATE = 2;
 
 /** Reads a data file; the files are schema-validated by the test below, so the typed cast is safe. */
 async function readJson<T>(path: string): Promise<T> {
@@ -17,25 +16,18 @@ async function readJson<T>(path: string): Promise<T> {
   return parsed as T;
 }
 
-/** Extracts YEAR_TABLE from the legacy PHP calculator (the single source of truth for V0). */
+/**
+ * YEAR_TABLE of the removed `www/Calculator.php` (git tag `legacy-php-final`), the source of V0.
+ */
 async function phpYearTable(): Promise<Map<number, number>> {
-  const php = await readFile(join(root, 'www', 'Calculator.php'), 'utf8');
-  const body = /const YEAR_TABLE = array\((?<body>[^)]*)\);/u.exec(php)?.groups?.body ?? '';
-  const table = new Map<number, number>();
-  for (const match of body.matchAll(
-    /^\s*(?<year>\d{4}) => (?<value>[\d.]+|TARGET_INFLATION_RATE),/gmu,
-  )) {
-    const { year = '', value = '' } = match.groups ?? {};
-    table.set(
-      Number(year),
-      value === 'TARGET_INFLATION_RATE' ? TARGET_INFLATION_RATE : Number(value),
-    );
-  }
-  return table;
+  const table = await readJson<Record<string, number>>(
+    join(root, 'tests', 'fixtures', 'php-year-table.json'),
+  );
+  return new Map(Object.entries(table).map(([year, value]) => [Number(year), value]));
 }
 
 describe('data version V0', () => {
-  it('parses the whole PHP table (1993-2034)', async () => {
+  it('has the whole PHP table (1993-2034)', async () => {
     const table = await phpYearTable();
 
     expect(table.size).toBe(42);
@@ -43,7 +35,7 @@ describe('data version V0', () => {
     expect([...table.keys()].at(-1)).toBe(2034);
   });
 
-  it('has cpi values exactly equal to YEAR_TABLE in www/Calculator.php', async () => {
+  it('has cpi values exactly equal to YEAR_TABLE of the legacy calculator', async () => {
     const table = await phpYearTable();
     const cpi = await readJson<SeriesFile>(join(publicData, V0_ID, 'cpi.json'));
     const json = new Map(Object.entries(cpi.values).map(([year, { v }]) => [Number(year), v]));

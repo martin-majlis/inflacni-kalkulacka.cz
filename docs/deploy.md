@@ -6,10 +6,10 @@ tento dokument nemění (vhost a cache hlavičky řeší úkoly nginx, viz `arch
 
 ## Workflow
 
-| Workflow                             | Kdy běží                         | Co dělá                                                       |
-| ------------------------------------ | -------------------------------- | ------------------------------------------------------------- |
-| `.github/workflows/deploy.yaml`      | push do `main`                   | dnes nahraje `./www/` (PHP) do `/inflacni-kalkulacka.cz/www/` |
-| `.github/workflows/deploy-beta.yaml` | push do `main` měnící web, ručně | build `dist/` + styleguide, upload do `.../www/beta/`         |
+| Workflow                             | Kdy běží                         | Co dělá                                                  |
+| ------------------------------------ | -------------------------------- | -------------------------------------------------------- |
+| `.github/workflows/deploy.yaml`      | push do `main`                   | build a upload `dist/` do `/inflacni-kalkulacka.cz/www/` |
+| `.github/workflows/deploy-beta.yaml` | push do `main` měnící web, ručně | build `dist/` + styleguide, upload do `.../www/beta/`    |
 
 ## Tajemství (repository secrets)
 
@@ -100,9 +100,93 @@ Ověření (očekává se `DYNAMIC` nebo `BYPASS`, ne `HIT`):
 curl -sI https://inflacni-kalkulacka.cz/beta/ | grep -i cf-cache-status
 ```
 
-## Cutover (IKA-25)
+## Produkce
 
-`deploy.yaml` má v komentáři na konci připravené kroky pro cutover: Node, `npm ci`,
-`npm run build` a upload `./dist/` do stejného `server-dir`. Zatím jsou neaktivní; při cutoveru
-nahradí krok „Sync files“. Po cutoveru ověřit, že sync-state smazal staré PHP soubory a že
-`/beta/` zůstal na místě. Rollback: tag `legacy-php-final`.
+`deploy.yaml`: `npm ci`, `npm run build`, kontrola `dist/` (žádné `noindex`, canonical na
+`https://inflacni-kalkulacka.cz/`, `data/manifest.json`) a FTP upload `./dist/` do
+`/inflacni-kalkulacka.cz/www/`. `beta/**` je vyloučené. Kontrola po nasazení:
+
+```bash
+npm ci && npx playwright install chromium   # nebo E2E_CHROMIUM=/usr/bin/chromium
+node scripts/check-legacy-prod.mjs          # statické soubory a staré URL na produkci
+```
+
+Očekávané výsledky jsou v `scripts/legacy-prod-urls.json`: s `data=2026-12-14` stejné jako na
+starém PHP webu, bez `data` podle datové verze uvedené v souboru (po vydání nové verze se ta část
+přeskočí).
+
+### Jak akce maže soubory
+
+Ověřeno ve zdrojovém kódu FTP-Deploy-Action v4.4.0 (knihovna `@samkirkland/ftp-deploy` 1.2.5):
+
+- Maže se jen to, co je v `.ftp-deploy-sync-state.json` na serveru a není v nahrávaném adresáři
+  (po odfiltrování `exclude`). Soubor, který akce sama nenahrála, nesmaže nikdy.
+- Nejdřív se nahrávají nové soubory, pak nahrazují změněné, mazání je až nakonec.
+- Adresář, který z `dist/` zmizí, se maže i s obsahem (rekurzivně).
+- Když stavový soubor nejde stáhnout, akce to bere jako první nasazení a nesmaže nic.
+- Poslední nasazení PHP webu (2026-12-15) hlásilo 4 soubory na serveru: `index.php`,
+  `Calculator.php`, `Parser.php`, `ParsingException.php`. Právě ty cutover smaže.
+
+## Cutover z PHP (IKA-25)
+
+Merge přepínacího PR nahradí živý web, proto ho schvaluje a provádí vlastník.
+
+### Před mergem
+
+1. Cloudflare (Caching -> Cache Rules): HTML a `/data/manifest.json` nesmí mít dlouhou edge ani
+   browser TTL (bypass, nebo respektovat hlavičky originu); `/assets/` a `/data/<verze>/` mohou
+   být dlouho. Ověřit, že `curl -sI https://inflacni-kalkulacka.cz/` nevrací dlouhé
+   `max-age` ani `cf-cache-status: HIT` se starým `age`.
+2. Ověřit, že platí nginx fáze A (IKA-53).
+3. Volitelně zkontrolovat betu: `node scripts/check-legacy-prod.mjs https://inflacni-kalkulacka.cz/beta/`.
+4. Větev PR musí být aktuální s `main` a CI zelené.
+5. Označit poslední commit PHP webu (těsně před mergem, pak už do `main` nic neslučovat):
+
+   ```bash
+   git fetch origin
+   git tag -a legacy-php-final origin/main -m "Posledni stav PHP webu pred cutoverem (IKA-25)"
+   git push origin legacy-php-final
+   git ls-tree --name-only legacy-php-final www/   # musí vypsat 4 soubory PHP
+   ```
+
+### Přepnutí
+
+1. PR převést z draftu (`gh pr ready <číslo>`) a sloučit squashem.
+2. `gh run watch` na běh „Deploy Website“. V logu kroku „Sync files“ musí být `Server Files: 4`,
+   nahrání `index.html` a `Delete:` pro všechny 4 soubory PHP. Hláška „this must be your first
+   publish“ znamená, že se nic nesmazalo (web běží, `index.html` má přednost; PHP smazat ručně).
+3. Cloudflare: Purge Everything.
+4. `node scripts/check-legacy-prod.mjs` musí skončit `All checks passed.`
+5. Navíc:
+
+   ```bash
+   curl -s -o /dev/null -w '%{http_code}\n' https://inflacni-kalkulacka.cz/index.php       # 404
+   curl -s -o /dev/null -w '%{http_code}\n' https://inflacni-kalkulacka.cz/Calculator.php  # 404
+   curl -s https://inflacni-kalkulacka.cz/beta/ | grep -c noindex                          # 1
+   ```
+
+   PHP odpovědi mohou z `fastcgi_cache` doznívat asi 10 minut.
+
+6. Potom: fáze D (IKA-54), sitemap do Search Console, access log na `format=json` (OQ-04).
+
+### Rollback
+
+`deploy.yaml` se spouští jen pushem do `main`, tag sám nasadit nejde. Obnoví se revertem:
+
+```bash
+git fetch origin
+git switch -c rollback-ika-25 origin/main
+git revert --no-edit <sha squash commitu cutoveru>
+git push -u origin rollback-ika-25
+gh pr create --fill   # po CI sloučit (v nouzi s právy admina hned)
+```
+
+Starý `deploy.yaml` nahraje `./www/` a podle stavového souboru smaže soubory z `dist/` (včetně
+`index.html`, `assets/` a `data/`); `beta/` v něm není, takže zůstane. Pak Purge Everything
+v Cloudflare a ověřit, že `/?year=2000&value=1000&target=2025` ukazuje starý web (2 145 Kč).
+
+Když revert kvůli pozdějším změnám koliduje, stačí ve větvi
+`git checkout legacy-php-final -- www .github/workflows/deploy.yaml .editorconfig`.
+
+Pokud už proběhla fáze D, nejdřív obnovit zálohu vhostu s PHP location (`nginx -t`, reload),
+teprve potom nasadit PHP.

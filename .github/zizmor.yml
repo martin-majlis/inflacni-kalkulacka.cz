@@ -1,5 +1,0 @@
-rules:
-  dependabot-cooldown:
-    ignore:
-      # The composer entry is owned by PR #96 (adds allow/cooldown); remove this ignore after it merges.
-      - dependabot.yml:8

@@ -65,12 +65,11 @@ Zamítnuté alternativy:
 ├── public/                   # kopíruje se beze změny do dist/
 │   ├── data/                 # manifest.json + <verze>/…  (viz kap. 6)
 │   ├── robots.txt, sitemap.xml   # (cache hlavičky jsou věc nginx konfigurace, viz 10.3)
-├── scripts/                  # data/new-version, data/validate, legacy golden generator, build metodiky
+├── scripts/                  # data/new-version, data/validate, kontrola legacy URL, build metodiky
 ├── tests/
 │   ├── unit/                 # Vitest
 │   ├── e2e/                  # Playwright
 │   └── fixtures/             # V0, TEST-W, legacy-urls.json
-├── www/                      # DOČASNĚ: dnešní PHP web, smaže se při cutoveru (kap. 11)
 ├── docs/
 └── dist/                     # výstup buildu (gitignore) = obsah, který se nahrává FTP
 ```
@@ -332,7 +331,7 @@ Soubory publikované verze se **nikdy nemění**; validační skript v CI porovn
 - `values` obsahuje všechny roky `first_year … max_year`, **navíc může** obsahovat roky za `max_year` (V0: 2034 existuje v dnešní tabulce, ale `max_year = 2033`); roky za `max_year` kalkulačka nikdy nenabízí. `status` default `final`.
 - `kind: "level"` (mzda): `"values": {"2000": {"v": 17466}, …}`, `unit: "Kč/měsíc"`, `max_year = last_final_year`.
 - `short_name` a `name` vstupují do šablon vět (parametrizace dle NF-31). U řady, která není cenová (wage), je `terms: "level_growth"` místo `"prices"` – vybírá sadu slovníku v `texts/` („inflace“, „reálně“ se použijí jen u `prices`).
-- Hodnoty V0 jsou přesně `YEAR_TABLE` z `www/Calculator.php`; **kontrolní test** porovná `cpi.json` s regex-extrahovanou tabulkou z `Calculator.php`, dokud soubor v repu existuje.
+- Hodnoty V0 jsou přesně `YEAR_TABLE` z `www/Calculator.php`; **kontrolní test** porovná `cpi.json` s opisem té tabulky v `tests/fixtures/php-year-table.json` (PHP bylo odstraněno při cutoveru).
 - Pozor, **zjištění z výzkumu**: aktuální ČSÚ sada CEN0101H uvádí roční míru 2024 = 2,4 % a 2025 = 2,5 %, V0 (dnešní kód) má 2,5 a 2,6. Jde buď o dřívější zveřejnění/revizi, nebo o chybu v kódu **[NEOVĚŘENO]**; V0 se **nemění** (testy, legacy); rozdíl se řeší v první aktualizaci (OQ-11) a zapíše do changelogu.
 
 ### 6.5 Proces aktualizace dat
@@ -397,7 +396,9 @@ Pokrytí: cíl 90 % řádků v `src/calc`, `src/url`, `src/format`, `src/texts` 
 
 ## 10. CI a deploy – změny
 
-### 10.1 Co je dnes
+### 10.1 Co bylo před cutoverem
+
+PHP web byl odstraněn při cutoveru (IKA-25), poslední stav je v git tagu `legacy-php-final`.
 
 - `code-quality.yaml`: PHP 8.3, composer, pre-commit (PHP lint, phpcs PSR12, phpunit), phpcbf, `make coverage` → Codecov.
 - `deploy.yaml`: při push na `main` FTP-Deploy-Action: `./www/` → `/inflacni-kalkulacka.cz/www/`.

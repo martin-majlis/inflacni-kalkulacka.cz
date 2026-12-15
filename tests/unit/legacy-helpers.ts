@@ -8,12 +8,12 @@ const canonical = (parsed: ParsedQuery): string | null =>
   parsed.state === undefined ? null : toCanonicalQuery(parsed.state);
 
 /** The main result in whole CZK, as the old "Nakup" sentence. */
-function mainResult(state: AppState): number {
+function mainResult(state: AppState, series: typeof cpi = cpi): number {
   if (state.mode === 'single') {
     const { value, year, target } = state;
-    return phpRound(convertSingle(cpi, { amount: value, from: year, to: target }).result);
+    return phpRound(convertSingle(series, { amount: value, from: year, to: target }).result);
   }
-  return phpRound(convertMulti(state.values, state.target, cpi).realSum);
+  return phpRound(convertMulti(state.values, state.target, series).realSum);
 }
 
 /** What the golden set records; `errorMode` stands in for the mode of a URL without a state. */
@@ -26,4 +26,4 @@ function outcome(parsed: ParsedQuery, errorMode: AppState['mode']) {
   };
 }
 
-export { canonical, outcome };
+export { canonical, mainResult, outcome };

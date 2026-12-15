@@ -26,7 +26,6 @@
     "test-results/",
     "coverage/",
     "node_modules/",
-    "www/",
     "vendor/"
   ],
   "rules": {

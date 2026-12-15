@@ -9,7 +9,7 @@ Dokument popisuje, **co** má web inflacni-kalkulacka.cz dělat a jak se má cho
 
 ## 0. Výchozí stav (co existuje dnes)
 
-Současná implementace: PHP (`www/index.php`, `www/Calculator.php`, `www/Parser.php`), Bootstrap 5, data inflace natvrdo v `Calculator.php` (průměrná roční míra inflace 1993–2026, od 2027 cílová inflace 2 %).
+Implementace před cutoverem (IKA-25, git tag `legacy-php-final`): PHP (`www/index.php`, `www/Calculator.php`, `www/Parser.php`), Bootstrap 5, data inflace natvrdo v `Calculator.php` (průměrná roční míra inflace 1993–2026, od 2027 cílová inflace 2 %).
 
 ### 0.1 Dvě záložky
 
