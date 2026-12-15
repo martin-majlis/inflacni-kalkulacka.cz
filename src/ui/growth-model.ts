@@ -6,13 +6,14 @@
 import type { GrowthResult } from '../calc/growth';
 import { parseAmount } from '../format/parse';
 import { describeError } from '../texts/errors';
-import type { ErrorMessage } from '../texts/errors';
+import type { ErrorFix, ErrorMessage } from '../texts/errors';
 import { growthTexts } from '../texts/growth';
 import type { GrowthTexts } from '../texts/growth';
 import type { UrlError } from '../url/types';
 import { amountCell, unescapeCell } from '../url/values';
 import { growthChartView } from './growth-chart-data';
 import type { GrowthChartView } from './growth-chart-data';
+import { comparisonOf, pricesOfPair } from './comparison-model';
 import { seriesFile } from './single-model';
 import type { ViewModel } from './store';
 
@@ -36,11 +37,15 @@ interface GrowthInputs {
   readonly target: string;
 }
 
+type YearParams = Extract<UrlError, { code: 'YEAR_OUT_OF_RANGE' }>['params'];
+
 interface GrowthView {
   readonly target: number;
   /** Heading of the result card. */
   readonly label: string;
   readonly texts: GrowthTexts;
+  /** By consumer prices; null for CPI itself (UC-07). */
+  readonly comparison: string | null;
   readonly chart: GrowthChartView;
 }
 
@@ -124,11 +129,14 @@ function growthView(model: ViewModel): GrowthView | undefined {
   const name = file.terms === 'level_growth' ? 'Změna vůči vývoji řady' : 'Reálná změna';
   const { a, b } = result;
   const years = a.year === b.year ? String(a.year) : `${String(a.year)} → ${String(b.year)}`;
+  const compared = comparisonOf(model);
+  const prices = compared && pricesOfPair(compared.cpi, parsed.state);
   return {
     target,
     label: `${name} ${years}`,
     texts,
-    chart: growthChartView(file, result, { target, description: texts.sentence }),
+    comparison: compared?.text ?? null,
+    chart: growthChartView(file, result, { target, description: texts.sentence, prices }),
   };
 }
 
@@ -154,17 +162,38 @@ function itemMessage(error: Extract<UrlError, { code: 'VALUES_ITEM' }>): ErrorMe
   return { field: `amount-${side}`, text: describeError(error).text };
 }
 
+/** A button that puts the nearest year of the series into one of the two values. */
+function yearFix(
+  { a, b, rest }: GrowthInputs,
+  side: 'a' | 'b',
+  { year, first, max }: YearParams,
+): ErrorFix {
+  const nearest = String(year < first ? first : max);
+  const item = ({ year: own, amount }: FormItem, at: 'a' | 'b'): Item => ({
+    year: at === side ? nearest : own,
+    amount: String(amount),
+  });
+  return {
+    label: `Použít rok ${nearest}`,
+    param: 'values',
+    value: growthValues(item(a, 'a'), item(b, 'b'), rest),
+  };
+}
+
 /** A year outside the series is at the select (or selects) that hold it. */
 function yearOutOfRange(
   message: ErrorMessage,
-  year: number,
-  { a, b }: GrowthInputs,
+  params: YearParams,
+  inputs: GrowthInputs,
 ): ErrorMessage[] {
-  const fields = [
-    ...(Number(a.year) === year ? ['year-a'] : []),
-    ...(Number(b.year) === year ? ['year-b'] : []),
-  ];
-  return fields.length === 0 ? [message] : fields.map((field) => ({ field, text: message.text }));
+  const sides = (['a', 'b'] as const).filter((side) => Number(inputs[side].year) === params.year);
+  return sides.length === 0
+    ? [message]
+    : sides.map((side) => ({
+        field: `year-${side}`,
+        text: message.text,
+        fix: yearFix(inputs, side, params),
+      }));
 }
 
 /** Too many values: the user may drop the others, nothing is dropped without being asked. */
@@ -195,7 +224,7 @@ function messagesOf(
     return [countMessage(message, inputs)];
   }
   if (error.code === 'YEAR_OUT_OF_RANGE' && error.field === 'values') {
-    return yearOutOfRange(message, error.params.year, inputs);
+    return yearOutOfRange(message, error.params, inputs);
   }
   return [message];
 }

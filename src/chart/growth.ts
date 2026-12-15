@@ -22,6 +22,8 @@ interface GrowthChartBar {
   readonly label: string;
   readonly title: string;
   readonly details: readonly string[];
+  /** By consumer prices, where the chosen series is another one. */
+  readonly compare?: { readonly amount: number; readonly estimated: boolean };
 }
 
 interface GrowthChartData {
@@ -70,6 +72,25 @@ function barDataset(bars: readonly GrowthChartBar[], theme: ChartTheme) {
   };
 }
 
+/** The second bar of each year, by consumer prices; hatched where it is an estimate. */
+function compareDataset(bars: readonly GrowthChartBar[], theme: ChartTheme) {
+  const color = theme.compare;
+  const estimated = bars.map((bar) => bar.compare?.estimated === true);
+  const stripes = estimated.includes(true) ? hatch(color, theme.surface) : color;
+  return {
+    data: bars.map((bar) => bar.compare?.amount ?? null),
+    backgroundColor: estimated.map((is) => (is ? stripes : color)),
+    borderColor: color,
+    borderWidth: estimated.map((is) => (is ? 1 : 0)),
+    maxBarThickness: 120,
+  };
+}
+
+function datasets(bars: readonly GrowthChartBar[], theme: ChartTheme) {
+  const compared = bars.some((bar) => bar.compare !== undefined);
+  return [barDataset(bars, theme), ...(compared ? [compareDataset(bars, theme)] : [])];
+}
+
 /** The axis of the bar charts, with the year of both bars however narrow the phone is. */
 function bothYears(theme: ChartTheme) {
   const { x, y } = yearScales(theme);
@@ -85,7 +106,7 @@ function growthChartConfig(
     type: 'bar',
     data: {
       labels: bars.map((bar) => [...bar.axisLabel]),
-      datasets: [barDataset(bars, theme)],
+      datasets: datasets(bars, theme),
     },
     options: {
       ...options,
@@ -93,7 +114,12 @@ function growthChartConfig(
       layout: { padding: { top: TOP, right: 8 } },
       scales: bothYears(theme),
       plugins: {
-        tooltip: { ...tooltip, callbacks: tooltipCallbacks(bars) },
+        tooltip: {
+          ...tooltip,
+          // One entry per year: its lines cover both bars.
+          filter: ({ datasetIndex }) => datasetIndex === 0,
+          callbacks: tooltipCallbacks(bars),
+        },
         pointLabels: {
           labels: bars.map(({ label }, index) => ({ index, text: label })),
           color: theme.text,
@@ -123,4 +149,4 @@ function renderGrowthChart(
 }
 
 export { changeLabel, growthChartConfig, renderGrowthChart };
-export type { GrowthChartData };
+export type { GrowthChartBar, GrowthChartData };

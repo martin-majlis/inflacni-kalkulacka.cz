@@ -7,6 +7,8 @@ interface FooterSource {
   readonly title: string;
   readonly dataset?: string;
   readonly url?: string;
+  /** Date of the data of this source, `YYYY-MM-DD`; only where the sources may differ. */
+  readonly updatedAt?: string;
 }
 
 interface FooterInput {
@@ -104,6 +106,9 @@ function renderSource(source: FooterSource): HTMLLIElement {
   const label = source.dataset === undefined ? source.title : `${source.title} (${source.dataset})`;
   li.append(`${source.institution},${NBSP}`);
   li.append(source.url === undefined ? label : externalLink(source.url, label));
+  if (source.updatedAt !== undefined) {
+    li.append(` (data aktualizována ${formatDate(source.updatedAt)})`);
+  }
   return li;
 }
 

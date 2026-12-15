@@ -16,7 +16,8 @@ function createGrowthChartPanel(
   const parts = createParts(GROWTH_CHART_TITLE);
   const real = element('li', 'swatch swatch--bar swatch--real');
   const estimate = element('li', 'swatch swatch--bar swatch--hatched');
-  parts.legend.append(real, estimate);
+  const compare = element('li', 'swatch swatch--bar swatch--compare');
+  parts.legend.append(real, compare, estimate);
   return chartPanel<GrowthChartView>(
     parts,
     async () => {
@@ -24,7 +25,13 @@ function createGrowthChartPanel(
       return renderGrowthChart(parts.canvas);
     },
     (view) => {
+      const title = parts.figure.querySelector('.chart__title');
+      if (title !== null) {
+        title.textContent = view.title;
+      }
       real.textContent = view.realLegend;
+      compare.textContent = view.compareLegend;
+      compare.hidden = view.compareLegend === null;
       estimate.textContent = view.estimateLegend;
       estimate.hidden = view.estimateLegend === null;
     },

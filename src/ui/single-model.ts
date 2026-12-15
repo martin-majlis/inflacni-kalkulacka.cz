@@ -4,6 +4,7 @@ import type { SeriesFile, ValueStatus } from '../data/types';
 import { singleTexts } from '../texts/sentences';
 import type { ResultTexts } from '../texts/sentences';
 import { legacyTarget } from '../url/legacy';
+import { comparisonOf } from './comparison-model';
 import { parseLegacyYear } from '../url/values';
 import { singleChartView } from './single-chart-data';
 import type { SingleChartView } from './single-chart-data';
@@ -29,8 +30,11 @@ interface YearOption {
 
 interface SingleView {
   readonly target: number;
+  readonly terms: SeriesFile['terms'];
   readonly texts: ResultTexts;
   readonly chart: SingleChartView;
+  /** By consumer prices; null for CPI itself (UC-07). */
+  readonly comparison: string | null;
   readonly table: SingleTableView;
 }
 
@@ -105,8 +109,20 @@ function singleView(model: ViewModel): SingleView | undefined {
   const { value, year, target } = parsed.state;
   const request: SingleRequest = { amount: value, from: year, to: target };
   const texts = singleTexts(result, request, file);
-  const chart = singleChartView(file, request, texts.sentence);
-  return { target, texts, chart, table: singleTableView(file, request) };
+  const compared = comparisonOf(model);
+  const chart = singleChartView(file, request, {
+    description: texts.sentence,
+    cpi: compared?.cpi,
+  });
+  const comparison = compared?.text ?? null;
+  return {
+    target,
+    terms: file.terms,
+    texts,
+    chart,
+    comparison,
+    table: singleTableView(file, request),
+  };
 }
 
 export { formInputs, pinTarget, seriesFile, singleView, yearOptions };

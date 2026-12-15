@@ -4,12 +4,14 @@
  */
 import type { SeriesFile } from '../data/types';
 import type { ErrorMessage } from '../texts/errors';
+import { targetFieldLabel } from '../texts/series';
 import { element } from './dom';
 import type { OnFix } from './errors';
 import {
   amountInput,
   errorPresenter,
   field,
+  relabel,
   reformat,
   selectYear,
   syncAmount,
@@ -135,13 +137,25 @@ function listen(form: HTMLFormElement, controls: Controls, listeners: Listeners)
 function createTarget(target: HTMLSelectElement) {
   const details = element('details', 'growth-form__target');
   const summary = element('summary', 'growth-form__summary');
-  details.append(summary, field('V cenách roku', target));
+  const targetField = field(targetFieldLabel(), target);
+  details.append(summary, targetField);
   return {
     element: details,
+    relabel: (label: string): void => {
+      relabel(targetField, label);
+    },
     summarise: (): void => {
       summary.textContent = `Rok porovnání: ${target.value === '' ? NO_YEAR : target.value}`;
     },
   };
+}
+
+/** The classes of the single form: all scenarios look and report errors alike. */
+function formElement(): HTMLFormElement {
+  const form = element('form', 'panel single-form growth-form');
+  form.noValidate = true;
+  form.setAttribute('aria-label', 'Zadání dvou hodnot');
+  return form;
 }
 
 function createGrowthForm(onChange: OnChange): GrowthForm {
@@ -159,10 +173,7 @@ function createGrowthForm(onChange: OnChange): GrowthForm {
     note.textContent = first > second ? orderNote(first, second) : '';
     comparison.summarise();
   };
-  // The classes of the single form: all scenarios look and report errors alike.
-  const form = element('form', 'panel single-form growth-form');
-  form.noValidate = true;
-  form.setAttribute('aria-label', 'Zadání dvou hodnot');
+  const form = formElement();
   form.append(sideRow('A', a), sideRow('B', b), note, comparison.element);
   let rest: readonly string[] = [];
   listen(form, controls, { onChange, rest: () => rest, yearsChanged: noteOrder });
@@ -174,6 +185,7 @@ function createGrowthForm(onChange: OnChange): GrowthForm {
     sync: (inputs, file, change) => {
       rest = inputs.rest;
       fill(yearOptions(file));
+      comparison.relabel(targetFieldLabel(file.terms));
       showYear(a.year, inputs.a.year);
       showYear(b.year, inputs.b.year);
       showYear(target, inputs.target);

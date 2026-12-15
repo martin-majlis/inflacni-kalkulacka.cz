@@ -3,6 +3,8 @@
 interface ChartTheme {
   readonly line: string;
   readonly nominal: string;
+  /** The second series of a chart (consumer prices beside another series). */
+  readonly compare: string;
   readonly forecast: string;
   readonly grid: string;
   readonly axis: string;
@@ -28,6 +30,7 @@ function readTheme(container: Element): ChartTheme {
   const theme: ChartTheme = {
     line: color('--chart-1'),
     nominal: color('--color-nominal'),
+    compare: color('--chart-3'),
     forecast: color('--chart-forecast'),
     grid: color('--chart-grid'),
     axis: color('--chart-axis'),

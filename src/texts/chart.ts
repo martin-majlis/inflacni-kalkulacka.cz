@@ -1,7 +1,8 @@
 /** Czech texts of the charts (title, legend, labels, tooltip). Pure functions. */
 import type { YearRow } from '../calc/convert';
-import type { SeriesFile, ValueStatus } from '../data/types';
+import type { SeriesFile, Terms, ValueStatus } from '../data/types';
 import { fmtKc, fmtPercent, fmtPercentShort, fmtShort } from '../format/number';
+import { inYear, inYearHeading, PRICES_LEGEND } from './series';
 
 const CHART_TITLE = 'Vývoj hodnoty částky v čase';
 const SERIES_LEGEND = 'Odpovídající částka';
@@ -63,7 +64,14 @@ function pointDetails(
 const MULTI_CHART_TITLE = 'Částky po letech';
 const NOMINAL_BARS_LEGEND = 'Nominální částka';
 
-const realBarsLegend = (target: number): string => `V cenách roku ${target}`;
+const realBarsLegend = (target: number, terms?: Terms): string => inYearHeading(terms, target);
+
+/** Line of a tooltip with the number by consumer prices. */
+const pricesDetail = (amount: number, estimated: boolean): string =>
+  `${PRICES_LEGEND}: ${fmtKc(amount)}${estimated ? ' (odhad)' : ''}`;
+
+/** Added to the description of a chart with the second series. */
+const PRICES_SUMMARY = 'Pro srovnání je zobrazen i přepočet podle cen (inflace).';
 
 const targetLegend = (target: number): string => `Svislá čára: cílový rok ${target}`;
 
@@ -87,12 +95,14 @@ interface MultiSummaryWords {
   readonly target: number;
   /** The conversion depends on a forecast or an assumption. */
   readonly estimate: boolean;
+  readonly terms?: Terms;
 }
 
 /** Visible description of what the bar chart plots. */
-function multiChartSummary({ first, last, target, estimate }: MultiSummaryWords): string {
+function multiChartSummary(words: MultiSummaryWords): string {
+  const { first, last, target, estimate, terms } = words;
   const period = first === last ? `za rok ${first}` : `pro roky ${first}–${last}`;
-  const text = `Graf ukazuje ${period} zadanou částku a její hodnotu v cenách roku ${target}. Roky bez částky jsou prázdné.`;
+  const text = `Graf ukazuje ${period} zadanou částku a její hodnotu ${inYear(terms, target)}. Roky bez částky jsou prázdné.`;
   return estimate
     ? `${text} Přepočet závisí na neoficiálních datech, přepočtené hodnoty jsou jen odhad.`
     : text;
@@ -102,17 +112,22 @@ function multiChartSummary({ first, last, target, estimate }: MultiSummaryWords)
 function barDetails(
   { nominal, real }: { readonly nominal: number; readonly real: number },
   target: number,
-  estimated: boolean,
+  { estimated, terms }: { readonly estimated: boolean; readonly terms?: Terms | undefined },
 ): readonly string[] {
   const mark = estimated ? ' (odhad)' : '';
-  return [`Nominálně: ${fmtKc(nominal)}`, `V cenách roku ${target}: ${fmtKc(real)}${mark}`];
+  return [`Nominálně: ${fmtKc(nominal)}`, `${inYearHeading(terms, target)}: ${fmtKc(real)}${mark}`];
 }
 
 const GROWTH_CHART_TITLE = 'Srovnání ve stejných cenách';
 
+const growthChartTitle = (terms?: Terms): string =>
+  terms === 'level_growth' ? 'Srovnání na stejné úrovni' : GROWTH_CHART_TITLE;
+
 /** Lines of the axis label under one bar of UC-04. */
-const growthBarLabel = (year: number, target: number): readonly string[] =>
-  year === target ? [String(year)] : [String(year), 'v cenách', `roku ${target}`];
+const growthBarLabel = (year: number, target: number, terms?: Terms): readonly string[] =>
+  year === target
+    ? [String(year)]
+    : [String(year), terms === 'level_growth' ? 'na úrovni' : 'v cenách', `roku ${target}`];
 
 interface ChangeWords {
   readonly terms: SeriesFile['terms'];
@@ -139,11 +154,14 @@ function growthChangeLabel({ terms, text, percent, estimate }: ChangeWords): str
 function growthChartSummary({
   target,
   estimate,
+  terms,
 }: {
   readonly target: number;
   readonly estimate: boolean;
+  readonly terms?: Terms;
 }): string {
-  const text = `Graf ukazuje obě částky přepočtené na ceny roku ${target}, takže je lze přímo porovnat.`;
+  const to = terms === 'level_growth' ? 'úroveň' : 'ceny';
+  const text = `Graf ukazuje obě částky přepočtené na ${to} roku ${target}, takže je lze přímo porovnat.`;
   return estimate
     ? `${text} Přepočet závisí na neoficiálních datech, přepočtené hodnoty jsou jen odhad.`
     : text;
@@ -153,13 +171,16 @@ function growthChartSummary({
 function growthBarDetails(
   values: { readonly nominal: number; readonly real: number },
   target: number,
-  estimated: boolean,
+  marks: { readonly estimated: boolean; readonly terms?: Terms | undefined },
 ): readonly string[] {
-  return barDetails(values, target, estimated);
+  return barDetails(values, target, marks);
 }
 
 export {
   GROWTH_CHART_TITLE,
+  growthChartTitle,
+  pricesDetail,
+  PRICES_SUMMARY,
   growthBarDetails,
   growthBarLabel,
   growthChangeLabel,

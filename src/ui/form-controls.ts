@@ -2,6 +2,7 @@
 import type { ValueStatus } from '../data/types';
 import { fmtAmountInput } from '../format/number';
 import { parseAmount } from '../format/parse';
+import { distinctTarget } from '../texts/errors';
 import type { ErrorMessage } from '../texts/errors';
 import { element } from './dom';
 import { showErrors } from './errors';
@@ -29,6 +30,14 @@ function field(label: string, control: Control, content: Element = control): HTM
   error.setAttribute('aria-live', 'polite');
   node.append(caption, content, error);
   return node;
+}
+
+/** Changes the label of a `field`, e.g. with the meaning of the series. */
+function relabel(node: Element, label: string): void {
+  const caption = node.querySelector('.field__label');
+  if (caption !== null) {
+    caption.textContent = label;
+  }
 }
 
 /** `id` is the prefix of the scenario, so that both forms can be in the page. */
@@ -153,7 +162,7 @@ function errorPresenter(
     if (signature !== shown) {
       shown = signature;
       clearErrors(controls);
-      showErrors(form, messages, onFix);
+      showErrors(form, distinctTarget(messages), onFix);
     }
   };
 }
@@ -163,6 +172,7 @@ export {
   errorPresenter,
   field,
   reformat,
+  relabel,
   selectYear,
   syncAmount,
   yearFiller,

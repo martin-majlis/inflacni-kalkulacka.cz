@@ -10,6 +10,7 @@ import { defined } from './url-helpers';
 const THEME: ChartTheme = {
   line: 'line',
   nominal: 'nominal',
+  compare: 'compare',
   forecast: 'forecast',
   grid: 'grid',
   axis: 'axis',

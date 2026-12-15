@@ -3,11 +3,12 @@
  * for visitors and crawlers running JavaScript; the generic texts are in index.html.
  */
 import { fmtKc } from '../format/number';
-import { PARAMS } from '../url/types';
+import { bySeries, inYear } from '../texts/series';
+import { DEFAULT_SERIES, PARAMS } from '../url/types';
 import { growthView } from './growth-model';
 import { multiView } from './multi-model';
 import { shareUrl } from './share';
-import { singleView } from './single-model';
+import { seriesFile, singleView } from './single-model';
 import type { ViewModel } from './store';
 
 const SITE_NAME = 'Inflační kalkulačka';
@@ -19,6 +20,12 @@ interface PageTexts {
 
 const estimate = (isEstimate: boolean): string => (isEstimate ? ' (odhad)' : '');
 
+/** A title must not read as a result by inflation when it is one by another series. */
+function seriesSuffix(model: ViewModel): string {
+  const file = seriesFile(model);
+  return file === undefined || file.id === DEFAULT_SERIES ? '' : bySeries(file.short_name);
+}
+
 /** Undefined when there is no result, so that the generic texts apply. */
 function resultTexts(model: ViewModel): PageTexts | undefined {
   const { state } = model.parsed;
@@ -27,14 +34,14 @@ function resultTexts(model: ViewModel): PageTexts | undefined {
     const { headline, sentence, forecastNote } = single.texts;
     const from = `${fmtKc(state.value)} z roku ${String(state.year)}`;
     const to = `${headline} v roce ${String(single.target)}${estimate(forecastNote !== null)}`;
-    return { title: `${from} = ${to} | ${SITE_NAME}`, description: sentence };
+    return { title: `${from} = ${to}${seriesSuffix(model)} | ${SITE_NAME}`, description: sentence };
   }
   const growth = growthView(model);
   if (growth !== undefined) {
     const { label, texts } = growth;
     const mark = estimate(texts.forecastNote !== null);
     return {
-      title: `${label}: ${texts.headline}${mark} | ${SITE_NAME}`,
+      title: `${label}: ${texts.headline}${mark}${seriesSuffix(model)} | ${SITE_NAME}`,
       description: texts.sentence,
     };
   }
@@ -46,8 +53,10 @@ function resultTexts(model: ViewModel): PageTexts | undefined {
   }
   const { headline, sentence, forecastNote } = multi.texts;
   const period = first === last ? `z roku ${String(first)}` : `z let ${first}–${last}`;
-  const to = `${headline} v cenách roku ${String(multi.target)}${estimate(forecastNote !== null)}`;
-  return { title: `Částky ${period} = ${to} | ${SITE_NAME}`, description: sentence };
+  const mark = estimate(forecastNote !== null);
+  const to = `${headline} ${inYear(seriesFile(model)?.terms, multi.target)}${mark}`;
+  const title = `Částky ${period} = ${to}${seriesSuffix(model)} | ${SITE_NAME}`;
+  return { title, description: sentence };
 }
 
 /** An attribute that names a tag of the head, as `['property', 'og:title']`. */
