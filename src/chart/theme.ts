@@ -16,9 +16,10 @@ interface ChartTheme {
 
 /**
  * A custom property keeps its `light-dark()` text, which a canvas cannot paint. A throwaway child
- * of the chart container lets the browser resolve each token for the active colour scheme.
+ * of the chart container lets the browser resolve each token for the active colour scheme, or for
+ * the one asked for.
  */
-function readTheme(container: Element): ChartTheme {
+function readTheme(container: Element, scheme?: 'light'): ChartTheme {
   const probe = document.createElement('span');
   probe.hidden = true;
   container.append(probe);
@@ -27,6 +28,14 @@ function readTheme(container: Element): ChartTheme {
     probe.style.color = `var(${token})`;
     return style.color;
   };
+  // An image for a page or a print is always light, whatever the scheme of the screen is. The
+  // tokens are resolved on the root, so the scheme is changed there for as long as they are read
+  // (no frame is painted meanwhile).
+  const root = document.documentElement;
+  const before = root.dataset.theme;
+  if (scheme !== undefined) {
+    root.dataset.theme = scheme;
+  }
   const theme: ChartTheme = {
     line: color('--chart-1'),
     nominal: color('--color-nominal'),
@@ -39,6 +48,11 @@ function readTheme(container: Element): ChartTheme {
     border: color('--color-border-strong'),
     font: getComputedStyle(document.documentElement).getPropertyValue('--font-sans').trim(),
   };
+  if (before === undefined) {
+    delete root.dataset.theme;
+  } else {
+    root.dataset.theme = before;
+  }
   probe.remove();
   return theme;
 }

@@ -3,7 +3,9 @@
  * the series. Gets finished numbers and texts, computes nothing.
  */
 import type { ChartConfiguration } from 'chart.js';
-import { baseOptions, mountChart, tooltipCallbacks, yearScales } from './common';
+import { baseOptions, tooltipCallbacks, yearScales } from './common';
+import { renderer } from './renderer';
+import type { Renderer } from './renderer';
 import type { ChartTheme } from './theme';
 
 /** Dash of the estimated part of the line (use-cases 4.4). */
@@ -153,11 +155,10 @@ function singleChartConfig(
 function renderSingleChart(
   canvas: HTMLCanvasElement,
   onSelect: (year: number) => void,
-): (data: SingleChartData, still?: boolean) => void {
-  const draw = mountChart<'line'>(canvas);
-  return (data, still) => {
-    draw((theme) => singleChartConfig(data, theme, onSelect), still);
-  };
+): Renderer<SingleChartData> {
+  return renderer<SingleChartData, 'line'>(canvas, (data, theme) =>
+    singleChartConfig(data, theme, onSelect),
+  );
 }
 
 export { renderSingleChart, segmentStyle, singleChartConfig };

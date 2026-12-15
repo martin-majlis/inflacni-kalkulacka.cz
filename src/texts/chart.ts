@@ -176,7 +176,18 @@ function growthBarDetails(
   return barDetails(values, target, marks);
 }
 
+const EXPORT_BUTTON = 'Stáhnout graf (PNG)';
+const EXPORT_DONE = 'Obrázek grafu stažen.';
+const EXPORT_FAILED = 'Obrázek se nepodařilo vytvořit.';
+/** Under the picture: where the numbers come from and what the address shows. */
+const exportData = (version: string, published: string): string =>
+  `Data: verze ${version}, vydána ${published}`;
+
 export {
+  EXPORT_BUTTON,
+  EXPORT_DONE,
+  EXPORT_FAILED,
+  exportData,
   GROWTH_CHART_TITLE,
   growthChartTitle,
   pricesDetail,

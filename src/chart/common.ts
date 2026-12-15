@@ -78,13 +78,17 @@ interface Box {
 const overlaps = (a: Box, b: Box): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && Math.abs(a.y - b.y) < LABEL_HEIGHT;
 
-/** Above the point, inside the canvas; below it when there is no room or another label is there. */
+/** Above the point, right of `left` (not over the ticks of the axis), inside the canvas; below it when there is no room or another label is there. */
 function placeLabel(
   point: { readonly x: number; readonly y: number },
   width: number,
-  { canvasWidth, taken }: { readonly canvasWidth: number; readonly taken: readonly Box[] },
+  {
+    canvasWidth,
+    left = 0,
+    taken,
+  }: { readonly canvasWidth: number; readonly left?: number; readonly taken: readonly Box[] },
 ): Box {
-  const x = Math.max(0, Math.min(point.x - width / 2, canvasWidth - width));
+  const x = Math.max(left, Math.min(point.x - width / 2, canvasWidth - width));
   const above = { x, y: point.y - LABEL_GAP - LABEL_HEIGHT, width };
   const free = above.y >= 0 && !taken.some((box) => overlaps(above, box));
   return free ? above : { x, y: point.y + LABEL_GAP, width };
@@ -107,7 +111,11 @@ const pointLabels: Plugin = {
     });
     for (const { point, text } of labels) {
       const width = ctx.measureText(text).width + 2 * LABEL_PADDING;
-      const box = placeLabel(point, width, { canvasWidth: chart.width, taken });
+      const box = placeLabel(point, width, {
+        canvasWidth: chart.width,
+        left: chart.chartArea.left,
+        taken,
+      });
       taken.push(box);
       ctx.fillStyle = options.background;
       ctx.strokeStyle = options.border;

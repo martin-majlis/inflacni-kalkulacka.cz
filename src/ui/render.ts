@@ -10,7 +10,7 @@ import { footerFor } from './footer-model';
 import { getLayoutSlots } from './layout';
 import { createScenarioSwitch } from './scenario-switch';
 import { createScenarios } from './scenarios';
-import { createSharing } from './share';
+import { createSharing } from './result-actions';
 import { pinTarget } from './single';
 import type { Change, ParamPatch, ViewModel } from './store';
 
