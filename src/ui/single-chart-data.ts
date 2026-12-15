@@ -60,13 +60,16 @@ function singleChartView(
     firstYear: file.first_year,
     lastYear: file.max_year,
   });
+  const points = rows.map((row) => toPoint(row));
+  // Consumer prices add the note only where their line is dashed on screen.
+  const dashedPrices = points.some((point) => point.compare?.estimated === true);
   return {
-    points: rows.map((row) => toPoint(row)),
+    points,
     reference: amount,
     description,
     summary: cpi === undefined ? summary : `${summary} ${PRICES_SUMMARY}`,
     nominalLegend: nominalLegend(amount),
-    estimateLegend: estimateLegend(file) ?? (cpi === undefined ? null : estimateLegend(cpi)),
+    estimateLegend: estimateLegend(file) ?? (dashedPrices && cpi ? estimateLegend(cpi) : null),
     seriesLegend: cpi === undefined ? SERIES_LEGEND : seriesLegend(file.name),
     compareLegend: cpi === undefined ? null : PRICES_LEGEND,
   };

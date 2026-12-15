@@ -93,7 +93,13 @@ function mount(scenarioSwitch: Element, ...scenarios: readonly HTMLElement[]): v
   const { switcher, calculator } = getLayoutSlots();
   if (!switcher.contains(scenarioSwitch)) {
     switcher.replaceChildren(scenarioSwitch);
-    calculator.replaceChildren(...scenarios);
+    // A new node: the switch may be taller than the room kept for it (the choice of the series),
+    // and a slot that was on screen before would count as a layout shift (NF-10).
+    const filled = calculator.cloneNode(false);
+    calculator.replaceWith(filled);
+    if (filled instanceof HTMLElement) {
+      filled.append(...scenarios);
+    }
   }
 }
 
