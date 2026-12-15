@@ -4,6 +4,7 @@ import { join } from 'node:path';
 /**
  * Parity table (php-parity.json): output of the legacy www/Calculator.php,
  * `Calculator::conversionTable(amount, from)[to]`, generated with PHP 8.6 (docker php:cli).
+ * The PHP sources are in the git tag `legacy-php-final`.
  */
 interface PhpParityCase {
   readonly amount: number;

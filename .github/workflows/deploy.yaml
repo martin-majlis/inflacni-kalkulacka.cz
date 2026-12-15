@@ -1,3 +1,4 @@
+# Production: every push to main builds the site and uploads dist/ by FTP (docs/deploy.md).
 name: Deploy Website
 
 permissions:
@@ -8,43 +9,48 @@ on:
     branches:
       - main
 
+# Two merges in a row must not upload at the same time (they share the sync state file).
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
   web-deploy:
     name: Deploy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install npm dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Check dist/ before upload
+        run: |
+          ! grep -q 'noindex' dist/index.html || exit 1
+          grep -q 'rel="canonical" href="https://inflacni-kalkulacka.cz/"' dist/index.html
+          grep -q 'property="og:url" content="https://inflacni-kalkulacka.cz/"' dist/index.html
+          test -f dist/data/manifest.json
+      # The action deletes only files recorded in .ftp-deploy-sync-state.json that are not in
+      # dist/ (at the cutover: the PHP files). beta/ is deployed by deploy-beta.yaml with its own
+      # state files and must never be touched here.
       - name: Sync files
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: ./www/
+          local-dir: ./dist/
           server-dir: /inflacni-kalkulacka.cz/www/
-
-# PREPARED FOR CUTOVER (IKA-25), NOT ACTIVE. At cutover replace the "Sync files"
-# step above with the steps below (and keep the same server-dir). Details: docs/deploy.md.
-#
-#      - name: Set up Node
-#        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-#        with:
-#          node-version-file: .nvmrc
-#          cache: npm
-#      - run: npm ci
-#      - run: npm run build
-#      - name: Sync files
-#        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
-#        with:
-#          server: ${{ secrets.FTP_SERVER }}
-#          username: ${{ secrets.FTP_USERNAME }}
-#          password: ${{ secrets.FTP_PASSWORD }}
-#          local-dir: ./dist/
-#          server-dir: /inflacni-kalkulacka.cz/www/
-#          exclude: |
-#            **/.git*
-#            **/.git*/**
-#            **/node_modules/**
-#            beta/**
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            beta/**

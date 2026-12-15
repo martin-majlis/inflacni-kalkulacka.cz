@@ -8,18 +8,12 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
 
-[*.php]
-indent_size = 4
-
 [Makefile]
 indent_style = tab
 
 [*.md]
 indent_size = unset
 trim_trailing_whitespace = false
-
-[phpunit.xml]
-indent_size = unset
 
 [*.list]
 indent_style = tab

@@ -1,10 +1,6 @@
-.phpunit.cache
-.php_cs.cache
-.php-cs-fixer.cache
 .vscode/
+# Left over in checkouts of the old PHP site.
 vendor/
-coverage.xml
-coverage.html
 
 node_modules/
 dist/

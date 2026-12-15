@@ -1,9 +1,7 @@
 dist/
 coverage/
 node_modules/
-www/
 vendor/
-composer.lock
 package-lock.json
 dist-styleguide/
 dist-e2e/

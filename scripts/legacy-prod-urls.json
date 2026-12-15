@@ -1,0 +1,29 @@
+{
+  "pinned": "2026-12-14",
+  "current": "2026-12-15",
+  "cases": [
+    { "query": "year=2000&value=1000&target=2025", "v0": 2145, "current": 2141 },
+    { "query": "values=1994%3B10000%0A1995%3B10000&target=2025", "v0": 62176, "current": 62055 },
+    { "query": "year=2000&value=1000&values=&target=2025", "v0": 2145, "current": 2141 },
+    { "query": "values=1994%3B10000%0D%0A1995%3B10000&target=2025", "v0": 62176, "current": 62055 },
+    { "query": "year=2000&value=1%20000&target=2025", "v0": 2145, "current": 2141 },
+    { "query": "year=2000&value=1000,50&target=2025", "v0": 2146, "current": 2142 },
+    { "query": "year=2000&target=2025", "v0": 21450, "current": 21408 },
+    { "query": "year=2000&value=1000", "v0": 721, "current": 721 },
+    { "query": "value=1000", "v0": 719, "current": 720 },
+    { "query": "target=2025", "v0": 10000, "current": 10000 },
+    { "query": "values=1994%3B10000&target=2020", "v0": 23324, "current": 23324 },
+    { "query": "year=2000&value=1000&target=2025&format=html", "v0": 2145, "current": 2141 },
+    { "query": "year=2000&value=1000&target=2025&format=json", "v0": 2145, "current": 2141 },
+    { "query": "year=2000&value=1000&target=2025&format=xml", "v0": 2145, "current": 2141 },
+    { "query": "year=abc&value=xyz", "v0": null, "current": null },
+    { "query": "year=2025&value=1000&target=2020", "v0": 719, "current": 720 },
+    { "query": "year=1990&value=1000&target=2025", "v0": null, "current": null },
+    { "query": "year=2000&value=12%20345%2C67&target=2025", "v0": 26481, "current": 26430 },
+    { "query": "year=2000&value=10+000.24&target=2025", "v0": 21450, "current": 21409 },
+    { "query": "year=1993&value=1000&target=2025", "v0": 3569, "current": 3562 },
+    { "query": "year=2000&value=1000&target=2033", "v0": 2518, "current": 2548 },
+    { "query": "value=500&values=2000%3B1000&target=2025", "v0": 2145, "current": 2141 },
+    { "query": "values=garbage&target=2025", "v0": null, "current": null }
+  ]
+}
