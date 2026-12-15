@@ -6,6 +6,12 @@
       "published": "2026-12-14",
       "series": ["cpi"],
       "note": "První verze (V0): převzato z původní tabulky."
+    },
+    {
+      "id": "2026-12-15",
+      "published": "2026-12-15",
+      "series": ["cpi", "wage"],
+      "note": "Inflace podle ČSÚ, prognóza ČNB z podzimu 2026 a nová řada průměrných mezd."
     }
   ]
 }

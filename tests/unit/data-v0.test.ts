@@ -75,11 +75,16 @@ describe('data version V0', () => {
     }
   });
 
-  it('is the only version in the manifest and is consistent', async () => {
+  it('is the first version in the manifest and is consistent', async () => {
     const manifest = await readJson<Manifest>(join(publicData, 'manifest.json'));
     const version = await readJson<VersionMeta>(join(publicData, V0_ID, 'version.json'));
 
-    expect(manifest.versions.map((v) => v.id)).toStrictEqual([V0_ID]);
+    expect(manifest.versions[0]).toStrictEqual({
+      id: V0_ID,
+      published: V0_ID,
+      series: ['cpi'],
+      note: 'První verze (V0): převzato z původní tabulky.',
+    });
     expect(version.id).toBe(V0_ID);
     expect(Object.keys(version.series)).toStrictEqual(['cpi']);
   });

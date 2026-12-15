@@ -119,6 +119,7 @@ npm run data:new-version -- --date 2027-01-20 \
 - [ ] `changelog` v `version.json` a `note` v `manifest.json` jsou srozumitelné pro čtenáře.
 - [ ] `notes` a `source` u řad platí (`retrieved` = den stažení; jiný den opravte ručně).
 - [ ] `max_year` odpovídá tomu, co má kalkulačka nabízet.
+- [ ] Příklad výpočtu v `index.html` odpovídá nové verzi (hlídá `tests/unit/seo.test.ts`).
 - [ ] Žádná starší verze se nezměnila: `npm run data:immutable`.
 - [ ] `npm run data:validate`, `npm test` a `npm run lint` jsou zelené.
 - [ ] Po nasazení: výpočet s novou verzí a starý odkaz s `data=<starší id>` dávají očekávané

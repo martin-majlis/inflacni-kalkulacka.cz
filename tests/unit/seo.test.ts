@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { convertSingle } from '../../src/calc/convert';
+import type { Manifest } from '../../src/data/types';
 import { buildSeries } from '../../src/calc/series';
 import { fmtKc } from '../../src/format/number';
 import { transformHtml } from '../../vite.config';
@@ -53,8 +54,12 @@ describe('index.html', () => {
     });
   });
 
-  it('quotes an example that the published data give', async () => {
-    const file: unknown = JSON.parse(await readFile('public/data/2026-12-14/cpi.json', 'utf8'));
+  it('quotes an example that the newest published data give', async () => {
+    const manifest = await readFile('public/data/manifest.json', 'utf8');
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    const { versions } = JSON.parse(manifest) as Manifest;
+    const current = String(versions.at(-1)?.id);
+    const file: unknown = JSON.parse(await readFile(`public/data/${current}/cpi.json`, 'utf8'));
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     const series = buildSeries(file as Parameters<typeof buildSeries>[0]);
     const { result } = convertSingle(series, { amount: 1000, from: 2000, to: 2025 });

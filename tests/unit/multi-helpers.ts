@@ -19,7 +19,12 @@ async function read<T>(path: string): Promise<T> {
   return parsed as T;
 }
 
-const manifest = await read<Manifest>('manifest.json');
+// Only V0, so that it is the current version, whatever public/data holds later.
+const published = await read<Manifest>('manifest.json');
+const manifest: Manifest = {
+  ...published,
+  versions: published.versions.filter(({ id }) => id === V0),
+};
 const cpi = await read<SeriesFile>(`${V0}/cpi.json`);
 const loader: ReturnType<typeof createDataLoader> = {
   manifest: () => Promise.resolve(manifest),
