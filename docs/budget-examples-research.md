@@ -8,7 +8,7 @@ Stav k 19. 12. 2026. Průzkum bez kódu, navazuje na `docs/examples-research.md`
 - **Důležité zjištění k formátu odkazu:** `mode=growth` přijímá **právě dvě** hodnoty. Odkaz se třemi a více páry `ROK:ČÁSTKA` aplikace odmítne chybou `VALUES_COUNT` (zkoušeno nad `public/data/2026-12-15`). Tabulku po letech (několik párů) umí jen **`mode=multi`**, který ale neukazuje „změnu“, nýbrž **součet** částek po letech v cenách cílového roku. Proto má každý kandidát v kap. 4 dva druhy odkazů: `growth` (dva krajní roky, titulková změna) a u nejlepších i `multi` (celá tabulka). Příklady na `/priklady/` (`ExampleLink.values` je dvojice) umějí zatím jen `growth`; `multi` odkaz by vyžadoval úpravu kódu (mimo tento průzkum).
 - Odkazy jsou **ověřené proti kódu aplikace** (kap. 6): každý prošel skutečným `modelOf` nad `public/data` verze `2026-12-15` bez chyby a varování. Procenta a částky v cenách 2025 spočítal kód aplikace, ne já.
 - Pořadí podle mediální hodnoty (kap. 3): 1. obrana, 2. vysoké školy, 3. zdravotnictví, 4. věda (AV ČR, GA ČR), 5. policie, 6. kultura, 7. MŠMT jako celek (s výhradou). V kap. 5 jsou **NEDOPORUČENO** položky, které jsem neověřil nebo které by zavádějily.
-- **Rok 2025 je z vládního návrhu** Státního závěrečného účtu (30. 4. 2026), ne ze schváleného. Eurostat COFOG má k 19. 12. 2026 data jen do 2024. U odkazů končících 2025 je to v titulku nutné uvést, u COFOG končí řada v 2024 (cílový rok přepočtu zůstává 2025, aby šlo porovnávat s ostatními příklady; reálná změna nezávisí na cílovém roku).
+- **Rok 2025 je z vládního návrhu** Státního závěrečného účtu (30. 4. 2026), ne ze schváleného. Stránka MF ČR (`.../plneni-statniho-rozpoctu/2025/vladni-navrh-statniho-zaverecneho-uctu-ceske-repub-63848`) jej k 19. 12. 2026 stále označuje jako „Vládní návrh“, schválený SZÚ za 2025 tedy není k dispozici. Eurostat COFOG má k 19. 12. 2026 data jen do 2024. U odkazů končících 2025 je to v titulku nutné uvést, u COFOG končí řada v 2024 (cílový rok přepočtu zůstává 2025, aby šlo porovnávat s ostatními příklady; reálná změna nezávisí na cílovém roku).
 - **Pozor na výběr krajních let.** Výsledek se mezi koncem 2024 a 2025 u vysokých škol mění z +2,7 % na +18,3 % reálně (kap. 4.2). Titulek musí vždy uvést konkrétní roky.
 
 ## 2. Metoda a zdroje
@@ -56,7 +56,7 @@ Zdroj a definice viz kap. 2. Zkratky: MO = kapitola 307 Ministerstvo obrany, VŠ
 
 | Rok  | MO (307) | VŠ (§ 321) | MŠMT (333) | AV ČR (361) | GA ČR (321) | MK (334) | MV (314) |
 | ---- | -------- | ---------- | ---------- | ----------- | ----------- | -------- | -------- |
-| 2010 | 48,87    | 32,30      | 124,27     | 5,03        | 1,99        | 7,71     | 59,46    |
+| 2010 | 50,84    | 32,30      | 124,27     | 5,03        | 1,99        | 7,71     | 59,46    |
 | 2011 | 45,71    | 34,19      | 138,96     | 4,88        | 2,43        | 7,86     | 53,78    |
 | 2012 | 42,94    | 34,28      | 138,18     | 4,67        | 2,96        | 8,50     | 53,51    |
 | 2013 | 41,46    | 34,26      | 138,44     | 4,47        | 3,23        | 10,48    | 54,62    |
@@ -97,7 +97,7 @@ Podíl na HDP (výdaj / HDP v běžných cenách, Eurostat `nama_10_gdp`; spočt
 
 | Rok  | MO kapitola / HDP | Obrana COFOG / HDP | Zdravotnictví COFOG / HDP |
 | ---- | ----------------- | ------------------ | ------------------------- |
-| 2010 | 1,21 %            | 0,96 %             | 7,68 %                    |
+| 2010 | 1,26 %            | 0,96 %             | 7,68 %                    |
 | 2011 | 1,12 %            | 0,87 %             | 7,60 %                    |
 | 2012 | 1,04 %            | 0,80 %             | 7,66 %                    |
 | 2013 | 0,99 %            | 0,75 %             | 7,54 %                    |
@@ -118,6 +118,7 @@ Podíl na HDP (výdaj / HDP v běžných cenách, Eurostat `nama_10_gdp`; spočt
 
 - Zdroj: MF ČR, Státní závěrečný účet, Sešit G, Tabulka č. 7 (č. 8 v SZÚ za 2010–2022), řádek `307 Ministerstvo obrany`, sloupec Výdaje celkem – Skutečnost. Odkazy na soubory v kap. 2. Jednotka: tis. Kč v PDF, v příkladu mld. Kč. Alternativa: Eurostat COFOG GF02 (Defence), tabulka v kap. 4.0.
 - Definice a zlomy: jde o **výdaje kapitoly MO** (rozpočet MO včetně jeho kapitálových výdajů, příspěvků na důchody a výsluhy ve vlastním rozpočtu, viz Sešit H za 2024: řádky „Zajištění dávek důchodového pojištění“ a „výsluhových náležitostí“), ne o definici NATO. Porovnání s COFOG: v 2024 kapitola 158,96 mld. Kč vs. COFOG 105,07 mld. Kč, rozdíl je 54 mld. Kč a **nelze ho z těchto zdrojů vysvětlit**, proto se tyto dvě řady nesmějí míchat (u COFOG je navíc i rok 2025 nedostupný). Skok 2023 → 2024 (100,70 → 158,96 mld. Kč, nominálně +54,9 %, reálně +47,5 %; 100,70 mld. Kč z roku 2023 je v cenách 2025 105,69 mld. Kč): běžné výdaje 73,60 → 95,24 mld. Kč, kapitálové 27,10 → 63,72 mld. Kč (Tabulka č. 7 v SZÚ 2023 a 2024). V roce 2023 kapitola vyčerpala jen 92,5 % rozpočtu po změnách (Tabulka č. 7 v SZÚ 2023; kapitálové výdaje 27,10 z plánovaných 35,68 mld. Kč), takže růst 2023 → 2024 může být zčásti dán nízkým čerpáním v 2023. Příčinu kapitálového skoku (nákupy techniky) ze zdroje neuvádím, **neověřeno**. Řada je „skutečnost“, tj. ne rozpočet; Sešit H uvádí u MO i „mimorozpočtové zdroje“ (2024: 8,77 mld. Kč), v součtu Výdaje celkem jsou započteny.
+- Rok 2010: použita je **skutečnost** 50 844 962,07 tis. Kč (SZÚ 2010, tab. 8, Výdaje celkem – Skutečnost), tedy 50,84 mld. Kč; schválený rozpočet (48,87 mld. Kč) se nepoužívá.
 - Podíl na HDP (tabulka 4.0): kapitola 307 tvořila 1,97 % HDP v 2024 a 1,82 % v 2025, COFOG GF02 1,30 % (2024). Údaj „2 % HDP podle NATO“ jsem **neověřoval** (kap. 5).
 - Odkazy:
   - Titulek (2014 jako minimum, **cherry-picking**, doporučuji uvést i variantu 2010): nominálně +279,7 %, reálně +143,9 %; 41,07 mld. Kč z roku 2014 je v cenách 2025 63,93 mld. Kč
@@ -126,10 +127,10 @@ Podíl na HDP (výdaj / HDP v běžných cenách, Eurostat `nama_10_gdp`; spočt
     /?mode=growth&values=2014:41.07,2025:155.95&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20obrany%202014%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20307%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%2041,07%20na%20155,95%20mld.%20K%C4%8D.%20Rok%202014%20je%20nejni%C5%BE%C5%A1%C3%AD%20bod%20%C5%99ady.&data=2026-12-15
     ```
 
-  - Od 2010: nominálně +219,1 %, reálně +91,3 %; 48,87 mld. Kč z roku 2010 je v cenách 2025 81,52 mld. Kč
+  - Od 2010: nominálně +206,7 %, reálně +83,9 %; 50,84 mld. Kč z roku 2010 je v cenách 2025 84,81 mld. Kč
 
     ```text
-    /?mode=growth&values=2010:48.87,2025:155.95&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20obrany%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20307%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%2048,87%20na%20155,95%20mld.%20K%C4%8D.&data=2026-12-15
+    /?mode=growth&values=2010:50.84,2025:155.95&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20obrany%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20307%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%2050,84%20na%20155,95%20mld.%20K%C4%8D.&data=2026-12-15
     ```
 
   - Poslední rok, skok 2023 → 2025: nominálně +54,9 %, reálně +47,5 %; 100,70 mld. Kč z roku 2023 je v cenách 2025 105,69 mld. Kč
@@ -138,10 +139,10 @@ Podíl na HDP (výdaj / HDP v běžných cenách, Eurostat `nama_10_gdp`; spočt
     /?mode=growth&values=2023:100.7,2025:155.95&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20obrany%202023%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20307%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%20100,70%20na%20155,95%20mld.%20K%C4%8D.&data=2026-12-15
     ```
 
-  - Tabulka po letech 2010–2025 (`multi`, roční součet výdajů): nominální součet 1 159,8 mld. Kč, v cenách 2025 1 509,3 mld. Kč (+30,1 %)
+  - Tabulka po letech 2010–2025 (`multi`, roční součet výdajů): nominální součet 1 161,7 mld. Kč, v cenách 2025 1 512,6 mld. Kč (+30,2 %)
 
     ```text
-    /?mode=multi&values=2010:48.87,2011:45.71,2012:42.94,2013:41.46,2014:41.07,2015:47.34,2016:45.67,2017:52.91,2018:59.8,2019:68.32,2020:74.31,2021:84.94,2022:90.81,2023:100.7,2024:158.96,2025:155.95&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20obrany%20po%20letech%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20307%20po%20jednotliv%C3%BDch%20letech%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29,%20mld.%20K%C4%8D,%20p%C5%99epo%C4%8Dten%C3%A9%20do%20cen%20roku%202025.&data=2026-12-15
+    /?mode=multi&values=2010:50.84,2011:45.71,2012:42.94,2013:41.46,2014:41.07,2015:47.34,2016:45.67,2017:52.91,2018:59.8,2019:68.32,2020:74.31,2021:84.94,2022:90.81,2023:100.7,2024:158.96,2025:155.95&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20obrany%20po%20letech%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20307%20po%20jednotliv%C3%BDch%20letech%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29,%20mld.%20K%C4%8D,%20p%C5%99epo%C4%8Dten%C3%A9%20do%20cen%20roku%202025.&data=2026-12-15
     ```
 
 - Příběh: „Výdaje na obranu se od roku 2014 zvýšily 3,8×, reálně 2,4×; po roce 2024 klesly jen mírně.“ 2024 → 2025 kapitola klesla z 158,96 na 155,95 mld. Kč (kapitálové výdaje 63,72 → 54,13 mld. Kč), takže titulek „stále roste“ by byl nepravdivý.
