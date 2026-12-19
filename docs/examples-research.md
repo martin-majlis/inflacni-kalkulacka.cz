@@ -7,7 +7,8 @@ Stav k 19. 12. 2026. Průzkum bez kódu, podklad pro IKA-113 (stránka s příkl
 - Je zpracováno **9 příkladů** (kap. 3; 6 jich je bez zásadní výhrady, potraviny a pivo jsou s výhradou o zlomu v datech) ze dvou zdrojů: ČSÚ (otevřená data) a MPSV (přehled vývoje minimální mzdy). Každé číslo v kap. 4 pochází ze souboru nebo stránky, kterou jsem 19. 12. 2026 skutečně stáhl. U každé řady je URL a datum stažení.
 - Odkazy do kalkulačky jsou **ověřené proti kódu aplikace**: každý odkaz z kap. 4 prošel skutečným parserem (`parseUrl`, `src/url/legacy.ts`) nad skutečnými daty `public/data` (verze `2026-12-15`). Žádný nehlásil chybu ani varování a kanonický zápis (`toCanonicalQuery`) je shodný se zadaným odkazem. Procenta v titulcích spočítal kód aplikace (`growth()`, `convertMulti()`), ne já.
 - Většina příkladů má v kalkulačce přirozený tvar **`mode=growth`** (dvě hodnoty: nominální a reálná změna), ne `mode=multi`. `multi` sčítá částky po letech v cenách cílového roku, takže dává smysl jen pro roční úhrny (kap. 4.2, varianta B). Pro cenu za kus nebo měsíční mzdu by součet nedával smysl.
-- Nezařazeno a označeno jako **neověřené**: jízdné MHD, poštovné, nájemné, cena piva v hospodě, Eurostat, ERÚ (kap. 6).
+- Nezařazeno a označeno jako **neověřené**: nájemné, cena piva v hospodě, ERÚ (kap. 6). Jízdné MHD, poštovné a Eurostat jsou nově zpracovány v kap. 8.
+- **Delší historie** (kap. 8, IKA-118): data o inflaci sahají do 1993 (a tabulka ČSÚ je potvrzuje); minimální mzdu lze prodloužit na 1993, důchod na 1994, potraviny na 1993, benzin na 2001 (1994 s výhradou), elektřinu na 2007 (Eurostat); byty a mzdy v odvětví ne.
 - Licence: zadání uvádí CC BY 4.0 a stránka podmínek ČSÚ to potvrzuje (kap. 5). Metadata jednotlivých datových sad v katalogu ale uvádějí jen „podmínky užití“ bez názvu licence (neobsahuje autorská díla, není chráněná databáze). Obojí je použitelné. Je nutné uvést zdroj a **odvozené hodnoty označit jako odvozené**: týká se ročních průměrů, které jsem spočítal z měsíčních cen.
 
 ## 2. Metoda
@@ -160,3 +161,106 @@ Poznámky k použití v IKA-113:
 - Vynechání `data` kanonizuje aplikace na aktuální verzi: příklady by se pak mohly změnit, pokud ČSÚ revidoval hodnoty. Proto `data=` ponechat.
 - Parametr `express` (násobky mezd, UC-08) je v parseru (`src/url/params.ts`), ale UC-08 je podle `docs/use-cases.md` až F2; příklady ho nepoužívají.
 - Nominal vs. real: všechny „reálné“ změny používají roční průměr inflace ČSÚ (`cpi`). U hodnot k jednomu měsíci (minimální mzda: leden; důchod: prosinec) je srovnání zjednodušené.
+
+## 8. Delší historie (IKA-118)
+
+Stav k 19. 12. 2026. Všechny zdroje v této kapitole jsem 19. 12. 2026 skutečně stáhl a otevřel. Co jsem neotevřel, je označeno **neověřeno**.
+
+### 8.1 Jak daleko sahají data o inflaci
+
+- `public/data/2026-12-15/cpi.json` má `first_year` **1993**. Poznámky v souboru: roky 1997–2025 pocházejí z ČSÚ (CEN0101H), roky 1993–1996 „v otevřených datech ČSÚ nejsou a jsou převzaty beze změny z datové verze 2026-12-14“ (`docs/data-update.md`: „Otevřená data začínají rokem 1997“). Původ 1993–1996: tabulka `YEAR_TABLE` ve starém `Calculator.php` (shoda s historií repa: IKA-7, V0; `docs/architecture.md` je dosud vede jako „NEOVĚŘENO“).
+- **Nově ověřeno**: ČSÚ, publikace „Česko od roku 1989 v číslech“, Tab. 03.04 „Míra inflace, vývoj spotřebitelských cen vybraných výrobků (1989–2025)“, vydání z 10. 12. 2026, soubor <https://csu.gov.cz/docs/107508/c4467313-c4dd-3033-3008-cf003c0e8392/32018126_0304.xlsx?version=1.0> (stránka publikace <https://csu.gov.cz/produkty/cesko-od-roku-1989-v-cislech-aktualizace-10-12-2026>), stažen 19. 12. 2026, licence CC BY 4.0 (kap. 5). Průměrná roční míra inflace: 1989: 1,4, 1990: 9,7, 1991: 56,6, 1992: 11,1, **1993: 20,8, 1994: 10,0, 1995: 9,1, 1996: 8,8**, 1997: 8,5, 1998: 10,7. Porovnal jsem všech 33 let 1993–2025 s `cpi.json`: **žádný rozdíl** nad 0,05 p. b. Hodnoty 1993–1996 v kalkulačce tedy odpovídají oficiální tabulce ČSÚ. Pomocná kontrola: z indexů ČSÚ CEN0101B (2005 = 100, roční průměr) vychází 1997: 76,2/70,2 = +8,55 % a 1998: 84,4/76,2 = +10,76 %, tj. v souladu s 8,5 a 10,7.
+- **Důsledek**: žádný příklad nesmí začínat před **1993**. Kalkulačka při `values=1992:…` vrátí chybu `YEAR_OUT_OF_RANGE` (ověřeno, `first: 1993`). Pro růst od roku 1993 se použijí míry let 1994 a dál, takže samotná míra 1993 (20,8 %) výsledek neovlivní.
+- Řada mezd (`wage`) začíná rokem **2000**. Odkazy se `series=wage` proto nelze prodloužit před 2000 (ověřeno: `1999` dá `YEAR_OUT_OF_RANGE`, `first: 2000`).
+- **Měna**: Československá koruna se dělila 8. 2. 1993 poměrem 1 : 1 (zákon č. 60/1993 Sb. o oddělení měny, <https://www.cnb.cz/export/sites/cnb/cs/legislativa/.galleries/zakony/oddel_meny.pdf>; ČNB, <https://www.historie.cnb.cz/cs/menova_politika/6_menova_politika_na_ceste_ke_standardu_vyspelych_zemi/3_menova_odluka_cr_a_sr>). Hodnoty od 1993 jsou v Kč bez přepočtu; od té doby nebyla koruna denominována. Hodnoty před 1993 jsou v Kčs (1 : 1).
+- **Návrh samostatného úkolu (neprovedeno)**: prodloužit řadu `cpi` před 1993 až do 1989 z téže Tab. 03.04 (1989: 1,4, 1990: 9,7, 1991: 56,6, 1992: 11,1). Pozor na skok v roce 1991 (liberalizace cen), jiný koš a Kčs; navíc by se muselo ověřit, zda `buildSeries`/`growth` a UI snesou hodnoty před 1993. Pro IKA-113 to není nutné, 1993 stačí.
+
+### 8.2 Souhrnná tabulka
+
+Procenta spočítal kód aplikace (`growth()`, cílový rok 2025, řada `cpi`, není-li uvedeno jinak). Hodnoty jsou ze zdrojů v kap. 8.3.
+
+| Příklad                      | Dosud      | Nový začátek | Zdroj (kap. 8.3)           | Nespojitost                                                   | Doporučení                         |
+| ---------------------------- | ---------- | ------------ | -------------------------- | ------------------------------------------------------------- | ---------------------------------- |
+| Minimální mzda               | 2001       | **1993**     | MPSV / ČSÚ Tab. 13.11      | změny uprostřed roku od 1999; hodnota k 1. 1.                 | prodloužit                         |
+| Důchod (plný starobní, sólo) | 2010       | **1994**     | ČSÚ Tab. 13.04 (data MPSV) | do 1993 jen část důchodců; prosinec; ČSSZ jen od 2001 (SZB04) | prodloužit (od 1994)               |
+| Benzin Natural 95            | 2001       | **1994**     | ČSÚ Tab. 03.04             | definice 1994–2000 **neověřena**; prosincová cena             | prodloužit jen od 2001 bez výhrady |
+| Chléb, máslo, pivo lahvové   | 2009       | **1993**     | ČSÚ Tab. 03.04             | prosinec místo ročního průměru; zlom CEN0101D 2019 a 2021     | prodloužit, s výhradou             |
+| Elektřina                    | 2021       | **2007**     | Eurostat nrg_pc_204        | jiná definice (zahrnuje podpory od 2021); jiný zdroj než ČSÚ  | volitelně jako samostatný příklad  |
+| Jízdné MHD (silniční)        | nezařazeno | **1993**     | ČSÚ Tab. 03.04             | změny definice 2001 a 2007; revize 2011                       | nově možné, s výhradou             |
+| Poštovné za dopis            | nezařazeno | **1993**     | ČSÚ Tab. 03.04             | hodnoty od 2023 v tabulce chybí (".")                         | nově možné, jen 1993–2022          |
+| Mzda v odvětví               | 2000       | beze změny   | ČSÚ Tab. 05.03 (1993–2009) | jiná metodika (fyzické osoby, OKEČ, firmy 20+)                | **neprodlužovat**                  |
+| Byty                         | 2019       | beze změny   | ČSÚ CEN0404 / CEN0402      | jiný zdroj, 3leté průměry, skok 2017–2019 vs. 2019            | **neprodlužovat**                  |
+
+### 8.3 Podrobně po příkladech
+
+U všech příkladů z Tab. 03.04 a 13.04 platí společně: zdroj ČSÚ „Česko od roku 1989 v číslech“ (viz 8.1), vydání 10. 12. 2026, stažen 19. 12. 2026, CC BY 4.0, hodnoty jsou prosincové (ceny) nebo prosincové (důchody), nikoli roční průměry. Srovnání prosincové ceny s ročním průměrem inflace je zjednodušení (kap. 7). Různá vydání se liší (např. benzin 1994: 19,13 ve vydání 2014 vs. 19,32 v 2026; MHD 2011: 10,39 vs. 10,60), proto vždy jen **nejnovější vydání**.
+
+#### Minimální mzda: začátek 1993
+
+- Zdroj: MPSV, „Přehled o vývoji částek minimální mzdy“, <https://mpsv.gov.cz/prehled-o-vyvoji-castek-minimalni-mzdy> (poslední aktualizace stránky 18. 12. 2026), stažen 19. 12. 2026; shodné hodnoty má ČSÚ Tab. 13.11 (`32018126_1311.xlsx`, „Zdroj: MPSV“, CC BY 4.0). Licence MPSV na stránce neuvedena (kap. 5).
+- Hodnoty k 1. 1. (Kč/měsíc): 1993: 2 200, 1994: 2 200, 1995: 2 200, 1996: 2 500, 1997: 2 500, 1998: 2 650, 1999: 3 250 (od 1. 7. 3 600), 2000: 4 000 (od 1. 7. 4 500), 2001: 5 000. Řada sahá do 1991 (únor 1991: 2 000), ale inflace začíná 1993.
+- Změna definice: žádná, jen měna (kap. 8.1). Nespojitost: od 1999 se mění dvakrát ročně, k 1. 1. tedy vynecháme polovinu růstu.
+- Odkaz: `/?mode=growth&values=1993:2200,2025:20800&target=2025&data=2026-12-15`: nominálně +845,5 %, reálně **+165,5 %**.
+- Alternativa od 1996: `/?mode=growth&values=1996:2500,2025:20800&target=2025&data=2026-12-15`: +732,0 %, reálně +205,0 %.
+- Srovnání s průměrnou mzdou (`series=wage`) možné jen od 2000.
+
+#### Důchod: začátek 1994
+
+- Zdroj: ČSÚ Tab. 13.04, „Pramen: MPSV“, plný starobní důchod (sólo), průměrná měsíční výše k 31. 12. Hodnoty: 1993: 2 824, 1994: 3 388, 1995: 3 797, 1996: 4 610, 2000: 6 292, 2010: 10 138, 2025: 21 175. Pro roky 2001–2025 shodné s ČSÚ SZB04 a WSZB03 (kap. 4.2), kromě 2019 a 2020, kde se liší o 1 Kč (13 488 vs. 13 487; 14 503 vs. 14 502).
+- Nespojitost: poznámka tabulky „V letech 1989 až 1993 důchody pouze ze zabezpečení pracovníků (bez družstevních rolníků a samostatně hospodařících)“. Rok 1993 je tedy v jiném rozsahu než 1994+, proto začátek **1994**.
+- Odkaz: `/?mode=growth&values=1994:3388,2025:21175&target=2025&data=2026-12-15`: nominálně +525,0 %, reálně **+93,0 %**.
+- Se mzdou (od 2000): `/?mode=growth&series=wage&values=2000:6292,2025:21175&target=2025&data=2026-12-15`: nominálně +236,5 %, **vůči mzdám −8,6 %** (důchod zaostal za mzdou; 2000 je první rok řady `wage`).
+
+#### Benzin Natural 95: 1994 s výhradou, bez výhrady od 2001
+
+- Zdroj: Tab. 03.04, řádek „Benzin automobilový 95 oktanů – natural“ (Kč/l). Hodnoty 2001–2025 jsem ověřil proti ČSÚ CEN0101J (prosinec): **shodné ve všech letech**. 1993: 18,79, 1994: 19,32, 1995: 19,26, 1996: 21,34, 1999: 26,26, 2000: 28,90, 2001: 24,44, 2025: 33,88.
+- Nespojitost: poznámka tabulky stále uvádí „do roku 2009 benzin automobilový 91 oktanů – special“, ale hodnoty 2001–2025 se rovnají Natural 95. **Definici pro 1993–2000 jsem nepotvrdil.** Skok 2000 → 2001 (28,90 → 24,44) je v datech skutečný, příčinu (definice, daň) jsem neověřil.
+- Odkazy: od 2001 (bez výhrady) `/?mode=growth&values=2001:24.44,2025:33.88&target=2025&data=2026-12-15`: +38,6 %, reálně −32,2 %. Od 1994 (**neověřená definice**) `/?mode=growth&values=1994:19.32,2025:33.88&target=2025&data=2026-12-15`: +75,4 %, reálně −45,8 %.
+- Poznámka: v odkazu z kap. 4.6 (roční průměr CEN0101J) jsou jiné hodnoty než zde (prosinec). Neslučovat do jednoho příkladu.
+
+#### Chléb, máslo, pivo lahvové: začátek 1993
+
+- Zdroj: Tab. 03.04. Hodnoty 2009–2025 jsem ověřil proti CEN0101D (prosinec): **shodné ve všech letech**. Pro 2006–2010 existuje také týdenní CEN0101G (do 2018), jehož prosincový průměr se od Tab. 03.04 liší o 0–1 % (např. chléb 2009: 18,79 vs. 18,77), neslouží proto jako jiná řada.
+- Prosinec, Kč: chléb (1 kg) 1993: 9,60, 1994: 10,22, 1996: 15,74, 2000: 14,80, 2008: 22,67, 2009: 18,77, 2018: 24,65, 2025: 45,14. Máslo (1 kg) 1993: 78,32, 2000: 91,00, 2009: 111,99, 2018: 204,75, 2025: 186,13. Pivo výčepní světlé lahvové 0,5 l: 1993: 5,80, 2000: 7,61, 2009: 9,10, 2018: 11,85, 2025: 12,68.
+- Nespojitost: zlomy CEN0101D z ledna 2019 a ledna 2021 (kap. 4.5) leží v části 2009–2025. Část 1993–2008 má jen prosincovou hodnotu; skok chleba 2008 → 2009 (22,67 → 18,77) odpovídá cenám v tabulce, příčinu jsem nezjišťoval. Tabulka uvádí hodnoty i za 2025, ale šetření průměrných cen potravin skončilo koncem 2025 (kap. 4.5).
+- Odkazy (cíl 2025): chléb `/?mode=growth&values=1993:9.6,2025:45.14&target=2025&data=2026-12-15`: +370,2 %, reálně **+32,0 %**. Máslo `/?mode=growth&values=1993:78.32,2025:186.13&target=2025&data=2026-12-15`: +137,7 %, reálně −33,3 %. Pivo `/?mode=growth&values=1993:5.8,2025:12.68&target=2025&data=2026-12-15`: +118,6 %, reálně −38,6 %.
+- Bezpečnější varianta bez zlomu 2019/2021 (cíl 2018): chléb `/?mode=growth&values=1993:9.6,2018:24.65&target=2018&data=2026-12-15`: +156,8 %, reálně +6,2 %. Pivo `/?mode=growth&values=1993:5.8,2018:11.85&target=2018&data=2026-12-15`: +104,3 %, reálně −15,5 %.
+
+#### Elektřina: začátek 2007 (Eurostat)
+
+- Zdroj: Eurostat, tabulka `nrg_pc_204`, ČR, pásmo DC (2 500–4 999 kWh), všechny daně, národní měna (Kč/kWh): <https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nrg_pc_204?format=JSON&lang=EN&geo=CZ&nrg_cons=KWH2500-4999&tax=I_TAX&currency=NAC&unit=KWH> (data aktualizována 19. 10. 2026), stažen 19. 12. 2026. Licence: Eurostat, <https://ec.europa.eu/eurostat/web/main/help/copyright-notice>: opakované použití povoleno s uvedením zdroje (rozhodnutí z 12. 12. 2011); změny označit.
+- Pololetní hodnoty (1. / 2. pololetí): 2007–2017 vždy shodné (2007: 3,22, 2010: 3,85, 2013: 4,32, 2014: 3,81, 2017: 3,85; že jde o zduplikovaný roční údaj, jsem **nepotvrdil**), 2018: 4,01 / 4,09, 2020: 4,85 / 4,77, 2021: 4,66 / 4,79, 2022: 6,0269 / 4,2145, 2023: 7,5546 / 7,6648, 2024: 8,4583 / 8,3277, 2025: 7,948 / 7,845.
+- Roční hodnota = **nevážený průměr půlroků (odvozeno)**: 2007: 3,22, 2020: 4,81, 2025: 7,8965.
+- Nespojitost: popis Eurostatu uvádí, že od 2021 zahrnuje dotace a příspěvky; hodnoty tedy nejsou souvislé přes 2021 (zjevné i v roce 2022: 2. pololetí 4,21 proti 6,03). S ČSÚ CEN0101K se **neshodují** (2021: ČSÚ ceníková 5,02 Kč/kWh vs. Eurostat 4,725), jde o jinou řadu; nespojovat s kap. 4.7.
+- Odkazy: `/?mode=growth&values=2007:3.22,2025:7.9&target=2025&data=2026-12-15`: +145,3 %, reálně +35,0 % (s nezaokrouhleným 7,8965: +145,2 %, +34,9 %). Bez zlomu 2021 (cíl 2020): `/?mode=growth&values=2007:3.22,2020:4.81&target=2020&data=2026-12-15`: +49,4 %, reálně +14,1 %.
+- Plyn (ČSÚ CEN0101I je od 2021, Eurostat `nrg_pc_202`) jsem neotevřel: **neověřeno**. ERÚ jsem také neotevřel: **neověřeno**.
+
+#### Jízdné MHD a poštovné (nově ověřeno z Tab. 03.04)
+
+- Tím se překonává „neověřeno“ z kap. 6 (ne však pro ceník Prahy ani novinové údaje). Jde o celostátní vážené ceny ČSÚ, ne o ceník konkrétního dopravce.
+- MHD: řádek „Jednotlivé jízdné v MHD silniční“ (Kč za jízdenku), 1993: 3,43, 1994: 4,02, 2000: 6,96, 2001: 5,81, 2009: 9,98, 2025: 16,87. Poznámka tabulky: změny definice 1991, 2001 (autobus), 2007 („silniční“); hodnota 2011 byla mezi vydáními revidována. Pokles 2000 → 2001 je změna definice, ne zlevnění. Odkaz neuvádím jako doporučený; zlom 2001 jej zkresluje.
+- Poštovné: „Poštovné za dopis v tuzemsku“ (Kč): 1992: 3 (z 1 Kč), 1993: 3, 1995: 3,60, 2000: 5,40, 2009: 10, 2015: 13, 2018: 19, 2020: 26, 2021: 26, 2022: 28; od 2023 je v tabulce „.“ (nedostupné). Odkaz 1993–2022: `/?mode=growth&values=1993:3,2022:28&target=2022&data=2026-12-15`: +833,3 %, reálně **+204,5 %**. Údaj z kap. 6 (2023: 27 Kč, později 31 Kč) s tabulkou nesouhlasí a zůstává **neověřený**.
+
+#### Další položky Tab. 03.04 (volitelné)
+
+Stejné vydání obsahuje i vstupenku do kina (1993: 20,36, 2025: 176,10; `/?mode=growth&values=1993:20.36,2025:176.1&target=2025&data=2026-12-15`: +764,9 %, reálně +142,9 %) a oběd ve školní jídelně (1993: 8,01, 2025: 33,81; reálně +18,5 %). U kadeřníka je zlom definice (do 2010 jen střih, od 2011 s mytím), proto ne. Pro IKA-113 jsou to jen náměty.
+
+#### Mzda v odvětví: neprodlužovat
+
+ČSÚ Tab. 05.03 (<https://csu.gov.cz/docs/107508/fd0fa62b-6dda-8646-e2a4-f7f55adee459/32018122_0503.xlsx?version=1.0>, Last-Modified 9. 4. 2024, CC BY 4.0) má hrubou měsíční mzdu 1993–2009 (celkem: 1993: 5 904, 2000: 13 594, 2009: 24 242) podle OKEČ. Nespojitost vůči MZDR (kap. 4.3): fyzické osoby místo přepočtených počtů (2000: 13 594 vs. 13 219), firmy s 20+/25+ zaměstnanci, OKEČ místo CZ-NACE (např. ubytování a stravování 2000: 10 551 vs. 7 526), revize od 2000. Řada **není navazující**, `wage` tedy zůstává od 2000 (shodně s OQ-16 v `docs/architecture.md`).
+
+#### Byty: neprodlužovat
+
+MF (CEN0404, tříletá období 2006–2008 … 2017–2019, Kč/m² kupní cena, poslední změna 3. 7. 2026) a ČÚZK (CEN0402, od 2019, 15. 7. 2026): 2017–2019: 26 514 (shodné v CEN0404 i WCEN04), ale roční 2019: 39 306. Skok mezi 3letým průměrem a ročním údajem je znakem rozdílné metodiky; navazující řadu to neumožňuje. Izolovaný příklad 2006–2008 → 2017–2019 (18 561 → 26 514; střední roky 2007 a 2018: `/?mode=growth&values=2007:18561,2018:26514&target=2018&data=2026-12-15`, nominálně +42,9 %, reálně +15,7 %) by byl jen orientační. Cenové mapy MF ani data ČNB o nemovitostech jsem neotevřel: **neověřeno**.
+
+### 8.4 Ověření odkazů
+
+Jednorázový dočasný test (není součástí PR) načetl přes `loadContext` data z `public/data` (verze `2026-12-15`) a pro každý odkaz v kap. 8 provedl `parseUrl`: seznam chyb prázdný, 0 varování, `toCanonicalQuery(state)` shodné se zadaným řetězcem; výsledky jsou z `growth()`. Negativní kontroly: `values=1992:…` a `series=wage` s rokem 1999 vrátily `YEAR_OUT_OF_RANGE`. Příklad s hodnotou 2026 (`values=1993:2200,2026:22400&target=2025`) projde, ale vychází z prognózy, proto se nepoužívá.
+
+### 8.5 Doporučení
+
+1. **Prodloužit**: minimální mzdu na 1993, důchod na 1994, chléb a pivo (případně máslo) na 1993 s výhradou prosincových cen a zlomu CEN0101D, benzin na 1994 (s výhradou o definici) nebo bezpečně od 2001. Poštovné 1993–2022 je zajímavý nový příklad s velkým reálným růstem.
+2. **Elektřina od 2007**: volitelně jako samostatný příklad z Eurostatu, výslovně označit jinou definici od 2021.
+3. **Neprodlužovat**: byty a mzdy v odvětví.
+4. **Samostatný úkol (není součástí IKA-118)**: prodloužit `cpi` na 1989–1992 z Tab. 03.04 a doplnit odkaz na zdroj 1993–1996 do `docs/data-update.md` a `docs/architecture.md` (původ už není „neověřeno“).
+5. Pro stránku s příklady (IKA-113) platí kap. 5 o licenci i zde: uvést zdroj (ČSÚ, MPSV, Eurostat), datum stažení a označit odvozené hodnoty (roční průměry půlroků u elektřiny).
