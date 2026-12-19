@@ -12,7 +12,7 @@ import type { Change, ParamPatch } from './store';
 
 type OnChange = (patch: ParamPatch, change: Exclude<Change, 'load'>) => void;
 
-type Control = HTMLInputElement | HTMLSelectElement;
+type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 /** Groups of the years that are not final, in the order they follow the final ones. */
 const GROUPS: readonly (readonly [ValueStatus, string])[] = [
@@ -21,6 +21,7 @@ const GROUPS: readonly (readonly [ValueStatus, string])[] = [
 ];
 
 /** `.field` with a label and an error container that exists before any error does. */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- DOM elements are mutable
 function field(label: string, control: Control, content: Element = control): HTMLDivElement {
   const node = element('div', 'field');
   const caption = element('label', 'field__label', label);
@@ -129,6 +130,7 @@ function selectYear(select: HTMLSelectElement, value: string): void {
   }
 }
 
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- DOM elements are mutable
 function clearErrors(controls: readonly Control[]): void {
   for (const control of controls) {
     control.removeAttribute('aria-invalid');
@@ -154,6 +156,7 @@ function yearFiller(selects: readonly HTMLSelectElement[]): (years: readonly Yea
 /** Shows the errors of a form; unchanged ones are not announced again and keep focus. */
 function errorPresenter(
   form: Element,
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- DOM elements are mutable
   controls: readonly Control[],
 ): (messages: readonly ErrorMessage[], onFix: OnFix) => void {
   let shown = '[]';

@@ -113,7 +113,7 @@ function createRenderer(
   };
   const scenario = createScenarioSwitch((patch) => {
     apply(patch, 'commit');
-  });
+  }, apply);
   const rows = createRowOpener(scenario.remember, apply);
   const scenarios = createScenarios(apply, (patch) => {
     rows.open(latest, patch);
@@ -128,7 +128,7 @@ function createRenderer(
   return (model, change) => {
     latest = model;
     mount(scenario.element, ...scenarios.elements);
-    scenario.update(model);
+    scenario.update(model, change);
     const shown = scenarios.update(model, change, onFix);
     const others = document.createElement('div');
     showErrors(others, shown.page, onFix);
