@@ -18,15 +18,22 @@ interface ResultPanel {
   readonly show: (view: SingleView | undefined) => void;
 }
 
-/** Writes a changed message into a live region after a pause; the first one is not read. */
+/**
+ * Writes a changed message into a live region after a pause; the first one is not read. An empty
+ * message (an error state) empties the region at once, so that the old result is not left behind
+ * and the same result is read again after the input is corrected.
+ */
 function announcer(region: HTMLElement): (message: string) => void {
   let last: string | undefined;
   let pending: ReturnType<typeof setTimeout> | undefined;
   return (message) => {
     clearTimeout(pending);
-    if (last === undefined) {
+    if (message === '') {
+      last = '';
+      region.textContent = '';
+    } else if (last === undefined) {
       last = message;
-    } else if (message !== '' && message !== last) {
+    } else if (message !== last) {
       pending = setTimeout(() => {
         last = message;
         region.textContent = message;
