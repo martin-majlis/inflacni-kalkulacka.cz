@@ -29,6 +29,8 @@ const NBSP = ' ';
 const REPO_URL = 'https://github.com/martin-majlis/inflacni-kalkulacka.cz';
 /** The methodology page, relative to the calculator (works at the root and under `/beta/`). */
 const METHODOLOGY_HREF = './metodika/';
+/** The page of examples (IKA-113), relative to the calculator as well. */
+const EXAMPLES_HREF = './priklady/';
 const ISO_DATE = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/u;
 
 /** `2026-12-14` -> `14. 12. 2026` with non-breaking spaces; other input is returned unchanged. */
@@ -148,8 +150,12 @@ function renderFooter(input: FooterInput): HTMLElement {
 
   const methodology = el('a', 'Metodika a zdroje');
   methodology.href = METHODOLOGY_HREF;
+  const examples = el('a', 'Příklady');
+  examples.href = EXAMPLES_HREF;
   const links = el('p');
   links.append(
+    examples,
+    ' · ',
     methodology,
     ' · ',
     externalLink(input.repoUrl, 'Zdrojový kód na GitHubu'),

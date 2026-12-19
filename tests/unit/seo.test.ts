@@ -83,12 +83,13 @@ describe('index.html', () => {
 });
 
 describe('crawler files', () => {
-  it('lists the home page and the methodology page and points robots to the sitemap', async () => {
+  it('lists the home page, the methodology page and the page of examples and points robots to the sitemap', async () => {
     const sitemap = await readFile('public/sitemap.xml', 'utf8');
 
     expect(sitemap.match(/<loc>[^<]*<\/loc>/gu)).toStrictEqual([
       `<loc>${ORIGIN}/</loc>`,
       `<loc>${ORIGIN}/metodika/</loc>`,
+      `<loc>${ORIGIN}/priklady/</loc>`,
     ]);
     await expect(readFile('public/robots.txt', 'utf8')).resolves.toContain(
       `Sitemap: ${ORIGIN}/sitemap.xml`,

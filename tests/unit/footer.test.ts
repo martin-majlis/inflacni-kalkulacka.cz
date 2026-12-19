@@ -53,6 +53,7 @@ describe('renderFooter', () => {
 
     expect(footer.querySelector(`a[href="${REPO}"]`)).not.toBeNull();
     expect(footer.querySelector('a[href="./metodika/"]')?.textContent).toBe('Metodika a zdroje');
+    expect(footer.querySelector('a[href="./priklady/"]')?.textContent).toBe('Příklady');
   });
 
   it('renders two sources, one without a link', () => {

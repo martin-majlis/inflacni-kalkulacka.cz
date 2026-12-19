@@ -71,6 +71,9 @@ jobs:
           test -f dist/metodika/index.html
           grep -q 'name="robots" content="noindex"' dist/metodika/index.html
           ! grep -q 'rel="canonical"' dist/metodika/index.html || exit 1
+          test -f dist/priklady/index.html
+          grep -q 'name="robots" content="noindex"' dist/priklady/index.html
+          ! grep -q 'rel="canonical"' dist/priklady/index.html || exit 1
       # Everything except data/**. Excluded files never enter the sync state,
       # so this step cannot delete anything under data/.
       - name: Upload app to /beta/ (without data/)

@@ -59,6 +59,7 @@ scripts/ci/beta-smoke.sh https://beta.inflacni-kalkulacka.cz/
 curl -sI https://beta.inflacni-kalkulacka.cz/ | head -20
 curl -sI https://beta.inflacni-kalkulacka.cz/styleguide/ | head -1
 curl -sI https://beta.inflacni-kalkulacka.cz/metodika/ | head -1   # stránka Metodika (IKA-30)
+curl -sI https://beta.inflacni-kalkulacka.cz/priklady/ | head -1   # stránka Příklady (IKA-113)
 ```
 
 Očekává se `200`, `noindex` (i na `/metodika/`) a v prohlížeči
