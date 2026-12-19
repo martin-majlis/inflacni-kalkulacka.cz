@@ -7,10 +7,21 @@ import type { MethodologyData } from '../../src/methodology/types.ts';
 
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
 
-/** @param {string} root - A data directory such as `public/data`. */
-function loadMethodologyData(root: string): MethodologyData {
+/**
+ * @param {string} root - A data directory such as `public/data`.
+ * @param {string} [upTo] - Id of the last version to take (the page of examples is pinned to one);
+ *   the newest by default.
+ */
+function loadMethodologyData(root: string, upTo?: string): MethodologyData {
   const manifest = readJson(join(root, 'manifest.json')) as Manifest;
-  const versions = manifest.versions.map((entry) => ({
+  const end =
+    upTo === undefined
+      ? manifest.versions.length
+      : manifest.versions.findIndex(({ id }) => id === upTo) + 1;
+  if (end === 0) {
+    throw new Error(`No data version ${String(upTo)} in ${root}`);
+  }
+  const versions = manifest.versions.slice(0, end).map((entry) => ({
     manifest: entry,
     meta: readJson(join(root, entry.id, 'version.json')) as VersionMeta,
   }));

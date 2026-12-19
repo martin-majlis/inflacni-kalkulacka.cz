@@ -32,6 +32,7 @@ const HEADER = `<a class="skip-link" href="#main">Přeskočit na obsah</a>
         <a class="brand" href="../">Inflační kalkulačka</a>
         <nav class="site-nav" aria-label="Hlavní">
           <a href="../">Kalkulačka</a>
+          <a href="../priklady/">Příklady</a>
           <a href="./" aria-current="page">Metodika a zdroje</a>
         </nav>
       </div>

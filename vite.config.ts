@@ -2,8 +2,9 @@
 import path from 'node:path';
 import { runnerImport } from 'vite';
 import type { ConfigEnv, Plugin } from 'vite';
-import type { renderMethodology } from './src/methodology/page.ts';
+import type { MethodologyData, PageOptions } from './src/methodology/types.ts';
 import { defineConfig } from 'vitest/config';
+import { loadExamplesData } from './scripts/examples/load.ts';
 import { loadMethodologyData } from './scripts/methodology/load.ts';
 
 const siteOrigin = (process.env.SITE_ORIGIN ?? 'https://inflacni-kalkulacka.cz').replace(
@@ -37,41 +38,71 @@ function htmlVars(): Plugin {
   };
 }
 
+interface GeneratedPage {
+  readonly name: string;
+  /** Path in the build, such as `metodika/index.html`. */
+  readonly fileName: string;
+  /** Source module of the page and the function of it that renders the page. */
+  readonly module: string;
+  readonly render: 'renderMethodology' | 'renderExamples';
+  /** Reads the data of the page from a data directory. */
+  readonly load: (dataDir: string) => MethodologyData;
+  readonly dataDir: string;
+}
+
 /**
- * Generates `metodika/index.html` (UC-11) from the data of the build, with the stylesheets of the
- * calculator. `METHODOLOGY_DATA_DIR` names another data directory (the E2E build).
+ * Generates a static page from the data of the build, with the stylesheets of the calculator
+ * (`metodika/` UC-11, `priklady/` IKA-113). `METHODOLOGY_DATA_DIR` names another data directory
+ * (the E2E build) for the methodology page.
  */
-function methodologyPage(): Plugin {
+function generatedPage(page: GeneratedPage): Plugin {
   return {
-    name: 'methodology-page',
+    name: page.name,
     // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- hook of Rollup
     async generateBundle(_options, bundle) {
       // Loaded by the module runner of Vite, which resolves the imports of the source as the
       // build does (the config itself is loaded by Node, which needs file extensions).
-      const { module } = await runnerImport<{ renderMethodology: typeof renderMethodology }>(
-        path.resolve('src/methodology/page.ts'),
-        { configFile: false, logLevel: 'silent' },
-      );
+      const { module } = await runnerImport<
+        Record<string, (data: MethodologyData, options: PageOptions) => string>
+      >(path.resolve(page.module), { configFile: false, logLevel: 'silent' });
+      const render = module[page.render];
+      if (render === undefined) {
+        throw new Error(`${page.module} does not export ${page.render}`);
+      }
       const stylesheets = Object.keys(bundle)
         .filter((name) => name.endsWith('.css'))
         .map((name) => `../${name}`);
-      const dataDir = path.resolve(process.env.METHODOLOGY_DATA_DIR ?? 'public/data');
-      this.emitFile({
-        type: 'asset',
-        fileName: 'metodika/index.html',
-        source: module.renderMethodology(loadMethodologyData(dataDir), {
-          origin: siteOrigin,
-          isBeta: beta,
-          stylesheets,
-        }),
-      });
+      const data = page.load(path.resolve(page.dataDir));
+      const source = render(data, { origin: siteOrigin, isBeta: beta, stylesheets });
+      this.emitFile({ type: 'asset', fileName: page.fileName, source });
     },
   };
 }
 
+const methodologyPage = (): Plugin =>
+  generatedPage({
+    name: 'methodology-page',
+    fileName: 'metodika/index.html',
+    module: 'src/methodology/page.ts',
+    render: 'renderMethodology',
+    load: (dir) => loadMethodologyData(dir),
+    dataDir: process.env.METHODOLOGY_DATA_DIR ?? 'public/data',
+  });
+
+/** The examples are pinned to one data version of `public/data`, also in the E2E build. */
+const examplesPage = (): Plugin =>
+  generatedPage({
+    name: 'examples-page',
+    fileName: 'priklady/index.html',
+    module: 'src/examples/page.ts',
+    render: 'renderExamples',
+    load: (dir) => loadExamplesData(dir),
+    dataDir: process.env.EXAMPLES_DATA_DIR ?? 'public/data',
+  });
+
 export default defineConfig(({ mode }: Readonly<ConfigEnv>) => ({
   base: './',
-  plugins: mode === 'styleguide' ? [htmlVars()] : [htmlVars(), methodologyPage()],
+  plugins: mode === 'styleguide' ? [htmlVars()] : [htmlVars(), methodologyPage(), examplesPage()],
   build: {
     // The styleguide is a separate entry, built only with `vite build --mode styleguide`.
     outDir: mode === 'styleguide' ? 'dist-styleguide' : 'dist',
