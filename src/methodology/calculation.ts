@@ -11,7 +11,6 @@ const SHORT_SPAN = 2;
 const EXAMPLE_YEAR = 2000;
 const GAP_YEARS = 10;
 /** The year whose average and December inflation differ most visibly (use-cases 2). */
-const DECEMBER_YEAR = '2023';
 
 const INTRO = `
           <p>
@@ -120,20 +119,15 @@ function levelSeries(file: SeriesFile, series: Series | undefined): string {
           ${example}`;
 }
 
-function averageVersusDecember(cpi: SeriesFile): string {
-  const entry = cpi.values[DECEMBER_YEAR];
-  const example =
-    entry === undefined
-      ? ''
-      : ` U roku ${DECEMBER_YEAR} je průměrná roční míra ${fmtPercent(entry.v)} (údaj z kalkulačky), ale prosincová byla mnohem nižší, protože ceny rostly nejrychleji na začátku roku.`;
+function averageVersusDecember(): string {
   return `
           <h3>Průměrná roční inflace není prosincová</h3>
           <p>
             Kalkulačka používá <strong>průměrnou roční míru inflace</strong>: průměr cen za celý
             rok proti průměru cen za předchozí rok. V médiích se často cituje
             <strong>prosincová meziroční inflace</strong>: ceny v prosinci proti prosinci
-            předchozího roku. Obě čísla se za stejný rok mohou výrazně lišit.${example}
-            Pro přepočet částky mezi roky je správný průměr za rok.
+            předchozího roku. Obě čísla se za stejný rok mohou výrazně lišit, hlavně když se tempo
+            růstu cen během roku mění. Pro přepočet částky mezi roky je správný průměr za rok.
           </p>`;
 }
 
@@ -173,8 +167,8 @@ function calculationSection(
     .join('');
   return `
         <section id="jak-se-pocita" class="panel" aria-labelledby="jak-se-pocita-h">
-          <h2 id="jak-se-pocita-h">Jak se počítá</h2>${INTRO}${worked(cpi, cpiSeries)}${others}${averageVersusDecember(cpi)}${nominalSumExample(cpiSeries, cpi)}${ROUNDING}
+          <h2 id="jak-se-pocita-h">Jak se počítá</h2>${INTRO}${worked(cpi, cpiSeries)}${others}${averageVersusDecember()}${nominalSumExample(cpiSeries, cpi)}${ROUNDING}
         </section>`;
 }
 
-export { calculationSection, exampleYears };
+export { calculationSection };

@@ -18,7 +18,7 @@ function esc(text: string): string {
 function linkify(text: string): string {
   return esc(text).replaceAll(
     /https?:\/\/[^\s<]+[^\s<.,;:)]/gu,
-    (url) => `<a href="${url}" rel="noopener">${url}</a>`,
+    (url) => `<a class="url" href="${url}" rel="noopener">${url}</a>`,
   );
 }
 

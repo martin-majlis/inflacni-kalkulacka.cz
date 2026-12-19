@@ -13,13 +13,22 @@ import {
   yearRange,
   yearsOf,
 } from './spans';
+import { datasetName, openDataFrom } from './names';
 
 const seriesId = (id: string): string => esc(id);
+
+/** A note on the years that ČSÚ does not publish in the open dataset. */
+function early(file: SeriesFile): string {
+  const from = openDataFrom(file);
+  return from > file.first_year
+    ? `; otevřená data ČSÚ začínají rokem ${from}, roky ${yearRange(file.first_year, from - 1)} jsou převzaté ze staré kalkulačky`
+    : '';
+}
 
 function seriesSection(file: SeriesFile): string {
   const { source } = file;
   const dataset = source.dataset === undefined ? '' : ` (${esc(source.dataset)})`;
-  const title = `${esc(source.title)}${dataset}`;
+  const title = `${esc(datasetName(file))}${dataset}`;
   const origin =
     source.url === undefined ? title : `<a href="${esc(source.url)}" rel="noopener">${title}</a>`;
   const spans = spansOf(file);
@@ -32,11 +41,12 @@ function seriesSection(file: SeriesFile): string {
           <h3 id="h-${seriesId(file.id)}">${esc(file.name)}</h3>
           ${definitions([
             ['Zdroj', `${esc(source.institution)}, ${origin}`],
+            ['Řada v kalkulačce', esc(source.title)],
             ['Jednotka', esc(file.unit)],
             ['Frekvence', 'roční (hodnota za celý kalendářní rok)'],
             [
               'Roky',
-              `${yearRange(file.first_year, file.last_final_year)} skutečné údaje, v kalkulačce k dispozici do roku ${file.max_year}`,
+              `${yearRange(file.first_year, file.last_final_year)} skutečné údaje, v kalkulačce k dispozici do roku ${file.max_year}${early(file)}`,
             ],
             [
               'Za horizontem skutečných údajů',

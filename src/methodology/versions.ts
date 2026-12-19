@@ -42,13 +42,16 @@ const FILES = `
             změnit.
           </p>`;
 
-function citation(id: string): string {
+function citation(id: string, published: string): string {
   return `
           <p>
-            Při citaci uveďte zdroj, datum a id verze, například
-            <em>Zdroj: ČSÚ, ČNB; Inflační kalkulačka, datová verze ${esc(id)}</em>, a odkaz s
-            parametrem ${code(`data=${id}`)}. Tlačítko „Kopírovat větu s citací“ v kalkulačce to dělá
-            samo.
+            Tlačítko „Kopírovat větu s citací“ v kalkulačce vloží větu s výsledkem, zdrojem a
+            adresou, například <em>… Zdroj: ČSÚ, průměrná roční míra inflace (CEN0101H); výpočet
+            inflacni-kalkulacka.cz (data ze dne ${time(published)}), https://…</em>. Zdroj je vždy ČSÚ
+            a u odhadu je v závorce uvedeno, které roky jsou prognóza nebo předpoklad (ČNB).
+            Adresa v citaci nese parametr ${code(`data=${id}`)}, takže vede přesně na výsledek
+            z této verze dat. Pro odkaz na stránku s jinou verzí jen doplňte
+            ${code(`data=<id verze>`)}.
           </p>`;
 }
 
@@ -56,9 +59,10 @@ function versionsSection(data: MethodologyData): string {
   const newestFirst = data.versions.toReversed();
   const cards = newestFirst.map((entry, index) => versionCard(entry, index === 0)).join('');
   const id = newestFirst[0]?.meta.id ?? '';
+  const published = newestFirst[0]?.manifest.published ?? '';
   return `
         <section id="verze-dat" class="panel" aria-labelledby="verze-dat-h">
-          <h2 id="verze-dat-h">Verze dat a jak je citovat</h2>${EXPLANATION}${citation(id)}${FILES}
+          <h2 id="verze-dat-h">Verze dat a jak je citovat</h2>${EXPLANATION}${citation(id, published)}${FILES}
           <ol class="versions">${cards}</ol>
         </section>`;
 }

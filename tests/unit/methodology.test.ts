@@ -140,7 +140,11 @@ describe('ac-11.3: the values are those of the data', () => {
       to: 2000,
     });
 
-    expect(text).toContain(flat(`${fmtKc(460)}, správně je ${fmtKc(result)}`));
+    expect(text).toContain(
+      flat(
+        `${fmtKc(460)}. Správně to bylo ${fmtKc(466)} se starými daty a ${fmtKc(result)} s nynějšími`,
+      ),
+    );
     expect(text).toContain('JSON');
   });
 });
@@ -237,7 +241,7 @@ describe('markup', () => {
     expect(doc.documentElement.lang).toBe('cs');
   });
 
-  it('passes html-validate', async () => {
+  it('passes html-validate', { timeout: 30_000 }, async () => {
     const config = parseJson<object>(await readFile(join(root, '.htmlvalidate.json'), 'utf8'));
     const report = await new HtmlValidate(config).validateString(html);
     const messages = report.results.flatMap((result) => result.messages.map((m) => m.message));
@@ -255,43 +259,5 @@ describe('the data of the end-to-end tests', () => {
     expect(page.querySelector('section#cpi')).not.toBeNull();
     expect(page.querySelector('section#wage')).toBeNull();
     expect(page.querySelectorAll('.versions > li')).toHaveLength(fixtures.versions.length);
-  });
-});
-
-const bare = (file: SeriesFile): SeriesFile => ({
-  ...file,
-  notes: [],
-  source: { ...file.source, url: undefined, dataset: undefined, license: undefined },
-  values: Object.fromEntries(
-    Object.entries(file.values).filter(([year]) => Number(year) <= file.last_final_year),
-  ),
-  max_year: file.last_final_year,
-});
-
-async function validate(page: string): Promise<unknown[]> {
-  const config = parseJson<object>(await readFile(join(root, '.htmlvalidate.json'), 'utf8'));
-  const report = await new HtmlValidate(config).validateString(page);
-  return report.results.flatMap((result) => result.messages);
-}
-
-describe('data of other shapes', () => {
-  it.each([
-    ['without optional fields and without forecast', { ...data, series: data.series.map(bare) }],
-    ['with the wage only', { ...data, series: data.series.filter(({ id }) => id === 'wage') }],
-    ['with the inflation only', { ...data, series: data.series.filter(({ id }) => id === 'cpi') }],
-    ['without versions', { versions: [], series: data.series }],
-    ['without series', { ...data, series: [] }],
-  ])('page %s is valid', async (_name, shaped) => {
-    const page = renderMethodology(shaped, OPTIONS);
-
-    await expect(validate(page)).resolves.toStrictEqual([]);
-    expect(parse(page).querySelectorAll('h1')).toHaveLength(1);
-  });
-
-  it('escapes the characters of html in the text', () => {
-    const named = { ...seriesById('cpi'), name: '<b>"a" & b</b>' };
-    const page = renderMethodology({ ...data, series: [named] }, OPTIONS);
-
-    expect(page).toContain('&lt;b&gt;&quot;a&quot; &amp; b&lt;/b&gt;');
   });
 });

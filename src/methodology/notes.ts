@@ -4,7 +4,6 @@ import type { Series } from '../calc/series';
 import type { SeriesFile } from '../data/types';
 import { fmtKc } from '../format/number';
 import { REPO_URL } from '../ui/footer';
-import { exampleYears } from './calculation';
 import { esc, list, NBSP, time } from './html';
 import type { VersionEntry } from './types';
 
@@ -14,8 +13,15 @@ const CSU_TERMS_URL =
 const CNB_TERMS_URL =
   'https://www.cnb.cz/cs/ochrana-osobnich-udaju-a-pravni-ujednani/podminky-uzivani-internetovych-stranek-cnb/';
 const CNB_FORECAST_URL = 'https://www.cnb.cz/cs/menova-politika/prognoza/';
-/** What the old calculator showed as "Úspory" for 1 000 Kč from 2000 in 2025 (use-cases 1, OQ-08). */
+/**
+ * What the old calculator (www/Calculator.php) showed for 1 000 Kč from 2000, row 2025: "Nákup"
+ * 2 145 Kč and "Úspory" 460 Kč (use-cases 1, OQ-08). With its own data the right figure was 466 Kč.
+ * The years are fixed here on purpose: they belong to this historical example, not to the data.
+ */
 const OLD_SAVINGS = 460;
+const OLD_CORRECT = 466;
+const OLD_FROM = 2000;
+const OLD_TO = 2025;
 const AMOUNT = 1000;
 
 const LIMITS = [
@@ -73,14 +79,18 @@ function licenceSection(files: readonly SeriesFile[]): string {
         </section>`;
 }
 
-/** The number the old calculator got wrong, and the right one from the data. */
+/** The number the old calculator got wrong, and the right one from the data (fixed years). */
 function savingsExample(cpi: SeriesFile | undefined, series: Series | undefined): string {
-  if (cpi === undefined || series === undefined) {
+  if (
+    cpi === undefined ||
+    series === undefined ||
+    cpi.first_year > OLD_FROM ||
+    cpi.max_year < OLD_TO
+  ) {
     return '';
   }
-  const { from, to } = exampleYears(cpi);
-  const { result } = convertSingle(series, { amount: AMOUNT, from: to, to: from });
-  return ` Například pro ${fmtKc(AMOUNT)} z roku ${to} v cenách roku ${from} ukazovala stará kalkulačka v části „Úspory“ ${fmtKc(OLD_SAVINGS)}, správně je ${fmtKc(result)} (1${NBSP}000${NBSP}/${NBSP}<var>k</var>).`;
+  const { result } = convertSingle(series, { amount: AMOUNT, from: OLD_TO, to: OLD_FROM });
+  return ` Například pro ${fmtKc(AMOUNT)} z roku ${OLD_FROM} ukazovala stará kalkulačka v řádku roku ${OLD_TO} v části „Úspory“ ${fmtKc(OLD_SAVINGS)}. Správně to bylo ${fmtKc(OLD_CORRECT)} se starými daty a ${fmtKc(result)} s nynějšími (1${NBSP}000${NBSP}/${NBSP}<var>k</var>, kde <var>k</var> je koeficient z roku ${OLD_FROM} do roku ${OLD_TO}).`;
 }
 
 function changeItems(

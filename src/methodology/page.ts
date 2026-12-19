@@ -5,10 +5,10 @@
  * calculator.
  */
 import { buildSeries } from '../calc/series';
-import { REPO_URL } from '../ui/footer';
 import { calculationSection } from './calculation';
+import { pageFooter } from './page-footer';
 import { head } from './head';
-import { code, esc, list, NBSP, time } from './html';
+import { code, time } from './html';
 import { changesSection, licenceSection, limitsSection } from './notes';
 import { forecastSection, seriesSection, valuesSection } from './series';
 import { pick } from './spans';
@@ -19,10 +19,10 @@ const TOC: readonly (readonly [string, string])[] = [
   ['jak-se-pocita', 'Jak se počítá'],
   ['rady', 'Datové řady a zdroje'],
   ['prognoza', 'Skutečnost, prognóza a předpoklad'],
-  ['verze-dat', 'Verze dat a citace'],
-  ['omezeni', 'Omezení'],
-  ['licence', 'Licence'],
-  ['zmeny', 'Změny proti staré kalkulačce'],
+  ['verze-dat', 'Verze dat a jak je citovat'],
+  ['omezeni', 'Omezení a upozornění'],
+  ['licence', 'Licence a uvedení zdroje'],
+  ['zmeny', 'Co se změnilo proti staré kalkulačce'],
   ['hodnoty', 'Hodnoty řad'],
 ];
 
@@ -36,36 +36,6 @@ const HEADER = `<a class="skip-link" href="#main">Přeskočit na obsah</a>
         </nav>
       </div>
     </header>`;
-
-function sourceItem({ source }: MethodologyData['series'][number]): string {
-  const title = source.dataset === undefined ? source.title : `${source.title} (${source.dataset})`;
-  const label =
-    source.url === undefined
-      ? esc(title)
-      : `<a href="${esc(source.url)}" rel="noopener">${esc(title)}</a>`;
-  return `${esc(source.institution)},${NBSP}${label}`;
-}
-
-function footer(data: MethodologyData): string {
-  const current = data.versions.at(-1);
-  if (current === undefined) {
-    return '';
-  }
-  const sources = data.series.map(sourceItem);
-  const heading = sources.length === 1 ? 'Zdroj dat' : 'Zdroje dat';
-  const lastFinal = data.series.find((file) => file.id === 'cpi')?.last_final_year;
-  const year = lastFinal === undefined ? '' : `, poslední známý rok ${lastFinal}`;
-  return `<footer id="site-footer" class="footer">
-      <div class="footer__inner">
-        <section aria-labelledby="footer-sources">
-          <h2 id="footer-sources" class="footer__heading">${heading}</h2>
-          ${list(sources, 'footer__list')}
-        </section>
-        <p>Data aktualizována ${time(current.meta.published)}${year}, datová verze ${code(current.meta.id)}.</p>
-        <p><a href="../">Kalkulačka</a> · <a href="${REPO_URL}" rel="noopener">Zdrojový kód na GitHubu</a> · Bez cookies a bez analytiky.</p>
-      </div>
-    </footer>`;
-}
 
 function intro(data: MethodologyData): string {
   const current = data.versions.at(-1);
@@ -121,7 +91,7 @@ function renderMethodology(data: MethodologyData, options: PageOptions): string 
       </div>
     </main>
 
-    ${footer(data)}
+    ${pageFooter(data)}
   </body>
 </html>
 `;

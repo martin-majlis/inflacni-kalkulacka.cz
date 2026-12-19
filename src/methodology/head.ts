@@ -1,5 +1,7 @@
 /** The `<head>` of the methodology page: SEO tags, stylesheets and JSON-LD. */
 import { esc } from './html';
+import { datasetName, openDataFrom } from './names';
+import { spansOf } from './spans';
 import type { MethodologyData, PageOptions } from './types';
 
 const TITLE = 'Metodika a zdroje dat | Inflační kalkulačka';
@@ -11,6 +13,15 @@ const LICENCE_URL = 'https://creativecommons.org/licenses/by/4.0/';
 const jsonForScript = (value: unknown): string =>
   JSON.stringify(value, null, 2).replaceAll('<', String.raw`<`);
 
+/** ČSÚ, and ČNB where the series carries its forecast. */
+function creators(file: MethodologyData['series'][number]): object[] {
+  const names = [file.source.institution];
+  if (spansOf(file).some(({ source }) => source.includes('ČNB'))) {
+    names.push('ČNB');
+  }
+  return [...new Set(names)].map((name) => ({ '@type': 'Organization', name }));
+}
+
 function dataset(file: MethodologyData['series'][number], page: string, version: string): object {
   const beyond =
     file.max_year > file.last_final_year
@@ -18,16 +29,16 @@ function dataset(file: MethodologyData['series'][number], page: string, version:
       : '';
   return {
     '@type': 'Dataset',
-    name: `${file.name} (${file.unit})`,
-    description: `${file.source.title}, ${file.source.institution}; roční řada ${file.first_year}–${file.last_final_year}${beyond}.`,
+    name: `${datasetName(file)} (${file.source.dataset ?? file.id})`,
+    description: `${file.name} (${file.unit}), ${file.source.institution}; roční řada ${openDataFrom(file)}–${file.last_final_year}${beyond}.`,
     url: `${page}#${file.id}`,
     inLanguage: 'cs',
     license: LICENCE_URL,
-    temporalCoverage: `${file.first_year}/${file.last_final_year}`,
+    temporalCoverage: `${openDataFrom(file)}/${file.last_final_year}`,
     dateModified: file.source.retrieved,
     version,
     isBasedOn: file.source.url,
-    creator: { '@type': 'Organization', name: file.source.institution },
+    creator: creators(file),
   };
 }
 

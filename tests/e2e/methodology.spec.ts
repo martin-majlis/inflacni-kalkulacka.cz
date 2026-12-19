@@ -64,6 +64,15 @@ for (const { name, prefix } of BASES) {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(overflow).toBeLessThanOrEqual(0);
+
+      // Nothing sticks out of the screen, not even inside a clipped box (a long web address).
+      const wide = await page.evaluate(() =>
+        [...document.querySelectorAll('main *')]
+          .filter((node) => node.getBoundingClientRect().right > window.innerWidth + 1)
+          .filter((node) => node.closest('.formula, .table-wrap, [tabindex]') === null)
+          .map((node) => `${node.tagName}.${node.className}`),
+      );
+      expect(wide).toStrictEqual([]);
     });
 
     test('does not shift the layout while it loads', async ({ page, browserName }) => {

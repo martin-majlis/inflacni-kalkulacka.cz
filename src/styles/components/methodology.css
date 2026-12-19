@@ -33,6 +33,12 @@
   gap: var(--space-1) var(--space-5);
 }
 
+.defs dt,
+.defs dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .defs dt {
   font-weight: var(--weight-medium);
   color: var(--color-text-muted);
@@ -100,6 +106,7 @@
     overflow-wrap: anywhere;
   }
 
+  .panel a.url::after,
   .footer a::after {
     content: none;
   }
