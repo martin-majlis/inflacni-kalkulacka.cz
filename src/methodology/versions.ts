@@ -52,6 +52,13 @@ function citation(id: string, published: string): string {
             Adresa v citaci nese parametr ${code(`data=${id}`)}, takže vede přesně na výsledek
             z této verze dat. Pro odkaz na stránku s jinou verzí jen doplňte
             ${code(`data=<id verze>`)}.
+          </p>
+          <p>
+            Odkaz může nést i nepovinný název a popis výpočtu v parametrech ${code('title')}
+            (nejvýše 80 znaků) a ${code('desc')} (nejvýše 300 znaků). Zobrazují se jen jako prostý
+            text, vždy s označením „Popis od autora odkazu“, protože je napsal ten, kdo odkaz
+            vytvořil, ne provozovatel této stránky. V citaci jsou uvedeny větou „Autor odkazu
+            uvádí: …“ a nejsou součástí popisu stránky pro vyhledávače ani náhledů při sdílení.
           </p>`;
 }
 
