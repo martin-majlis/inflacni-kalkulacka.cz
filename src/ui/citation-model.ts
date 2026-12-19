@@ -1,11 +1,22 @@
 /** The citation (UC-05) of the result on screen, derived from the view model. No DOM here. */
 import { buildCitation } from '../texts/citation';
-import type { AuthorText, Citation, CitationSubject } from '../texts/citation';
+import type { AuthorText, Citation, CitationSubject, CitedRaise } from '../texts/citation';
 import { formatDate } from './footer';
+import { raiseView } from './raise-model';
 import { seriesFile } from './single-model';
 import type { ViewModel } from './store';
 
-function subjectOf({ parsed: { state }, result }: ViewModel): CitationSubject | undefined {
+/** The comparison of the raise as the citation tells it. */
+function raiseOf(model: ViewModel): CitedRaise | undefined {
+  const raise = raiseView(model);
+  return raise ? { summary: raise.texts.summary, wageSource: raise.wage?.source } : undefined;
+}
+
+function subjectOf(model: ViewModel): CitationSubject | undefined {
+  const {
+    parsed: { state },
+    result,
+  } = model;
   if (state === undefined || result === undefined) {
     return undefined;
   }
@@ -17,7 +28,7 @@ function subjectOf({ parsed: { state }, result }: ViewModel): CitationSubject | 
     return result.rows.length === 0 ? undefined : { mode: 'multi', target: state.target, result };
   }
   if (state.mode === 'growth' && 'realPct' in result) {
-    return { mode: 'growth', target: state.target, result };
+    return { mode: 'growth', target: state.target, result, raise: raiseOf(model) };
   }
   return undefined;
 }

@@ -40,6 +40,7 @@ function exportInfoOf(model: ViewModel, href: string): ExportInfo | undefined {
   const prices = comparisonOf(model)?.cpi;
   const source = [
     citationOf(model, url)?.short,
+    texts.extraSource ?? undefined,
     estimate === null ? undefined : estimateLine(estimate.detail),
     prices === undefined ? undefined : `${PRICES_LEGEND}: ${prices.source.institution}`,
     exportData(version.id, formatDate(version.published)),
