@@ -1,0 +1,157 @@
+# Průzkum: reálné časové řady pro stránku s příklady (IKA-112)
+
+Stav k 19. 12. 2026. Průzkum bez kódu, podklad pro IKA-113 (stránka s příklady). Výsledek posoudí vlastník.
+
+## 1. Shrnutí
+
+- Doporučuje se **9 příkladů** (kap. 3) ze dvou zdrojů: ČSÚ (otevřená data) a MPSV (přehled vývoje minimální mzdy). Každé číslo v kap. 4 pochází ze souboru nebo stránky, kterou jsem 19. 12. 2026 skutečně stáhl. U každé řady je URL a datum stažení.
+- Odkazy do kalkulačky jsou **ověřené proti kódu aplikace**: každý odkaz z kap. 4 prošel skutečným parserem (`parseUrl`, `src/url/legacy.ts`) nad skutečnými daty `public/data` (verze `2026-12-15`). Žádný nehlásil chybu ani varování a kanonický zápis (`toCanonicalQuery`) je shodný se zadaným odkazem. Procenta v titulcích spočítal kód aplikace (`growth()`, `convertMulti()`), ne já.
+- Většina příkladů má v kalkulačce přirozený tvar **`mode=growth`** (dvě hodnoty: nominální a reálná změna), ne `mode=multi`. `multi` sčítá částky po letech v cenách cílového roku, takže dává smysl jen pro roční úhrny (kap. 4.2, varianta B). Pro cenu za kus nebo měsíční mzdu by součet nedával smysl.
+- Nezařazeno a označeno jako **neověřené**: jízdné MHD, poštovné, nájemné, cena piva v hospodě, Eurostat, ERÚ (kap. 6).
+- Licence: zadání uvádí CC BY 4.0 a stránka podmínek ČSÚ to potvrzuje (kap. 5). Metadata jednotlivých datových sad v katalogu ale uvádějí jen „podmínky užití“ bez názvu licence (neobsahuje autorská díla, není chráněná databáze). Obojí je použitelné. Je nutné uvést zdroj a **odvozené hodnoty označit jako odvozené**: týká se ročních průměrů, které jsem spočítal z měsíčních cen.
+
+## 2. Metoda
+
+1. Katalog ČSÚ `https://data.csu.gov.cz/api/katalog/v1/sady` (1 105 sad); z něj vybrány sady o cenách, mzdách a důchodech.
+2. CSV z `https://data.csu.gov.cz/opendata/sady/<KÓD>/distribuce/csv` (UTF-8, čárka, hodnoty v uvozovkách, desetinná tečka), metadata z `https://data.csu.gov.cz/opendata/sady/<KÓD>` (JSON-LD). Stahováno 19. 12. 2026.
+3. Roční hodnota z měsíčních cen = prostý průměr 12 měsíců (u všech použitých řad a let je k dispozici všech 12 měsíců, ověřeno počtem). Jde o **odvozenou** hodnotu, ne publikovanou ČSÚ.
+4. Minimální mzda: oficiální tabulka MPSV (na stránce „Poslední aktualizace: 18. prosince 2026“), stažena 19. 12. 2026.
+5. Odkazy ověřeny dočasným unit testem nad `public/data` (verze `2026-12-15`), test není součástí PR.
+
+## 3. Doporučené příklady (seřazeno podle vhodnosti)
+
+Pořadí zohledňuje ověřenost a stabilitu zdroje, souvislé roky, srozumitelnost příběhu a rizika. Procenta počítá aplikace (cílový rok 2025, řada `cpi`, není-li uvedeno jinak).
+
+| #   | Příklad                                                  | Zdroj                   | Roky      | Titulek (příběh)                                                                                                       | Hlavní výhrada                                        |
+| --- | -------------------------------------------------------- | ----------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| 1   | Minimální mzda (Kč/měsíc, stav k 1. lednu)               | MPSV                    | 2001–2025 | Minimální mzda vzrostla z 5 000 na 20 800 Kč (+316 %), reálně o 103,5 %, vůči průměrné mzdě o 22,9 %.                  | Hodnota k 1. lednu; licence stránky neuvedena         |
+| 2   | Průměrný plný starobní důchod, sólo (Kč/měsíc)           | ČSÚ WSZB03 (data ČSSZ)  | 2010–2025 | Důchod se víc než zdvojnásobil (+108,9 %), reálně vzrostl o 25,2 %, ale vůči mzdám jen o 2,4 %.                        | Prosincová hodnota, jen civilní sektor                |
+| 3   | Mzda v pohostinství a ve financích (Kč/měsíc)            | ČSÚ MZDR                | 2000–2025 | Pohostinství +278,2 % (reálně +76,7 %), peněžnictví +218,6 % (reálně +48,8 %), rozdíl je i tak stále 2,8násobný.       | Zlom v řadě financí 2012/2013, revize posledních let  |
+| 4   | Průměrná kupní cena bytů (Kč/m²)                         | ČSÚ CEN0402 (data ČÚZK) | 2019–2025 | Byty zdražily o 84,2 %, reálně o 28,6 %, vůči mzdám o 30,9 %.                                                          | Jen 7 let; před 2019 jiný zdroj a 3leté průměry       |
+| 5   | Pivo výčepní světlé lahvové 0,5 l (obchod, Kč)           | ČSÚ CEN0101D            | 2009–2025 | Lahvové pivo zdražilo o 40,1 %, ale reálně zlevnilo o 17,3 %.                                                          | Obchod, ne hospoda; šetření skončilo 2025             |
+| 6   | Chléb konzumní kmínový 1 kg (Kč)                         | ČSÚ CEN0101D            | 2009–2025 | Chléb zdražil o 127,2 %, reálně o 34,2 %.                                                                              | Šetření skončilo 2025; odvozený roční průměr          |
+| 7   | Benzin Natural 95 (Kč/l)                                 | ČSÚ CEN0101J            | 2001–2025 | Benzin zdražil o 27,6 %, reálně zlevnil o 37,6 %.                                                                      | Odvozený roční průměr; od 2026 jiná sada              |
+| 8   | Máslo 1 kg (Kč)                                          | ČSÚ CEN0101D            | 2009–2025 | Máslo zdražilo o 124,6 %, reálně o 32,6 %, po cestě s velkými výkyvy.                                                  | Silné výkyvy, výsledek závisí na zvolených letech     |
+| 9   | Elektřina pro domácnosti (Kč/MWh), ceníková vs. skutečná | ČSÚ CEN0101K            | 2021–2025 | V roce 2022 ceníková cena skočila o 71 %, ale skutečně placená cena zůstala jako v roce 2021 (4 735 vs. 4 743 Kč/MWh). | Jen 5 let, dvě definice ceny, nevážený průměr půlroků |
+
+Kdyby se mělo vybrat jen 6 příkladů: 1, 2, 3, 4, 5, 7.
+
+## 4. Ověřená data a odkazy
+
+Všechny odkazy mají tvar `/?mode=growth&…&target=2025&data=2026-12-15`. `data=2026-12-15` zafixuje datovou verzi (kap. 7). Procenta níže jsou výstup aplikace pro daný odkaz.
+
+### 4.1 Minimální mzda (MPSV)
+
+- Zdroj: MPSV, „Přehled o vývoji částek minimální mzdy“, <https://mpsv.gov.cz/web/cz/prehled-o-vyvoji-castek-minimalni-mzdy>. Stažena 19. 12. 2026 (stránka: poslední aktualizace 18. 12. 2026). Formát: HTML tabulka (bez CSV/JSON), takže hodnoty by se do `public/data` opisovaly ručně. Jednotka: Kč za měsíc (týdenní doba 40 hodin).
+- Licence: stránka žádnou licenci neuvádí (hledáno v textu stránky). Samotná výše minimální mzdy je ustanovení právního předpisu (nařízení vlády č. 567/2006 Sb.) a podle § 3 písm. a) zákona č. 121/2000 Sb. právní předpis není chráněn autorským právem (ověřeno na <https://www.zakonyprolidi.cz/cs/2000-121>). Číselnou řadu lze tedy použít, zdroj uvést. Právní posouzení ať potvrdí vlastník.
+- Definice a zlomy: tabulka uvádí změny **v průběhu roku** (1999 leden a červenec, 2000 leden a červenec, 2006 leden a červenec, 2013 srpen). Pro příklady je zvolena hodnota **platná k 1. lednu** daného roku. Roky 2007–2013 mají 8 000 Kč (od srpna 2013 je to 8 500 Kč, takže leden 2014 = 8 500). Roční průměr CPI porovnáváme s lednovou hodnotou, což je zjednodušení.
+- Hodnoty k 1. lednu (Kč/měsíc): 2001: 5 000, 2002: 5 700, 2003: 6 200, 2004: 6 700, 2005: 7 185, 2006: 7 570, 2007–2013: 8 000, 2014: 8 500, 2015: 9 200, 2016: 9 900, 2017: 11 000, 2018: 12 200, 2019: 13 350, 2020: 14 600, 2021: 15 200, 2022: 16 200, 2023: 17 300, 2024: 18 900, 2025: 20 800, 2026: 22 400. MPSV uvádí i „2027 leden: 24 900“, tuto hodnotu nepoužívat (rok 2027 je v kalkulačce prognóza CPI a hodnota ještě není platná).
+- Odkazy:
+  - `/?mode=growth&values=2001:5000,2025:20800&target=2025&data=2026-12-15`: nominálně +316,0 %, reálně +103,5 %; 5 000 Kč z roku 2001 je v cenách 2025 10 223,51 Kč.
+  - `/?mode=growth&series=wage&values=2001:5000,2025:20800&target=2025&data=2026-12-15`: vůči růstu průměrné mzdy +22,9 % (text kalkulačky pak nepoužívá slovo „reálně“).
+- Příběh: „Minimální mzda vzrostla čtyřikrát, vyšší než inflace i než průměrná mzda.“ Zvolené roky ovlivňují výsledek: začátek v roce 2001 je po zvýšení z roku 2000, kdy se zvyšovalo dvakrát.
+- Nepoužívat rok 2026 jako koncový: CPI 2026 je prognóza ČNB (odkaz `2001:5000,2026:22400&target=2025` funguje, ale kalkulačka ho označí jako závislý na prognóze).
+
+### 4.2 Průměrný starobní důchod (ČSÚ, data ČSSZ)
+
+- Zdroj: ČSÚ, sada WSZB03 „Průměrná měsíční výše důchodů a příjemci důchodu“, <https://data.csu.gov.cz/opendata/sady/WSZB03>, CSV <https://data.csu.gov.cz/opendata/sady/WSZB03/distribuce/csv> (soubor Last-Modified 12. 5. 2026), stažen 19. 12. 2026. Pokrytí 2000–2025 (starobní složky od 2010). Výběr řádku: `Pohlaví = Celkem`, `Druh důchodu = Starobní plný celkem`, `Způsob vyplacení = Samostatně (sólo)`, `Území = CZ`, indikátor „Průměrná (měsíční) výše vyplaceného důchodu (Kč)“. Starší sada SZB04 (2001–2023, <https://data.csu.gov.cz/opendata/sady/SZB04>) má stejné hodnoty s drobnou revizí (2019: 13 487 vs. 13 488 Kč, 2020: 14 502 vs. 14 503 Kč).
+- Licence: CC BY 4.0 (kap. 5).
+- Definice: průměrná měsíční výše **plného starobního důchodu, sólo** (bez souběhu), **prosinec** daného roku (stránka ČSÚ <https://csu.gov.cz/duchody> uvádí „prosinec 2025“, 21 175 Kč). Jen důchody v civilním sektoru, bez ozbrojených složek (<https://csu.gov.cz/metodika-duchody>). Ke srovnání s ročním CPI je to zjednodušení (prosinec vs. roční průměr).
+- Hodnoty (Kč/měsíc): 2010: 10 138, 2011: 10 567, 2012: 10 793, 2013: 10 985, 2014: 11 090, 2015: 11 363, 2016: 11 475, 2017: 11 866, 2018: 12 435, 2019: 13 488, 2020: 14 503, 2021: 15 453, 2022: 18 098, 2023: 20 310, 2024: 20 736, 2025: 21 175.
+- Odkazy:
+  - A: `/?mode=growth&values=2010:10138,2025:21175&target=2025&data=2026-12-15`: nominálně +108,9 %, reálně +25,2 %.
+  - A (vůči mzdám): `/?mode=growth&series=wage&values=2010:10138,2025:21175&target=2025&data=2026-12-15`: +2,4 % vůči průměrné mzdě.
+  - B (`multi`, roční úhrn = 12 × měsíční výše, **odvozeno**): `/?mode=multi&values=2010:121656,2011:126804,2012:129516,2013:131820,2014:133080,2015:136356,2016:137700,2017:142392,2018:149220,2019:161856,2020:174036,2021:185436,2022:217176,2023:243720,2024:248832,2025:254100&target=2025&data=2026-12-15`: nominální součet 2 693 700 Kč, v cenách 2025 3 625 446 Kč (+34,6 %). Úhrn je modelový (dvanáctinásobek prosincového průměru, ne skutečně vyplacená částka), takže by měl být popsán jako ilustrace.
+- Příběh: „Důchod vzrostl víc než inflace, ale jen tak, jako mzdy.“ Skok 2022 a 2023 je v datech patrný (15 453 → 18 098 → 20 310 Kč); jeho příčinu (mimořádná valorizace) jsem v tomto průzkumu z otevřeného zdroje nepotvrdil, proto se do titulku nedává.
+
+### 4.3 Mzdy podle odvětví (ČSÚ MZDR)
+
+- Zdroj: ČSÚ, sada MZDR (stejná jako řada `wage` v aplikaci), <https://data.csu.gov.cz/opendata/sady/MZDR>, CSV <https://data.csu.gov.cz/opendata/sady/MZDR/distribuce/csv> (Last-Modified 1. 6. 2026), stažen 19. 12. 2026. Řádky: `IndicatorType = 5958P`, `KATPMZD = 0`, `ZJIST = 0`, `ISEKTORMZDH.ISEKTOR2 = 0`, `Uz0123vm.STAT = CZ`, prázdný region, kraj a sektor V; odvětví `CZNACEMZDY` = `I` (ubytování, stravování a pohostinství) a `K` (peněžnictví a pojišťovnictví). Zaokrouhleno na celé Kč. Celkový průměr za rok 2025 (`A-S`) vychází 48 670, tedy stejně jako `public/data/2026-12-15/wage.json`.
+- Licence: CC BY 4.0.
+- Hodnoty `I` (Kč/měsíc): 2000: 7 526, 2001: 8 665, 2002: 9 586, 2003: 9 825, 2004: 10 182, 2005: 10 638, 2006: 11 676, 2007: 12 380, 2008: 12 474, 2009: 12 330, 2010: 13 204, 2011: 13 133, 2012: 13 257, 2013: 13 736, 2014: 13 971, 2015: 14 845, 2016: 15 701, 2017: 17 480, 2018: 19 272, 2019: 20 934, 2020: 20 296, 2021: 22 032, 2022: 23 173, 2023: 24 505, 2024: 26 938, 2025: 28 467.
+- Hodnoty `K` (Kč/měsíc): 2000: 25 125, 2001: 28 649, 2002: 31 283, 2003: 32 878, 2004: 35 232, 2005: 37 298, 2006: 40 020, 2007: 42 351, 2008: 45 655, 2009: 46 124, 2010: 46 188, 2011: 47 663, 2012: 50 807, 2013: 46 321, 2014: 48 263, 2015: 48 729, 2016: 50 103, 2017: 52 051, 2018: 54 882, 2019: 59 181, 2020: 59 578, 2021: 62 244, 2022: 66 852, 2023: 71 514, 2024: 75 814, 2025: 80 041.
+- Odkazy:
+  - Pohostinství: `/?mode=growth&values=2000:7526,2025:28467&target=2025&data=2026-12-15`: nominálně +278,2 %, reálně +76,7 %.
+  - Peněžnictví: `/?mode=growth&values=2000:25125,2025:80041&target=2025&data=2026-12-15`: nominálně +218,6 %, reálně +48,8 %.
+- Příběh: „Pohostinství, odvětví s nejnižší mzdou, vzrostlo 3,8×, peněžnictví 3,2×, ale peněžnictví má stále 2,8× vyšší mzdu (80 041 vs. 28 467 Kč).“ Poměr 80 041 / 28 467 = 2,81; pohostinství má v obou letech nejnižší mzdu ze všech odvětví A–S. Nejrychleji ze všech odvětví vzrostla mzda ve zdravotní a sociální péči (`Q`, 4,5×), takže „nejrychleji“ o pohostinství netvrdit.
+- Zlomy a rizika: u peněžnictví klesla mzda mezi 2012 a 2013 z 50 807 na 46 321 Kč (−8,8 %); příčinu jsem ze zdroje neověřil, proto ji do textu nedávat a nevybírat 2012 jako počáteční ani koncový rok. Celkový průměr 2012 → 2013 se prakticky nezměnil (25 067 → 25 035 Kč). ČSÚ upozorňuje, že řada podle CZ-NACE není srovnatelná se staršími daty podle OKEČ a že údaje za léta před 2010 byly přepočteny a nepokrývaly podniky s méně než 10 zaměstnanci (zdroj: ČSÚ, publikace o zaměstnancích a mzdách, <https://csu.gov.cz/zamestnanci-a-mzdy>, zjištěno z výsledku vyhledávání, samotný dokument jsem nečetl, **neověřeno**). Řada začíná rokem 2000 už přepočtená (stejně jako `wage`). ČSÚ může údaje posledních let revidovat (u 2025 se hodnota od zveřejnění změnila z 49 215 na 48 670 Kč, viz `public/data/2026-12-15/version.json`).
+- Kandidáti k případnému rozšíření (data stažena, ale nezařazena do odkazů): `P` vzdělávání (2000: 12 207, 2025: 46 986) a `Q` zdravotní a sociální péče (2000: 11 969, 2025: 53 533), stejné řádky MZDR.
+
+### 4.4 Cena bytů (ČSÚ CEN0402, data ČÚZK)
+
+- Zdroj: ČSÚ, sada CEN0402 „Průměrné kupní ceny nemovitostí - zdroj dat ČÚZK (od 2019)“, <https://data.csu.gov.cz/opendata/sady/CEN0402>, CSV <https://data.csu.gov.cz/opendata/sady/CEN0402/distribuce/csv> (Last-Modified 15. 7. 2026), stažen 19. 12. 2026. Řádky: `Druh nemovitosti = Byty [Kč/m2]`, `Počet obyvatel obce = Celkem`, `Území = Česko`, roční období (ne tříleté).
+- Licence: CC BY 4.0.
+- Hodnoty (Kč/m², Česko): 2019: 39 306, 2020: 44 082, 2021: 54 461, 2022: 61 742, 2023: 58 641, 2024: 63 521, 2025: 72 410.
+- Odkazy:
+  - `/?mode=growth&values=2019:39306,2025:72410&target=2025&data=2026-12-15`: nominálně +84,2 %, reálně +28,6 %.
+  - `/?mode=growth&series=wage&values=2019:39306,2025:72410&target=2025&data=2026-12-15`: +30,9 % vůči průměrné mzdě (byt zdražil víc než mzdy).
+- Příběh: „Metr čtvereční bytu zdražil od roku 2019 o 84 %.“ Pozor: pokles 2022 → 2023 (61 742 → 58 641) je v datech skutečný.
+- Zlom: sada ČÚZK začíná 2019. Starší sada CEN0404 „Průměrné ceny nemovitostí - data MF ČR (do roku 2019)“ (<https://data.csu.gov.cz/opendata/sady/CEN0404>) je jiný zdroj a má jen **tříletá období** (2006–2008 … 2017–2019), proto se řady nespojují a před 2019 příklad nenabízet. Nejde o cenu konkrétního bytu, ale o průměr za metr čtvereční (složení prodaných bytů se mění).
+
+### 4.5 Pivo, chléb, máslo (ČSÚ CEN0101D)
+
+- Zdroj: ČSÚ, sada CEN0101D „Průměrné spotřebitelské ceny vybraných druhů zboží“ (do 2025), <https://data.csu.gov.cz/opendata/sady/CEN0101D>, CSV <https://data.csu.gov.cz/opendata/sady/CEN0101D/distribuce/csv> (Last-Modified 13. 1. 2026), stažen 19. 12. 2026. Řádky: `Území = Česko`, měsíční ceny 2009-01 až 2025-12, **roční hodnota = průměr 12 měsíců (odvozeno)**.
+- Licence: CC BY 4.0.
+- Zlom (doloženo): ČSÚ na stránce <https://csu.gov.cz/aktualni-produkt/41391> (aktualizováno 17. 7. 2026) uvádí, že šetření průměrných cen potravin bylo **ke konci roku 2025 zrušeno**, nově se průměry počítají ze scanner dat z pokladen obchodních řetězců, publikují se jen celostátně a pro užší výběr zboží a „mají orientační charakter“. Od 2026 je to jiná sada CEN0101N (<https://data.csu.gov.cz/opendata/sady/CEN0101N>, jiná struktura, jiné jednotky): řada se tedy po 2025 nespojuje s touto sadou automaticky. Příklady končí 2025.
+- Hodnoty, pivo výčepní světlé lahvové 0,5 l (Kč): 2009: 9,18, 2010: 9,87, 2011: 10,02, 2012: 10,12, 2013: 10,55, 2014: 10,65, 2015: 10,69, 2016: 11,23, 2017: 11,36, 2018: 11,76, 2019: 11,59, 2020: 11,62, 2021: 10,83, 2022: 11,32, 2023: 12,48, 2024: 13,02, 2025: 12,86.
+- Hodnoty, chléb konzumní kmínový 1 kg (Kč): 2009: 19,54, 2010: 18,36, 2011: 21,55, 2012: 22,89, 2013: 23,06, 2014: 23,00, 2015: 22,46, 2016: 21,79, 2017: 24,15, 2018: 24,21, 2019: 26,23, 2020: 27,41, 2021: 29,15, 2022: 39,47, 2023: 44,49, 2024: 42,92, 2025: 44,39.
+- Hodnoty, máslo 1 kg (Kč): 2009: 96,10, 2010: 119,03, 2011: 138,73, 2012: 136,05, 2013: 153,92, 2014: 161,78, 2015: 155,20, 2016: 147,16, 2017: 197,32, 2018: 205,58, 2019: 183,00, 2020: 156,81, 2021: 139,48, 2022: 202,39, 2023: 167,06, 2024: 196,00, 2025: 215,80.
+- Odkazy:
+  - Pivo: `/?mode=growth&values=2009:9.18,2025:12.86&target=2025&data=2026-12-15`: nominálně +40,1 %, reálně −17,3 %.
+  - Chléb: `/?mode=growth&values=2009:19.54,2025:44.39&target=2025&data=2026-12-15`: nominálně +127,2 %, reálně +34,2 %.
+  - Máslo: `/?mode=growth&values=2009:96.1,2025:215.8&target=2025&data=2026-12-15`: nominálně +124,6 %, reálně +32,6 %.
+- Příběh a výhrady: sada je „pivo **lahvové z obchodu**“, ne cena půllitru v hospodě (tu v otevřených datech ČSÚ jsem nenašel). U másla a vajec (`Vejce slepičí čerstvá [10 ks]`) ceny kolísají o desítky procent mezi roky, takže výsledek hodně závisí na zvolených letech: máslo (2017: 197,32, 2021: 139,48) ukazuje obě strany. Doporučuji uvádět konkrétní roky v titulku. Chléb zdražil nejvíc v letech 2022 a 2023 (29,15 → 39,47 → 44,49 Kč), což je v datech vidět; příčinu neuvádět.
+
+### 4.6 Benzin Natural 95 (ČSÚ CEN0101J)
+
+- Zdroj: ČSÚ, sada CEN0101J „Průměrné spotřebitelské ceny pohonných hmot - měsíční“ (2001-01 až 2025-12), <https://data.csu.gov.cz/opendata/sady/CEN0101J>, CSV <https://data.csu.gov.cz/opendata/sady/CEN0101J/distribuce/csv> (Last-Modified 13. 1. 2026), stažen 19. 12. 2026. Řádek `Benzin automobilový bezolovnatý Natural 95 [Kč/l]`, `Území = Česko`; roční hodnota = průměr 12 měsíců (odvozeno). Od 2026 pokračuje sada CEN0101O (<https://data.csu.gov.cz/opendata/sady/CEN0101O>), jejíž shodu definice jsem neověřoval.
+- Licence: CC BY 4.0. Metodiku zjišťování jsem z webu ČSÚ nezískal (stránka DataStat se nenačetla), proto definice „průměrná cena v Česku“ vychází jen z názvu sady.
+- Hodnoty (Kč/l): 2001: 27,25, 2002: 24,57, 2003: 24,81, 2004: 26,73, 2005: 28,48, 2006: 29,59, 2007: 29,54, 2008: 30,32, 2009: 27,15, 2010: 31,74, 2011: 34,58, 2012: 36,68, 2013: 36,17, 2014: 36,16, 2015: 31,37, 2016: 28,63, 2017: 30,33, 2018: 32,09, 2019: 31,86, 2020: 28,20, 2021: 32,76, 2022: 41,75, 2023: 37,79, 2024: 37,40, 2025: 34,76. Sada obsahuje i Super plus 98, naftu, LPG (od 2024 CNG).
+- Odkaz: `/?mode=growth&values=2001:27.25,2025:34.76&target=2025&data=2026-12-15`: nominálně +27,6 %, reálně −37,6 %. Litr z roku 2001 by v cenách 2025 stál 55,72 Kč.
+- Příběh: „Benzín je reálně levnější než před čtvrtstoletím, i když to tak necítíme.“ Vrchol 2022 (41,75 Kč) se projeví při zvolení jiného začátku. Reálná změna závisí na CPI celého spotřebního koše (u benzínu je to jiná věc než jeho vlastní inflace).
+
+### 4.7 Elektřina pro domácnosti (ČSÚ CEN0101K)
+
+- Zdroj: ČSÚ, sada CEN0101K „Ceny elektřiny pro domácnosti“ (pololetní data od 1. pololetí 2021), <https://data.csu.gov.cz/opendata/sady/CEN0101K>, CSV <https://data.csu.gov.cz/opendata/sady/CEN0101K/distribuce/csv> (Last-Modified 14. 5. 2026), stažen 19. 12. 2026. Řádky `Pásmo spotřeby = Celkem`, `Území = Česko`. Ukazatele: `9952CC` ceníková cena a `9952RC` realizovaná cena (Kč/MWh). Roční hodnota = **nevážený** průměr dvou půlroků (odvozeno).
+- Licence: CC BY 4.0.
+- Hodnoty (Kč/MWh), půlroky 1/2: ceníková 2021: 4 879 / 5 152, 2022: 7 536 / 9 599, 2023: 8 329 / 7 851, 2024: 8 251 / 7 889, 2025: 7 709 / 7 634. Realizovaná 2021: 4 497,33 / 4 973,48, 2022: 5 670,45 / 3 815,14, 2023: 7 181,98 / 7 539,65, 2024: 8 279,13 / 8 265,44, 2025: 7 811,80 / 7 770,90.
+- Roční průměry: ceníková 2021: 5 015,5, 2022: 8 567,5, 2023: 8 090,0, 2024: 8 070,0, 2025: 7 671,5. Realizovaná 2021: 4 735,4, 2022: 4 742,8, 2023: 7 360,81, 2024: 8 272,28, 2025: 7 791,35.
+- Odkazy:
+  - Ceníková: `/?mode=growth&values=2021:5015.5,2025:7671.5&target=2025&data=2026-12-15`: nominálně +53,0 %, reálně +14,4 %.
+  - Realizovaná: `/?mode=growth&values=2021:4735.4,2025:7791.35&target=2025&data=2026-12-15`: nominálně +64,5 %, reálně +23,0 %.
+- Příběh a výhrada: rok 2022 ukazuje, že „cena“ není jedna věc. Ceníková cena vyskočila z 5 015,5 na 8 567,5 Kč/MWh (+70,8 %), ale realizovaná cena (to, co domácnosti skutečně zaplatily) zůstala 4 735,4 → 4 742,8; ve 2. pololetí 2022 je dokonce nižší než před rokem (3 815,14). Vysvětlení (státní kompenzace) jsem z dokumentace sady nepotvrdil, jde o můj výklad a do titulku se nesmí dát bez ověření. Řada je krátká (5 let) a odvozený roční průměr je prostý průměr půlroků.
+
+## 5. Licence a použití
+
+- Stránka podmínek ČSÚ <https://csu.gov.cz/podminky_pro_vyuzivani_a_dalsi_zverejnovani_statistickych_udaju_csu> (zkontrolováno 19. 12. 2026): statistické informace jsou „licencovány v souladu s CC BY 4.0“. Při šíření je nutné uvést licenční podmínky (nejlépe odkazem na web ČSÚ); upravené nebo odvozené údaje musí být označeny jako upravené nebo odvozené a nesmí být prezentovány jako nezměněné oficiální statistiky ČSÚ. ČSÚ neodpovídá za škody.
+- Metadata sad (JSON-LD, pole `distribuce[].podmínky_užití`) pro WSZB03, CEN0101D, CEN0101J, CEN0101K a CEN0402 shodně uvádějí odkazy data.gov.cz „neobsahuje autorská díla“, „není autorskoprávně chráněnou databází“, „není chráněna zvláštním právem pořizovatele databáze“, „neobsahuje osobní údaje“. Konfliktní to není, jen to není označeno jako „CC BY 4.0“.
+- Důsledek pro stránku s příklady: u každého příkladu zdroj (ČSÚ, kód sady, URL, datum stažení), odkaz na podmínky ČSÚ a označení „odvozeno“ u ročních průměrů z měsíčních a půlročních cen a u 12× důchodu v kap. 4.2.
+- MPSV: licence na stránce neuvedena (kap. 4.1). Použitelnost opírám o to, že hodnoty jsou obsahem právního předpisu a že jde o fakta; výslovné potvrzení nemám.
+
+## 6. Nezařazeno (neověřeno nebo nevhodné)
+
+| Kandidát                                | Důvod nezařazení                                                                                                                                                                                                                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Jízdné MHD (Praha, DPP/PID)             | Našel jsem jen zpravodajské články a stránky PID (např. <https://pid.cz/neplatvicnezmusis/>, <https://www.ceskenoviny.cz/zpravy/2709847>) s několika údaji (2021: 24 → 30 Kč; od 2026 zdražení z 30 na 39 Kč). Souvislou řadu ani ceník v otevřeném formátu jsem neotevřel. **Neověřeno.** |
+| Poštovné (Česká pošta)                  | Jen novinové články s několika údaji (2016: 16 Kč, 2018: 19 Kč, 2023: 27 Kč, později 31 Kč); roky u části údajů z nich nejsou zřejmé a nemám oficiální ceník v historii. **Neověřeno.**                                                                                                    |
+| Nájemné                                 | Zvláštní řadu v otevřených datech ČSÚ jsem nehledal do hloubky; nenalezena. **Neověřeno.**                                                                                                                                                                                                 |
+| Cena piva v hospodě                     | V otevřených datech ČSÚ jen lahvové pivo z obchodu (kap. 4.5). Starší PDF tabulka ČSÚ 03.04 s výčepním pivem existuje (výsledek vyhledávání), ale nečetl jsem ji a není strojově čitelná. **Neověřeno.**                                                                                   |
+| Eurostat (ceny elektřiny/plynu)         | Hodnoty jsou v EUR, kalkulačka počítá v Kč a CPI; měnový kurz by přidal další předpoklad. Nezkoumáno.                                                                                                                                                                                      |
+| ERÚ                                     | Zdroj jsem neotevřel. ČSÚ (kap. 4.7) cenu elektřiny publikuje; jaký je vztah k datům ERÚ, jsem neověřoval. **Neověřeno.**                                                                                                                                                                  |
+| Důchody před 2010, „Důchody celkem“     | Sada WSZB03 má od 2000 jen „Důchody celkem“ (zahrnuje invalidní a pozůstalostní). Pro srozumitelný příběh je lepší plný starobní důchod od 2010; delší řadu 2001–2023 má SZB04, ale končí 2023.                                                                                            |
+| Ceny nemovitostí před 2019              | Jiný zdroj (MF) a tříletá období (CEN0404), nespojitelné (kap. 4.4).                                                                                                                                                                                                                       |
+| Potraviny od 2026 (CEN0101N)            | Jiná metodika (scanner data), jiná struktura (kap. 4.5).                                                                                                                                                                                                                                   |
+| Příklady typu „vstupné“, „kino“, „taxi“ | V sadě CEN0101D nejsou (jen potraviny a nápoje). Nehledáno jinde. **Neověřeno.**                                                                                                                                                                                                           |
+
+## 7. Formát odkazu a jak jsem ho ověřil
+
+Podle `docs/architecture.md` a `src/url/`: parametry kanonické URL jsou v pořadí `mode`, `series` (jen když není `cpi`), `value` / `values`, `year`, `target`, `express`, `view`, `data`. `values` je `rok:částka` nebo `od-do:částka` oddělené čárkou (desetinná tečka, bez mezer), `mode=growth` vyžaduje **přesně dvě** položky (A, B) a nesloučí je ani neseřadí (`src/url/types.ts`, `src/url/serialise.ts`). `series=wage` je platné pro roky 2000–2025 (`public/data/2026-12-15/wage.json`), `cpi` pro 1993–2033 (rok 2025 je poslední skutečný). Příklady proto používají `target=2025` (nezávisí na prognóze).
+
+Ověření (jednorázový dočasný test, nezahrnut do PR): pro každý odkaz z kap. 4 se přes `loadContext` načetla data z `public/data`, `parseUrl` vrátil prázdný seznam chyb, 0 varování a `toCanonicalQuery(state)` se rovnal zadanému řetězci (včetně `data=2026-12-15`); výsledky `growth()` a `convertMulti()` jsou uvedeny výše. Odkaz `values=2021:4735.4,…` (v kap. 4.7) jsem po zaokrouhlení z 4735,405 na 4735,4 ověřil znovu.
+
+Poznámky k použití v IKA-113:
+
+- Odkazy pevně fixují `data=2026-12-15`. Při vydání nové verze dat vzniknou nové odkazy (`resolveDataParam`, UC-03/A1–A3), čísla zůstanou stejná jen dokud se příklady neaktualizují.
+- Vynechání `data` kanonizuje aplikace na aktuální verzi: příklady by se pak mohly změnit, pokud ČSÚ revidoval hodnoty. Proto `data=` ponechat.
+- Parametr `express` (násobky mezd, UC-08) je v parseru (`src/url/params.ts`), ale UC-08 je podle `docs/use-cases.md` až F2; příklady ho nepoužívají.
+- Nominal vs. real: všechny „reálné“ změny používají roční průměr inflace ČSÚ (`cpi`). U hodnot k jednomu měsíci (minimální mzda: leden; důchod: prosinec) je srovnání zjednodušené.
