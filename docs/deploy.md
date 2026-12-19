@@ -33,7 +33,7 @@ gh workflow run deploy-beta.yaml
 gh run watch
 ```
 
-Po uploadu workflow spustí `scripts/ci/beta-smoke.sh` (jen čtení, jeden průchod, asi 12 požadavků:
+Po uploadu workflow spustí `scripts/ci/beta-smoke.sh` (jen čtení, jeden průchod, asi tucet požadavků:
 HTML, `noindex`, žádný statický canonical, assets, manifest, `version.json` všech verzí dat a soubory
 řad poslední verze). Lze spustit i ručně: `scripts/ci/beta-smoke.sh [url]`.
 
@@ -61,7 +61,8 @@ curl -sI https://beta.inflacni-kalkulacka.cz/styleguide/ | head -1
 curl -sI https://beta.inflacni-kalkulacka.cz/metodika/ | head -1   # až bude stránka (MVP-2)
 ```
 
-Očekává se `200`, `noindex` a v prohlížeči `/beta/styleguide/` ukazuje design systém.
+Očekává se `200`, `noindex` a v prohlížeči
+`https://beta.inflacni-kalkulacka.cz/styleguide/` ukazuje design systém.
 Alias `/beta/` na hlavní doméně funguje stejně (`curl -sI https://inflacni-kalkulacka.cz/beta/`).
 Plné ověření s reálnou aplikací (data, base path) dělá úkol Beta smoke (IKA-52).
 
