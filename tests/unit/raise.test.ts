@@ -19,7 +19,9 @@ const plain = (text: string | null | undefined): string => (text ?? '').replaceA
 
 async function modelOf(search: string, withWage = true): Promise<ViewModel> {
   const seen: ViewModel[] = [];
-  const store = createStore({ loader: withWage ? loaderWith() : loader });
+  const store = createStore({
+    loader: withWage ? loaderWith() : loader,
+  });
   store.subscribe((model) => {
     seen.push(model);
   });

@@ -28,7 +28,10 @@
 
 /* "Stačilo mi zvýšení platu?": the example sits above the two values */
 .growth-form__example {
-  color: var(--color-text-muted);
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  font-size: var(--text-sm);
 }
 
 /* The comparison of a raise with prices and the average wage (IKA-97) */

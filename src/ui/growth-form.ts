@@ -34,13 +34,18 @@ const orderNote = (a: number, b: number): string =>
 const EXAMPLE = { values: '2022:40000,2025:46000', target: '2025' };
 
 function createExample(onChange: OnChange): HTMLElement {
-  const root = element('p', 'growth-form__example');
-  const button = element('button', 'btn btn--text', 'Stačilo mi zvýšení platu?');
+  const root = element('div', 'growth-form__example');
+  const button = element('button', 'btn btn--secondary', 'Stačilo mi zvýšení platu?');
   button.type = 'button';
   button.addEventListener('click', () => {
     onChange(EXAMPLE, 'commit');
   });
-  root.append(button, ' Vyplní příklad: z 40 000 Kč na 46 000 Kč.');
+  const hint = element(
+    'span',
+    'muted',
+    'Vyplní příklad: z 40\u00A0000\u00A0Kč na 46\u00A0000\u00A0Kč.',
+  );
+  root.append(button, hint);
   return root;
 }
 

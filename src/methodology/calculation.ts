@@ -119,6 +119,30 @@ function levelSeries(file: SeriesFile, series: Series | undefined): string {
           ${example}`;
 }
 
+/** The comparison of a raise with prices and the average wage (IKA-97); only with a wage series. */
+function raiseSection(files: readonly SeriesFile[]): string {
+  const wage = pick(files, 'wage');
+  if (wage === undefined) {
+    return '';
+  }
+  return `
+          <h3>Stačilo zvýšení? Srovnání s cenami a mzdou</h3>
+          <p>
+            U scénáře Reálná změna s řadou inflace kalkulačka ukáže, jakou částku by bylo potřeba mít,
+            aby si částka <var>A</var> z dřívějšího roku udržela kupní sílu v roce <var>B</var>:
+            <var>A</var>&nbsp;×&nbsp;<var>k</var>(<var>A</var>→<var>B</var>). Porovná ji se zadanou
+            hodnotou <var>B</var> a ukáže, o kolik procent víc (nebo méně) je potřeba než <var>A</var>.
+          </p>
+          <p>
+            Vedle toho se ukáže změna řady „${esc(wage.name)}“ mezi týmiž dvěma lety,
+            <var>W</var>(<var>B</var>)&nbsp;/&nbsp;<var>W</var>(<var>A</var>)&nbsp;−&nbsp;1,
+            a srovná se se změnou zadané hodnoty. Mzda je <strong>průměrná hrubá</strong> mzda
+            (před daněmi a odvody), ne medián ani čistá mzda, a vysoké příjmy ji zvedají. Srovnání
+            se zobrazí jen tehdy, když řada mezd pokrývá oba roky; mzda se nikdy nedopočítává mimo
+            své roky. Průměrná inflace ani průměrná mzda neříká nic o situaci konkrétního člověka.
+          </p>`;
+}
+
 function averageVersusDecember(): string {
   return `
           <h3>Průměrná roční inflace není prosincová</h3>
@@ -167,7 +191,7 @@ function calculationSection(
     .join('');
   return `
         <section id="jak-se-pocita" class="panel" aria-labelledby="jak-se-pocita-h">
-          <h2 id="jak-se-pocita-h">Jak se počítá</h2>${INTRO}${worked(cpi, cpiSeries)}${others}${averageVersusDecember()}${nominalSumExample(cpiSeries, cpi)}${ROUNDING}
+          <h2 id="jak-se-pocita-h">Jak se počítá</h2>${INTRO}${worked(cpi, cpiSeries)}${others}${raiseSection(files)}${averageVersusDecember()}${nominalSumExample(cpiSeries, cpi)}${ROUNDING}
         </section>`;
 }
 
