@@ -2,7 +2,7 @@
 import type { ExportContent } from '../chart/export';
 import { exportData } from '../texts/chart';
 import { PRICES_LEGEND } from '../texts/series';
-import { citationOf } from './citation-model';
+import { authorOf, citationOf } from './citation-model';
 import { comparisonOf } from './comparison-model';
 import { formatDate } from './footer';
 import { exportFilename } from './export-filename';
@@ -45,7 +45,7 @@ function exportInfoOf(model: ViewModel, href: string): ExportInfo | undefined {
     exportData(version.id, formatDate(version.published)),
   ].filter((line) => line !== undefined);
   return {
-    content: { headline, sentence, source, url },
+    content: { headline, sentence, source, url, author: authorOf(model) },
     filename: exportFilename(headline, state.target),
   };
 }

@@ -44,6 +44,27 @@ async function modelOf(search: string): Promise<ViewModel> {
 
 const SINGLE = `?mode=single&value=1000&year=2000&target=2025&data=${OLD}`;
 
+describe('exportInfoOf with the text of the link author', () => {
+  it('has none without a title and a description', async () => {
+    const { content } = defined(exportInfoOf(await modelOf(SINGLE), HREF));
+
+    expect(content.author).toBeUndefined();
+  });
+
+  it('carries them with their label, and keeps them out of the file name', async () => {
+    const info = defined(
+      exportInfoOf(await modelOf(`${SINGLE}&title=Hrub%C3%A1%20mzda&desc=Babi%C4%8Dka`), HREF),
+    );
+
+    expect(info.content.author).toStrictEqual({
+      title: 'Hrubá mzda',
+      desc: 'Babička',
+    });
+    expect(info.filename).toBe('inflacni-kalkulacka-2145-kc-2025.png');
+    expect(info.content.url).toContain('title=Hrub%C3%A1%20mzda');
+  });
+});
+
 describe('exportInfoOf', () => {
   it.each([
     ['single', SINGLE],
