@@ -154,5 +154,5 @@ function createSteps(): StepsPanel {
 }
 
 export { createSteps };
-export { growthSteps, multiSteps, singleSteps } from './steps-model';
-export type { StepsView } from './steps-model';
+export { growthSteps, multiSteps, raiseBlock, singleSteps } from './steps-model';
+export type { RaiseSteps, StepsView } from './steps-model';

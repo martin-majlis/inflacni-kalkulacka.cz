@@ -6,6 +6,7 @@ import { createGrowthForm } from './growth-form';
 import { growthInputs, growthView } from './growth-model';
 import type { GrowthMessages } from './growth-model';
 import { createGrowthResult } from './growth-result';
+import { raiseView } from './raise-model';
 import { seriesFile } from './single-model';
 import type { Change, ViewModel } from './store';
 
@@ -31,7 +32,7 @@ function createGrowthScenario(onChange: OnChange): GrowthScenario {
         form.sync(growthInputs(model), file, change);
       }
       form.showErrors(messages, onFix);
-      result.show(growthView(model));
+      result.show(growthView(model), raiseView(model));
     },
   };
 }

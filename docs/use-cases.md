@@ -390,6 +390,8 @@ Režim zadání (a/b) se z `values` odvodí: obsahuje-li `values` jedinou polož
    - větu: „Hodnota vzrostla nominálně o **53,3 %**, ale po započtení inflace (ceny +55,5 %) **reálně klesla o 1,4 %**.“
    - průměrnou roční reálnou změnu (geometricky).
 
+4. (IKA-97, „Stačilo mi zvýšení platu?“) Při řadě `cpi` a dvou různých letech navíc část „Srovnání s cenami a průměrnou mzdou“: částka, která by udržela kupní sílu (`A · k(A→B)`, o kolik % víc), rozdíl proti B a změna průměrné hrubé mzdy (`wage`) mezi týmiž lety vedle změny zadané hodnoty. Mzda se srovná jen tehdy, když řada `wage` v datové verzi pokrývá oba roky (bez extrapolace); jinak zůstane srovnání s cenami. Text vždy uvádí, že průměrná inflace není osobní a že průměrná mzda je hrubá, ne medián ani čistá. Věta s citací a obrázek obsahují obě srovnání, „Jak jsme to spočítali“ jejich výpočet. Vstup: tlačítko „Stačilo mi zvýšení platu?“ ve formuláři vyplní 40 000 Kč (2022) → 46 000 Kč (2025). URL se nemění.
+
 #### Alternativní scénáře
 
 - **A1 – víc než 2 hodnoty** (časová řada, např. rozpočet po letech): vstup jako v UC-02 (`values`) a cíl „vývoj v reálných cenách“; výstup = řada přepočtená na ceny roku T + identifikace reálného maxima („reálně nejvyšší hodnota byla v roce 2009“). → **F2** (sdílí vstup s UC-02, jiný výstup; parametr `mode=trend`).

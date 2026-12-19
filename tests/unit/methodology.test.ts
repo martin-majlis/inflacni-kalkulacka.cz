@@ -167,6 +167,16 @@ describe('versions', () => {
     expect(textOf('#verze-dat')).toContain(`data=${currentId}`);
   });
 
+  it('explains the comparison of a raise with prices and the average wage', () => {
+    const text = textOf('#jak-se-pocita');
+
+    expect(text).toContain('Stačilo zvýšení? Srovnání s cenami a mzdou');
+    expect(text).toContain('A × k(A→B)');
+    expect(text).toContain('průměrná hrubá');
+    expect(text).toContain('ne medián ani čistá mzda');
+    expect(text).toContain('mzda se nikdy nedopočítává mimo své roky');
+  });
+
   it('explains the title and the description of a link as the text of its author', () => {
     const text = textOf('#verze-dat');
 

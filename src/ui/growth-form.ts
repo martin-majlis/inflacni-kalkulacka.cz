@@ -30,6 +30,25 @@ const NO_YEAR = 'vyberte';
 const orderNote = (a: number, b: number): string =>
   `Rok A (${String(a)}) je pozdější než rok B (${String(b)}), proto se změna počítá od roku ${String(b)} k roku ${String(a)}.`;
 
+/** The example of "Stačilo mi zvýšení platu?" (IKA-97): the question is answered by this scenario. */
+const EXAMPLE = { values: '2022:40000,2025:46000', target: '2025' };
+
+function createExample(onChange: OnChange): HTMLElement {
+  const root = element('div', 'growth-form__example');
+  const button = element('button', 'btn btn--secondary', 'Stačilo mi zvýšení platu?');
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    onChange(EXAMPLE, 'commit');
+  });
+  const hint = element(
+    'span',
+    'muted',
+    'Vyplní příklad: z 40\u00A0000\u00A0Kč na 46\u00A0000\u00A0Kč.',
+  );
+  root.append(button, hint);
+  return root;
+}
+
 interface GrowthForm {
   readonly element: HTMLFormElement;
   readonly sync: (inputs: GrowthInputs, file: SeriesFile, change: Change) => void;
@@ -174,7 +193,7 @@ function createGrowthForm(onChange: OnChange): GrowthForm {
     comparison.summarise();
   };
   const form = formElement();
-  form.append(sideRow('A', a), sideRow('B', b), note, comparison.element);
+  form.append(createExample(onChange), sideRow('A', a), sideRow('B', b), note, comparison.element);
   let rest: readonly string[] = [];
   listen(form, controls, { onChange, rest: () => rest, yearsChanged: noteOrder });
 

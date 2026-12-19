@@ -184,6 +184,31 @@ const amounts = fmtKc;
 const percentLine = (label: string, formula: string, value: number | null): string =>
   `${label} = ${formula} = ${value === null ? '–' : fmtPercent(value)}`;
 
+/** What the comparison with the wage adds to the steps (IKA-97). */
+interface RaiseSteps {
+  readonly wage: { readonly name: string; readonly from: number; readonly to: number } | null;
+  readonly years: readonly [number, number];
+}
+
+/** The amount that keeps the purchasing power and the change of the average wage. */
+function raiseBlock(
+  file: SeriesFile,
+  result: GrowthResult,
+  { wage, years }: RaiseSteps,
+): StepsBlock {
+  const [from, to] = years;
+  const { amount } = result.a;
+  const { k } = conversionSteps(buildSeries(file), from, to);
+  const lines = [`Potřebná částka v roce ${to}: ${resultLine(amount, k)}`];
+  if (wage !== null) {
+    const pct = (wage.to / wage.from - 1) * 100;
+    lines.push(
+      `${wage.name}: ${fmtKc(wage.to)} (${to}) / ${fmtKc(wage.from)} (${from}) − 1 = ${fmtPercentChange(pct)}.`,
+    );
+  }
+  return { title: 'Srovnání s cenami a mzdou', table: null, lines };
+}
+
 function growthSteps(file: SeriesFile, result: GrowthResult, target: number): StepsView {
   const series = seriesOf(file);
   const { a, b } = result;
@@ -228,5 +253,5 @@ function growthSteps(file: SeriesFile, result: GrowthResult, target: number): St
   };
 }
 
-export { growthSteps, multiSteps, singleSteps };
-export type { StepsBlock, StepsTableView, StepsView };
+export { growthSteps, raiseBlock, multiSteps, singleSteps };
+export type { RaiseSteps, StepsBlock, StepsTableView, StepsView };

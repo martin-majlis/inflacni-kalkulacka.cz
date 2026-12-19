@@ -16,11 +16,11 @@ function cutWord(word: string, width: number, measure: Measure): readonly string
   return [...lines, line];
 }
 
-/** Lines of at most `width`; a word wider than that is cut. */
+/** Lines of at most `width`; a word wider than that is cut. A no-break space joins words (`48 971 Kč`). */
 function wrapText(text: string, width: number, measure: Measure): readonly string[] {
   const lines: string[] = [];
   let line = '';
-  for (const word of text.split(/\s+/u).filter((part) => part !== '')) {
+  for (const word of text.split(/[^\S\u00A0]+/u).filter((part) => part !== '')) {
     const joined = line === '' ? word : `${line} ${word}`;
     if (measure(joined) <= width) {
       line = joined;

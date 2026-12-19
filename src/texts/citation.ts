@@ -16,7 +16,20 @@ import { NO_CHANGE } from './terms';
 type CitationSubject =
   | { readonly mode: 'single'; readonly request: SingleRequest; readonly result: SingleResult }
   | { readonly mode: 'multi'; readonly target: number; readonly result: MultiResult }
-  | { readonly mode: 'growth'; readonly target: number; readonly result: GrowthResult };
+  | {
+      readonly mode: 'growth';
+      readonly target: number;
+      readonly result: GrowthResult;
+      /** The comparison with prices and the average wage (IKA-97), when there is one. */
+      readonly raise?: CitedRaise | undefined;
+    };
+
+interface CitedRaise {
+  /** The sentence about the needed amount and the wage. */
+  readonly summary: string;
+  /** Source of the wage; undefined when the wage is not compared. */
+  readonly wageSource: CitedSeries['source'] | undefined;
+}
 
 type CitedSeries = TextSeries & {
   readonly source: Pick<SeriesSource, 'institution' | 'title' | 'dataset'>;
@@ -131,13 +144,14 @@ function multiSentence(
 
 /** Both values with their years, then the sentence of the result (A4). */
 function growthSentence(
-  { result, target }: Extract<CitationSubject, { mode: 'growth' }>,
+  { result, target, raise }: Extract<CitationSubject, { mode: 'growth' }>,
   series: TextSeries,
 ): string {
   const { a, b } = result;
   const { sentence } = growthTexts(result, target, series);
   const values = `${fmtKc(a.amount)} z roku ${a.year} a ${fmtKc(b.amount)} z roku ${b.year}`;
-  return `${values}: ${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}`;
+  const own = `${values}: ${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}`;
+  return raise === undefined ? own : `${own} ${raise.summary}`;
 }
 
 function sentenceOf(subject: CitationSubject, series: TextSeries): string {
@@ -183,7 +197,11 @@ function buildCitation(subject: CitationSubject, context: CitationContext): Cita
   const { institution, title, dataset } = series.source;
   const name = inSentence(title);
   const code = dataset === undefined ? '' : ` (${dataset})`;
-  const lead = `${authorLine(author)}${sentenceOf(subject, series)} Zdroj: ${institution}, ${name}${code}; výpočet ${SITE} (data ze dne ${published}), `;
+  const wage = subject.mode === 'growth' ? subject.raise?.wageSource : undefined;
+  const wageCode = wage?.dataset === undefined ? '' : ` (${wage.dataset})`;
+  const wageSource =
+    wage === undefined ? '' : `; ${wage.institution}, ${inSentence(wage.title)}${wageCode}`;
+  const lead = `${authorLine(author)}${sentenceOf(subject, series)} Zdroj: ${institution}, ${name}${code}${wageSource}; výpočet ${SITE} (data ze dne ${published}), `;
   return {
     text: `${lead}${url}`,
     html: `<p>${escapeHtml(lead)}<a href="${escapeHtml(url)}">${escapeHtml(url)}</a></p>`,
@@ -195,4 +213,4 @@ function buildCitation(subject: CitationSubject, context: CitationContext): Cita
 }
 
 export { buildCitation };
-export type { AuthorText, Citation, CitationContext, CitationSubject };
+export type { AuthorText, Citation, CitationContext, CitationSubject, CitedRaise };

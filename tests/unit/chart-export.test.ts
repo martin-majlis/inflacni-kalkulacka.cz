@@ -39,6 +39,13 @@ describe('wrapUrl', () => {
 });
 
 describe('wrapText', () => {
+  it('keeps an amount with a no-break space together', () => {
+    expect(wrapText('aaa 48\u00A0971\u00A0Kč', 100, measure)).toStrictEqual([
+      'aaa',
+      '48\u00A0971\u00A0Kč',
+    ]);
+  });
+
   it('breaks the text between words', () => {
     expect(wrapText('aaa bbb ccc', 70, measure)).toStrictEqual(['aaa bbb', 'ccc']);
   });
