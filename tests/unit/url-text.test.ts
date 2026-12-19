@@ -18,6 +18,8 @@ const LRI = '\u2066';
 const PRIVATE_USE = '\uE000';
 const NEXT_LINE = '\u0085';
 const LINE_SEPARATOR = '\u2028';
+const HANGUL_FILLER = '\u3164';
+const BRAILLE_BLANK = '\u2800';
 const PARAGRAPH_SEPARATOR = '\u2029';
 
 describe('cleanText', () => {
@@ -53,10 +55,38 @@ describe('cleanText', () => {
     expect(cleanText('abc def', 4)).toBe('abc');
   });
 
-  it('is idempotent', () => {
-    const cleaned = cleanText(` ${'ě'.repeat(100)} ${RLO} x`, TITLE_LIMIT);
+  it.each([
+    ` ${'ě'.repeat(100)} ${RLO} x`,
+    `a ${ZERO_WIDTH_SPACE} b`,
+    `a${ZERO_WIDTH_SPACE} ${ZERO_WIDTH_SPACE}b`,
+    `a ${HANGUL_FILLER} b`,
+    `${BRAILLE_BLANK}${HANGUL_FILLER} x`,
+    'e\u0301'.repeat(60),
+    '😀'.repeat(90),
+    `${'a'.repeat(79)}e\u0301 tail`,
+    `a ${NEXT_LINE} ${LINE_SEPARATOR}${BOM} b`,
+  ])('is idempotent and stable through the URL for %j', (raw) => {
+    const cleaned = cleanText(raw, TITLE_LIMIT);
+    const once = read(`title=${encodeURIComponent(raw)}`).state;
+    const query = toCanonicalQuery(defined(once));
+    const twice = parseQuery(query, contextFor(query)).state;
 
     expect(cleanText(cleaned, TITLE_LIMIT)).toBe(cleaned);
+    expect(twice?.title).toBe(once?.title);
+    expect(toCanonicalQuery(defined(twice))).toBe(query);
+  });
+
+  it('leaves no double space where an invisible character was between spaces', () => {
+    expect(cleanText(`a ${ZERO_WIDTH_SPACE} b`, 10)).toBe('a b');
+  });
+
+  it('is undefined for text that only looks blank', () => {
+    expect(cleanText(`${HANGUL_FILLER}${BRAILLE_BLANK} `, 10)).toBeUndefined();
+  });
+
+  it('never cuts a letter from its accents', () => {
+    expect(cleanText(`${'a'.repeat(9)}x\u0301`, 10)).toBe('a'.repeat(9));
+    expect(cleanText(`${'a'.repeat(8)}x\u0301`, 10)).toBe(`${'a'.repeat(8)}x\u0301`);
   });
 });
 

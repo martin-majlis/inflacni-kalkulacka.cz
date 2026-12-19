@@ -30,6 +30,8 @@ function control(name: 'title' | 'desc'): Text {
   const node = name === 'title' ? element('input', 'input') : element('textarea', 'input');
   node.id = `author-${name}`;
   node.name = name;
+  // Counts UTF-16 units, so astral characters (emoji) fill it faster than the code point limit of
+  // the URL, which is the one that decides; text cut there is cut in the URL as well.
   node.maxLength = name === 'title' ? TITLE_LIMIT : DESC_LIMIT;
   node.autocomplete = 'off';
   if (node instanceof HTMLInputElement) {

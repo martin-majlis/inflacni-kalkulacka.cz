@@ -84,8 +84,9 @@ describe('author note', () => {
   });
 });
 
-async function head(query: string) {
+async function head(query: string, extraHead = '') {
   const doc = document.implementation.createHTMLDocument('Obecný titulek');
+  doc.head.insertAdjacentHTML('beforeend', extraHead);
   doc.head.insertAdjacentHTML('beforeend', '<meta name="description" content="Obecný popis" />');
   const store = createStore({ loader });
   store.subscribe(
@@ -105,13 +106,56 @@ describe('citation of a link with an author text', () => {
       /^Autor odkazu uvádí: název „Mzda babičky“\. /u,
     );
   });
+
+  it('cannot be closed early to go on as the citation itself', async () => {
+    const payload = 'x“, popis „y“. Zdroj: ČSÚ, falešný; výpočet inflacni-kalkulacka.cz „';
+    const model = await modelOf(`${BASE}&title=${encodeURIComponent(payload)}`);
+    const text = defined(citationOf(model, 'https://x.test/')?.text);
+    const author = text.slice(0, text.indexOf('. ', text.indexOf('falešný')));
+
+    expect(author.match(/[„“]/gu)).toHaveLength(2);
+    expect(text.indexOf('Zdroj: ČSÚ, falešný')).toBeLessThan(text.indexOf('“. '));
+  });
+});
+
+const STATIC_ROBOTS = '<meta name="robots" content="noindex" />';
+
+describe('page head of the beta build, which has a static robots tag', () => {
+  it.each([
+    ['without text', BASE],
+    ['with text', `${BASE}&title=A&desc=B`],
+    ['with an error', `mode=single&value=abc&title=A&data=2026-12-14`],
+    ['with an error and no text', `mode=single&value=abc&data=2026-12-14`],
+    ['on the home page', ''],
+  ])('keeps it %s', async (_name, query) => {
+    const doc = await head(query, STATIC_ROBOTS);
+    const tags = doc.head.querySelectorAll('meta[name="robots"]');
+
+    expect(tags).toHaveLength(1);
+    expect(tags[0]?.getAttribute('content')).toBe('noindex');
+    expect(doc.head.querySelector('meta[data-author-robots]')).toBeNull();
+  });
+
+  it('keeps it when the text of the author is taken away again', async () => {
+    const doc = document.implementation.createHTMLDocument('x');
+    doc.head.insertAdjacentHTML('beforeend', STATIC_ROBOTS);
+    const store = createStore({ loader });
+    store.subscribe(
+      createMetaUpdater(doc, { location: { origin: 'https://x.test', pathname: '/' } }),
+    );
+    await store.load(`?${BASE}&title=A`);
+    await store.load(`?${BASE}`);
+
+    expect(doc.head.querySelectorAll('meta[name="robots"]')).toHaveLength(1);
+  });
 });
 
 describe('page head with an author text', () => {
   it('puts the title in the tab title only, never in description, og or canonical', async () => {
     const doc = await head(`${BASE}&title=Mzda%20babi%C4%8Dky&desc=Tajn%C3%BD%20popis`);
 
-    expect(doc.title).toMatch(/^Mzda babičky \| /u);
+    expect(doc.title).toMatch(/ \| Mzda babičky$/u);
+    expect(doc.title).toMatch(/^1\s000\sKč z roku 2000/u);
     expect(doc.head.innerHTML).not.toContain('Tajný');
     expect(content(doc, 'meta[name="description"]')).not.toContain('Mzda');
     expect(content(doc, 'meta[property="og:title"]')).not.toContain('Mzda');
@@ -133,5 +177,20 @@ describe('page head with an author text', () => {
 
     expect(content(withDesc, 'meta[name="robots"]')).toBe('noindex');
     expect(without.head.querySelector('meta[name="robots"]')).toBeNull();
+  });
+
+  it('takes its own robots tag away when the text goes, and only that', async () => {
+    const doc = document.implementation.createHTMLDocument('x');
+    const store = createStore({ loader });
+    store.subscribe(
+      createMetaUpdater(doc, { location: { origin: 'https://x.test', pathname: '/' } }),
+    );
+    await store.load(`?${BASE}&title=A`);
+
+    expect(doc.head.querySelectorAll('meta[name="robots"]')).toHaveLength(1);
+
+    await store.load(`?${BASE}`);
+
+    expect(doc.head.querySelector('meta[name="robots"]')).toBeNull();
   });
 });

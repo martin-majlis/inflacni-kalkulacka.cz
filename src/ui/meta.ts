@@ -7,7 +7,7 @@ import { bySeries, inYear } from '../texts/series';
 import { DEFAULT_SERIES, PARAMS } from '../url/types';
 import { growthView } from './growth-model';
 import { multiView } from './multi-model';
-import { shareUrl } from './share';
+import { shareUrl, withoutAuthor } from './share';
 import { seriesFile, singleView } from './single-model';
 import type { ViewModel } from './store';
 
@@ -97,8 +97,8 @@ function write(doc: Document, { title, description }: PageTexts, url: string): v
 }
 
 /**
- * The text of the link's author (UC-13) may be anything: it goes to the title of the tab and the
- * history only, and never to the description or the `og:*` tags that crawlers and previews read.
+ * The text of the link's author (UC-13) may be anything: it goes to the end of the title of the tab
+ * and the history only, and never to the description or the `og:*` tags that crawlers and previews read.
  * A page with it asks not to be indexed.
  */
 function writeAuthor(
@@ -107,28 +107,23 @@ function writeAuthor(
   { title, hasText }: { readonly title: string | undefined; readonly hasText: boolean },
 ): void {
   if (title !== undefined) {
-    doc.title = `${title} | ${doc.title}`;
+    doc.title = `${doc.title} | ${title}`;
   }
-  if (hasText) {
-    setInHead(doc, ['name', 'robots'], ['content', 'noindex']);
-  } else {
-    doc.head.querySelector('meta[name="robots"]')?.remove();
+  // Only the tag made here is ever removed: a static one (the beta page) must stay.
+  const own = doc.head.querySelector(`meta[${OWN_ROBOTS}]`);
+  if (!hasText) {
+    own?.remove();
+  } else if (own === null && doc.head.querySelector('meta[name="robots"]') === null) {
+    const tag = doc.createElement('meta');
+    tag.setAttribute('name', 'robots');
+    tag.setAttribute('content', 'noindex');
+    tag.setAttribute(OWN_ROBOTS, '');
+    doc.head.append(tag);
   }
 }
 
-const AUTHOR_PARAMS: ReadonlySet<string> = new Set(['title', 'desc']);
-
-/** The address without the text of the link's author, which the tags must not carry. */
-function withoutAuthor(address: string): string {
-  const url = new URL(address);
-  // Not `URLSearchParams`: it would write `:` and `,` of the other parameters differently.
-  url.search = url.search
-    .slice(1)
-    .split('&')
-    .filter((pair) => !AUTHOR_PARAMS.has(pair.split('=')[0] ?? ''))
-    .join('&');
-  return url.href;
-}
+/** Marks the robots tag that this code added for a link with text of its author. */
+const OWN_ROBOTS = 'data-author-robots';
 
 /** Opened without any calculator parameter (`utm_*` and the like do not count). */
 function isHomePage({ query }: ViewModel): boolean {

@@ -61,7 +61,8 @@ describe('exportInfoOf with the text of the link author', () => {
       desc: 'Babička',
     });
     expect(info.filename).toBe('inflacni-kalkulacka-2145-kc-2025.png');
-    expect(info.content.url).toContain('title=Hrub%C3%A1%20mzda');
+    expect(info.content.url).not.toContain('title');
+    expect(info.content.url).not.toContain('desc');
   });
 });
 

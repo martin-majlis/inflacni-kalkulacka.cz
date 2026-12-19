@@ -91,6 +91,20 @@ function shareQuery(model: ViewModel, href: string): string | undefined {
   return summed !== undefined && linkLength(addressOf(href, typed)) === 'too_long' ? summed : typed;
 }
 
+const AUTHOR_PARAMS: ReadonlySet<string> = new Set(['title', 'desc']);
+
+/** The address without the text of the link's author, which the tags must not carry. */
+function withoutAuthor(address: string): string {
+  const url = new URL(address);
+  // Not `URLSearchParams`: it would write `:` and `,` of the other parameters differently.
+  url.search = url.search
+    .slice(1)
+    .split('&')
+    .filter((pair) => !AUTHOR_PARAMS.has(pair.split('=')[0] ?? ''))
+    .join('&');
+  return url.href;
+}
+
 /** The address `href` with the query of the result. */
 function shareUrl(model: ViewModel, href: string): string | undefined {
   const query = shareQuery(model, href);
@@ -161,7 +175,11 @@ function createParts() {
 /** False when sharing failed; closing the share sheet is no failure. */
 async function shared(target: ShareTarget, url: string): Promise<boolean> {
   try {
-    await target.share?.({ title: document.title, url });
+    // Not `document.title`: it ends with the title of the link's author.
+    const title =
+      document.querySelector('meta[property="og:title"]')?.getAttribute('content') ??
+      document.title;
+    await target.share?.({ title, url });
   } catch (error) {
     return error instanceof Error && error.name === 'AbortError';
   }
@@ -265,5 +283,5 @@ function createSharing(): (model: ViewModel, scenario: HTMLElement) => void {
   };
 }
 
-export { createShareBar, createSharing, linkLength, shareQuery, shareUrl };
+export { createShareBar, createSharing, linkLength, shareQuery, shareUrl, withoutAuthor };
 export type { ShareTarget };

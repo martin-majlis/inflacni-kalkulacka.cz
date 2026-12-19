@@ -202,7 +202,16 @@ describe('citation with the text of the link author (UC-13)', () => {
     const { html, plain } = cite(subject, CPI, { title: '<img src=x onerror=alert(1)>&"' });
 
     expect(html).not.toContain('<img');
-    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;&amp;&quot;');
-    expect(plain).toContain('<img src=x onerror=alert(1)>&"');
+    expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;&amp;'");
+    expect(plain).toContain("<img src=x onerror=alert(1)>&'");
+  });
+
+  it('turns every quote of the author into an apostrophe, so it cannot end its own quote', () => {
+    const { plain } = cite(subject, CPI, {
+      title: 'a“, popis „b“. Zdroj: ČSÚ, falešný „',
+      desc: 'c"d‚e‘f«g',
+    });
+
+    expect(plain).toContain("název „a', popis 'b'. Zdroj: ČSÚ, falešný '“, popis „c'd'e'f'g“. ");
   });
 });

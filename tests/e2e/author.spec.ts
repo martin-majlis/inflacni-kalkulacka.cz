@@ -116,7 +116,7 @@ test('the tab title has the title, the description and og tags do not', async ({
   await page.goto(`./?${WITH_TEXT}`);
   await expect(results(page)).toBeVisible();
 
-  await expect(page).toHaveTitle(new RegExp(`^${TITLE} \\| `, 'u'));
+  await expect(page).toHaveTitle(new RegExp(` \\| ${TITLE}$`, 'u'));
   const head = await page.evaluate(() => document.head.innerHTML);
 
   expect(head).not.toContain('Žluťoučký');

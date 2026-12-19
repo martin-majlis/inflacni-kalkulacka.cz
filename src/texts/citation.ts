@@ -164,11 +164,16 @@ const escapeHtml = (text: string): string =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
+const QUOTES = /["'„“”‚‘’«»‹›「」『』]+/gu;
+
+/** Quotes of the author's text become one apostrophe: it cannot close ours and go on as the citation. */
+const unquoted = (text: string): string => text.replaceAll(QUOTES, "'");
+
 /** "Autor odkazu uvádí: název „X“, popis „Y“. ": said as the author's, so it is not taken for ours. */
 function authorLine({ title, desc }: AuthorText): string {
   const parts = [
-    title === undefined ? null : `název „${title}“`,
-    desc === undefined ? null : `popis „${desc}“`,
+    title === undefined ? null : `název „${unquoted(title)}“`,
+    desc === undefined ? null : `popis „${unquoted(desc)}“`,
   ].filter((part) => part !== null);
   return parts.length === 0 ? '' : `Autor odkazu uvádí: ${parts.join(', ')}. `;
 }

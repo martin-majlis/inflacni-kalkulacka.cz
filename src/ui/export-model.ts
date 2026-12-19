@@ -6,7 +6,7 @@ import { authorOf, citationOf } from './citation-model';
 import { comparisonOf } from './comparison-model';
 import { formatDate } from './footer';
 import { exportFilename } from './export-filename';
-import { shareUrl } from './share';
+import { shareUrl, withoutAuthor } from './share';
 import { resultTexts } from './result-texts';
 import type { ViewModel } from './store';
 
@@ -45,7 +45,9 @@ function exportInfoOf(model: ViewModel, href: string): ExportInfo | undefined {
     exportData(version.id, formatDate(version.published)),
   ].filter((line) => line !== undefined);
   return {
-    content: { headline, sentence, source, url, author: authorOf(model) },
+    // The printed address is that of the result: the text of the author is in the note already, and
+    // a description of 300 characters would fill the picture with its percent-encoding.
+    content: { headline, sentence, source, url: withoutAuthor(url), author: authorOf(model) },
     filename: exportFilename(headline, state.target),
   };
 }
