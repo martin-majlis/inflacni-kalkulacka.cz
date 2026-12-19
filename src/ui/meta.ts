@@ -96,6 +96,40 @@ function write(doc: Document, { title, description }: PageTexts, url: string): v
   setInHead(doc, ['rel', 'canonical'], ['href', url]);
 }
 
+/**
+ * The text of the link's author (UC-13) may be anything: it goes to the title of the tab and the
+ * history only, and never to the description or the `og:*` tags that crawlers and previews read.
+ * A page with it asks not to be indexed.
+ */
+function writeAuthor(
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the DOM is mutable
+  doc: Document,
+  { title, hasText }: { readonly title: string | undefined; readonly hasText: boolean },
+): void {
+  if (title !== undefined) {
+    doc.title = `${title} | ${doc.title}`;
+  }
+  if (hasText) {
+    setInHead(doc, ['name', 'robots'], ['content', 'noindex']);
+  } else {
+    doc.head.querySelector('meta[name="robots"]')?.remove();
+  }
+}
+
+const AUTHOR_PARAMS: ReadonlySet<string> = new Set(['title', 'desc']);
+
+/** The address without the text of the link's author, which the tags must not carry. */
+function withoutAuthor(address: string): string {
+  const url = new URL(address);
+  // Not `URLSearchParams`: it would write `:` and `,` of the other parameters differently.
+  url.search = url.search
+    .slice(1)
+    .split('&')
+    .filter((pair) => !AUTHOR_PARAMS.has(pair.split('=')[0] ?? ''))
+    .join('&');
+  return url.href;
+}
+
 /** Opened without any calculator parameter (`utm_*` and the like do not count). */
 function isHomePage({ query }: ViewModel): boolean {
   const params = new URLSearchParams(query);
@@ -119,8 +153,11 @@ function createMetaUpdater(
   };
   return (model) => {
     const page = `${win.location.origin}${win.location.pathname}`;
-    const url = isHomePage(model) ? page : (shareUrl(model, page) ?? page);
+    const url = isHomePage(model) ? page : withoutAuthor(shareUrl(model, page) ?? page);
     write(doc, resultTexts(model) ?? generic, url);
+    const { state } = model.parsed;
+    const hasText = state?.title !== undefined || state?.desc !== undefined;
+    writeAuthor(doc, { title: state?.title, hasText });
   };
 }
 
