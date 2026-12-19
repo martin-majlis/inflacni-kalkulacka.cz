@@ -36,6 +36,8 @@ async function stepsOpened(page: Page): Promise<void> {
   await hasResult(page);
   const steps = page.locator('details.steps').filter({ visible: true });
   await steps.locator('> summary').click();
+  // The body is built on the (asynchronous) toggle event: only then are the rows there to count.
+  await expect(steps.locator('.steps__body > *').first()).toBeVisible();
   const row = steps.locator('.steps__item > summary').first();
   if ((await row.count()) > 0) {
     await row.click();
