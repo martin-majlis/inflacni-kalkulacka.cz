@@ -1,6 +1,7 @@
 name: Deploy beta
 
-# Runs on every push to main that changes the built site, so the beta (https://beta.inflacni-kalkulacka.cz/, alias /beta/) always shows the latest main.
+# Runs on every push to main that changes the built site, so the beta always shows the latest main
+# (https://beta.inflacni-kalkulacka.cz/, alias /beta/).
 # Manual run: Actions -> Deploy beta -> Run workflow (see docs/deploy.md).
 on:
   push:
