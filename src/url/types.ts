@@ -24,6 +24,8 @@ const PARAMS = [
   'target',
   'express',
   'view',
+  'title',
+  'desc',
   'data',
 ] as const;
 
@@ -35,6 +37,9 @@ interface CommonState {
   readonly express?: string;
   /** Undefined means the default `value`. */
   readonly view?: Exclude<View, 'value'>;
+  /** Optional name and description of the calculation, cleaned (`url/text`); undefined: none. */
+  readonly title?: string;
+  readonly desc?: string;
 }
 
 interface SingleState extends CommonState {

@@ -9,7 +9,16 @@ import type { AppState } from './types';
 
 /** `encodeURIComponent` that keeps `:` and `,`, which stay readable in `values` and `express`. */
 function encode(text: string): string {
-  return encodeURIComponent(text).replaceAll('%3A', ':').replaceAll('%2C', ',');
+  return (
+    encodeURIComponent(text)
+      .replaceAll('%3A', ':')
+      .replaceAll('%2C', ',')
+      // Left alone by `encodeURIComponent`, but they end or break a link in a text (4.5.7).
+      .replaceAll(
+        /['()!*]/gu,
+        (char) => `%${(char.codePointAt(0) ?? 0).toString(16).toUpperCase()}`,
+      )
+  );
 }
 
 type Pair = readonly [string, string];
@@ -45,6 +54,12 @@ function toCanonicalQuery(state: AppState): string {
   }
   if (state.view !== undefined) {
     pairs.push(['view', state.view]);
+  }
+  for (const name of ['title', 'desc'] as const) {
+    const text = state[name];
+    if (text !== undefined) {
+      pairs.push([name, text]);
+    }
   }
   pairs.push(['data', state.data]);
   return pairs.map(([name, value]) => `${name}=${encode(value)}`).join('&');

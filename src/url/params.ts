@@ -15,6 +15,7 @@ import type {
   ValuesItemError,
   View,
 } from './types';
+import { DESC_LIMIT, TITLE_LIMIT, cleanText } from './text';
 import { normaliseAmount } from './values';
 
 /** Documented values of `express` (use-cases 8): series, `eur`, `item:<id>`. */
@@ -116,6 +117,8 @@ interface Common {
   readonly seriesKnown: boolean;
   readonly express: string | undefined;
   readonly view: View;
+  readonly title: string | undefined;
+  readonly desc: string | undefined;
   readonly errors: readonly UrlError[];
 }
 
@@ -131,6 +134,8 @@ function parseCommon(query: Query, ctx: UrlContext): Common {
     seriesKnown,
     express,
     view: view.value,
+    title: cleanText(query.title, TITLE_LIMIT),
+    desc: cleanText(query.desc, DESC_LIMIT),
     errors: [
       ...(seriesKnown ? NO_ERRORS : [unknownValue('series', series)]),
       ...(express === undefined || EXPRESS.test(express)
@@ -157,6 +162,8 @@ function commonState(common: Common, ctx: UrlContext): CommonState {
     data: ctx.version.versionId,
     ...(common.express === undefined ? {} : { express: common.express }),
     ...(common.view === 'drawer' ? { view: 'drawer' } : {}),
+    ...(common.title === undefined ? {} : { title: common.title }),
+    ...(common.desc === undefined ? {} : { desc: common.desc }),
   };
 }
 

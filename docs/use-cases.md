@@ -199,10 +199,11 @@ Každá hodnota, která závisí na neoficiálních datech (prognóza / předpok
 2. Obsahuje **všechny vstupy relevantní pro daný `mode`** (UC-01: `value`, `year`, `target`; UC-02 a UC-04: `values`, `target`), i když se rovnají defaultu. Nic se neodvozuje z dnešního data.
 3. **Parametry s výchozí hodnotou se vynechávají:** `series` (default `cpi`), `view` (default `value`, Později), `express` (default žádný). Při čtení URL chybějící parametr = default.
 4. Parametry nerelevantní pro `mode` se do kanonické URL nezapisují (např. `value` v `mode=multi`).
-5. Pevné pořadí: `mode, series, value, values, year, target, express, view, data`.
+5. Pevné pořadí: `mode, series, value, values, year, target, express, view, title, desc, data`.
 6. Čísla s desetinnou tečkou, bez mezer, bez zbytečných nul (`1200.5`, ne `1200.50`).
 7. Jen ASCII; URL musí přežít vložení do Wordu, e-mailu, Slacku (nekončí znakem `.`, `)` apod.).
 8. Neznámé parametry (`utm_*`, `fbclid`, …) se do kanonické URL nepřenášejí.
+9. Volitelné `title` (název, nejvýše 80 znaků) a `desc` (popis, nejvýše 300 znaků) jsou text od autora odkazu: čtou se jako jeden řádek čistého textu (bílé znaky se sloučí, řídicí, bidi a neviditelné znaky se odstraní, delší text se ořízne), po vyčištění prázdné se vynechají a v kanonické URL jsou kódovány jako UTF-8 v procentovém zápisu (jen ASCII, pravidlo 7). Nikdy se nezobrazují jako text webu, vždy s popiskem „Popis od autora odkazu“.
 
 ## 5. Use casy
 
