@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createAuthorNotes } from '../../src/ui/author-note';
+import { citationOf } from '../../src/ui/citation-model';
 import { createMetaUpdater } from '../../src/ui/meta';
 import { createStore } from '../../src/ui/store';
 import type { ViewModel } from '../../src/ui/store';
@@ -95,6 +96,16 @@ async function head(query: string) {
 }
 const content = (doc: Document, selector: string): string | null | undefined =>
   doc.head.querySelector(selector)?.getAttribute('content');
+
+describe('citation of a link with an author text', () => {
+  it('says it is the author who wrote it', async () => {
+    const model = await modelOf(`${BASE}&title=Mzda%20babi%C4%8Dky`);
+
+    expect(citationOf(model, 'https://x.test/')?.text).toMatch(
+      /^Autor odkazu uvádí: název „Mzda babičky“\. /u,
+    );
+  });
+});
 
 describe('page head with an author text', () => {
   it('puts the title in the tab title only, never in description, og or canonical', async () => {

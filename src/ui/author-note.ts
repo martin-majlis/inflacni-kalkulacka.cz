@@ -4,27 +4,13 @@
  * visually apart from the texts of the site: nobody can pass them off as ours.
  */
 import { AUTHOR_LABEL } from '../texts/author';
+import { authorOf } from './citation-model';
 import { element } from './dom';
 import type { ViewModel } from './store';
 
 interface AuthorNote {
   readonly element: HTMLDivElement;
   readonly update: (model: ViewModel) => void;
-}
-
-/** The text of the link for the result on screen; undefined without a result or without text. */
-function authorTextOf({
-  parsed,
-  result,
-}: ViewModel):
-  { readonly title?: string | undefined; readonly desc?: string | undefined } | undefined {
-  const { state } = parsed;
-  if (state === undefined || result === undefined) {
-    return undefined;
-  }
-  return state.title === undefined && state.desc === undefined
-    ? undefined
-    : { title: state.title, desc: state.desc };
 }
 
 function createAuthorNote(): AuthorNote {
@@ -40,7 +26,7 @@ function createAuthorNote(): AuthorNote {
   return {
     element: root,
     update: (model) => {
-      const texts = authorTextOf(model);
+      const texts = authorOf(model);
       root.hidden = texts === undefined;
       // `textContent`: whatever the text holds is text, never markup.
       title.textContent = texts?.title ?? '';
@@ -63,4 +49,4 @@ function createAuthorNotes(): (model: ViewModel, scenario: HTMLElement) => void 
   };
 }
 
-export { createAuthorNote, createAuthorNotes, authorTextOf };
+export { createAuthorNotes };

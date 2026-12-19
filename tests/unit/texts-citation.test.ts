@@ -6,7 +6,7 @@ import { convertMulti } from '../../src/calc/multi';
 import { buildSeries } from '../../src/calc/series';
 import type { SeriesFile } from '../../src/data/types';
 import { buildCitation } from '../../src/texts/citation';
-import type { CitationSubject } from '../../src/texts/citation';
+import type { AuthorText, CitationSubject } from '../../src/texts/citation';
 
 const URL = 'https://inflacni-kalkulacka.cz/?mode=single&value=1000&data=2026-12-14';
 
@@ -87,8 +87,13 @@ const real = (a: number, b: number, file = CPI): CitationSubject => ({
 
 const spaced = (value: string): string => value.replaceAll('\u00A0', ' ');
 
-const cite = (subject: CitationSubject, series = CPI) => {
-  const citation = buildCitation(subject, { series, url: URL, published: '14. 12. 2026' });
+const cite = (subject: CitationSubject, series = CPI, author?: AuthorText) => {
+  const citation = buildCitation(subject, {
+    series,
+    url: URL,
+    published: '14. 12. 2026',
+    ...(author === undefined ? {} : { author }),
+  });
   return { ...citation, plain: spaced(citation.text), short: spaced(citation.short) };
 };
 
@@ -167,5 +172,37 @@ describe('citation', () => {
     expect(texts[1]?.plain).toContain(
       'odpovídají vzhledem k růstu průměrné mzdy částce 5 000 Kč v roce 2025.',
     );
+  });
+});
+
+describe('citation with the text of the link author (UC-13)', () => {
+  const subject = single(1000, [2024, 2025]);
+
+  it('says what the author wrote as theirs, before the sentence', () => {
+    const { plain } = cite(subject, CPI, { title: 'Důchod v roce 2010', desc: 'Hrubý, bez daní' });
+
+    expect(plain).toMatch(
+      /^Autor odkazu uvádí: název „Důchod v roce 2010“, popis „Hrubý, bez daní“\. 1 000 Kč z roku 2024 odpovídá/u,
+    );
+  });
+
+  it('names a title alone and a description alone', () => {
+    expect(cite(subject, CPI, { title: 'A' }).plain).toMatch(
+      /^Autor odkazu uvádí: název „A“\. 1 /u,
+    );
+    expect(cite(subject, CPI, { desc: 'B' }).plain).toMatch(/^Autor odkazu uvádí: popis „B“\. 1 /u);
+  });
+
+  it('is unchanged without a text, and the short citation never has it', () => {
+    expect(cite(subject, CPI, {}).plain).toBe(cite(subject).plain);
+    expect(cite(subject, CPI, { title: 'A' }).short).toBe(cite(subject).short);
+  });
+
+  it('escapes markup in the HTML and keeps it as it is in the plain text', () => {
+    const { html, plain } = cite(subject, CPI, { title: '<img src=x onerror=alert(1)>&"' });
+
+    expect(html).not.toContain('<img');
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;&amp;&quot;');
+    expect(plain).toContain('<img src=x onerror=alert(1)>&"');
   });
 });
