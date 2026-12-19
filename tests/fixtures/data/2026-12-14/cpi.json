@@ -12,7 +12,7 @@
     "dataset": "CEN0101H",
     "url": "https://data.csu.gov.cz/opendata/sady/CEN0101H",
     "retrieved": "2026-12-14",
-    "license": "CC BY 4.0, podmínky ČSÚ: https://csu.gov.cz/podminky_pro_vyuzivani_a_dalsi_zverejnovani_statistickych_udaju_csu; hodnoty prognózy: Zdroj: ČNB"
+    "license": "viz Metodika"
   },
   "first_year": 1993,
   "last_final_year": 2025,
