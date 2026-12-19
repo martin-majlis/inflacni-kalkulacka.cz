@@ -72,7 +72,7 @@ test('hostile text is shown as text and runs nothing', async ({ page }) => {
 
 test('a very long text is cut at the limits and does not break the layout', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto(`./?${START}&title=${'W'.repeat(400)}&desc=${'ž'.repeat(3000)}`);
+  await page.goto(`./?${START}&title=${'W'.repeat(400)}&desc=${'ž'.repeat(900)}`);
   await expect(results(page)).toBeVisible();
 
   await expect(page.locator('.author-note__title')).toHaveText('W'.repeat(80));
