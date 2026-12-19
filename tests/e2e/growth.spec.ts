@@ -68,6 +68,12 @@ async function recordCanvasTexts(page: Page): Promise<void> {
   });
 }
 
+function axisOf(drawn: readonly Drawn[]): string[] {
+  // Both bars are converted, so each line under them is painted twice; the last frame counts.
+  const lines = new Set(drawn.map(({ text }) => text).filter((text) => /2020|^v cen/u.test(text)));
+  return [...lines].filter((text) => !text.startsWith('Reálná'));
+}
+
 test('the axis labels of the two bars stay apart at 320 px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await recordCanvasTexts(page);
@@ -76,11 +82,11 @@ test('the axis labels of the two bars stay apart at 320 px', async ({ page }) =>
   await expect(results(page)).toBeVisible();
   await chartDrawn(page);
 
-  const drawn = await page.evaluate<Drawn[]>('drawnTexts');
-  // Both bars are converted, so each line under them is painted twice; the last frame counts.
-  const lines = new Set(drawn.map(({ text }) => text).filter((text) => /2020|^v cen/u.test(text)));
-  const axis = [...lines].filter((text) => !text.startsWith('Reálná'));
-  expect(axis.length).toBeGreaterThan(0);
+  // The canvas is sized before it is painted, so wait for the axis texts themselves.
+  const drawnNow = (): Promise<Drawn[]> => page.evaluate<Drawn[]>('drawnTexts');
+  await expect.poll(async () => axisOf(await drawnNow()).length).toBeGreaterThan(0);
+  const drawn = await drawnNow();
+  const axis = axisOf(drawn);
   for (const line of axis) {
     const [first, second] = drawn.filter(({ text }) => text === line).slice(-2);
     expect(first?.right, `"${line}" of the two bars`).toBeLessThan(second?.left ?? 0);
