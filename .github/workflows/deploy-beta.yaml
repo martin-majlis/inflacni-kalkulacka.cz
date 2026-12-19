@@ -1,6 +1,6 @@
 name: Deploy beta
 
-# Runs on every push to main that changes the built site, so /beta/ always shows the latest main.
+# Runs on every push to main that changes the built site, so the beta (https://beta.inflacni-kalkulacka.cz/, alias /beta/) always shows the latest main.
 # Manual run: Actions -> Deploy beta -> Run workflow (see docs/deploy.md).
 on:
   push:
@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   deploy-beta:
-    name: Build and upload to /beta/
+    name: Build and upload to the beta
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -58,7 +58,7 @@ jobs:
           cp -r dist-styleguide/. dist/styleguide/
           # Vite copies public/ into every build; the app already has data/ and robots.txt.
           rm -rf dist/styleguide/data dist/styleguide/robots.txt dist/styleguide/sitemap.xml
-          # /beta/styleguide/ must open without a file name (nginx index.html).
+          # beta/styleguide/ must open without a file name (nginx index.html).
           cp dist-styleguide/styleguide.html dist/styleguide/index.html
       - name: Check dist/ before upload
         run: |
@@ -92,3 +92,6 @@ jobs:
           local-dir: ./dist/data/
           server-dir: /inflacni-kalkulacka.cz/www/beta/data/
           state-name: .ftp-deploy-sync-state-data.json
+      # Read-only, one pass, on the beta subdomain (no limit_req there, unlike the /beta/ alias).
+      - name: Smoke test the deployed beta
+        run: scripts/ci/beta-smoke.sh https://beta.inflacni-kalkulacka.cz/

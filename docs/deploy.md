@@ -9,7 +9,7 @@ tento dokument nemění (vhost a cache hlavičky řeší úkoly nginx, viz `arch
 | Workflow                             | Kdy běží                         | Co dělá                                                       |
 | ------------------------------------ | -------------------------------- | ------------------------------------------------------------- |
 | `.github/workflows/deploy.yaml`      | push do `main`                   | dnes nahraje `./www/` (PHP) do `/inflacni-kalkulacka.cz/www/` |
-| `.github/workflows/deploy-beta.yaml` | push do `main` měnící web, ručně | build `dist/` + styleguide, upload do `.../www/beta/`         |
+| `.github/workflows/deploy-beta.yaml` | push do `main` měnící web, ručně | build `dist/` + styleguide, upload do `.../www/beta/`, smoke  |
 
 ## Tajemství (repository secrets)
 
@@ -17,6 +17,10 @@ tento dokument nemění (vhost a cache hlavičky řeší úkoly nginx, viz `arch
 Stejná tajemství používá `deploy.yaml`, beta workflow je jen znovupoužívá. Bez nich upload selže.
 
 ## Nasazení bety
+
+Adresa bety: **<https://beta.inflacni-kalkulacka.cz/>** (kořen subdomény, vhost čte `www/beta/`).
+Stará cesta `https://inflacni-kalkulacka.cz/beta/` obsluhuje stejné soubory a platí dál (alias),
+ale má `limit_req` (HTTP 503 při rychlém sledu požadavků), proto se ověřuje na subdoméně.
 
 Automaticky po každém pushi (merge PR) do `main`, který mění web: `index.html`, `styleguide.html`,
 `src/**`, `public/**`, konfigurace buildu (`vite.config.ts`, `tsconfig.json`, `package*.json`, `.nvmrc`)
@@ -29,10 +33,14 @@ gh workflow run deploy-beta.yaml
 gh run watch
 ```
 
+Po uploadu workflow spustí `scripts/ci/beta-smoke.sh` (jen čtení, jeden průchod, asi 12 požadavků:
+HTML, `noindex`, žádný statický canonical, assets, manifest, `version.json` všech verzí dat a soubory
+řad poslední verze). Lze spustit i ručně: `scripts/ci/beta-smoke.sh [url]`.
+
 Workflow: `npm ci`, `BETA=1 npm run build` (do `index.html` přidá `noindex`), `BETA=1 npm run build:styleguide`
 (výstup se zkopíruje do `dist/styleguide/` bez duplicitního `data/` a `robots.txt`), kontrola výstupu a FTP upload `./dist/` do
 `/inflacni-kalkulacka.cz/www/beta/`. Vite používá `base: './'`, takže relativní cesty fungují
-v `/beta/` i `/beta/styleguide/`. Styleguide má `index.html` (adresář `/beta/styleguide/` se otevře
+na kořeni subdomény i v `/beta/`. Styleguide má `index.html` (adresář `styleguide/` se otevře
 bez názvu souboru) a zároveň zůstává `styleguide.html` kvůli odkazu v hlavičce.
 
 ### Ochrana `data/**`
@@ -47,16 +55,14 @@ jsou neměnné a v repu se nemažou, takže se v praxi nemaže nic. Akce nemá v
 ## Ověření
 
 ```bash
-curl -sI https://inflacni-kalkulacka.cz/beta/ | head -20
-curl -s https://inflacni-kalkulacka.cz/beta/ | grep -i 'name="robots"'
-curl -sI https://inflacni-kalkulacka.cz/beta/data/manifest.json | head -1
-curl -sI https://inflacni-kalkulacka.cz/beta/styleguide/ | head -1
-curl -sI https://inflacni-kalkulacka.cz/beta/metodika/ | head -1   # až bude stránka (MVP-2)
+scripts/ci/beta-smoke.sh https://beta.inflacni-kalkulacka.cz/
+curl -sI https://beta.inflacni-kalkulacka.cz/ | head -20
+curl -sI https://beta.inflacni-kalkulacka.cz/styleguide/ | head -1
+curl -sI https://beta.inflacni-kalkulacka.cz/metodika/ | head -1   # až bude stránka (MVP-2)
 ```
 
 Očekává se `200`, `noindex` a v prohlížeči `/beta/styleguide/` ukazuje design systém.
-Ověřit je potřeba také, že nginx vrací statické soubory podadresáře `/beta/` (vhost má PHP
-`location`, statické soubory by ale měl obsloužit) a že adresář s lomítkem na konci funguje.
+Alias `/beta/` na hlavní doméně funguje stejně (`curl -sI https://inflacni-kalkulacka.cz/beta/`).
 Plné ověření s reálnou aplikací (data, base path) dělá úkol Beta smoke (IKA-52).
 
 ## Ověření bety s aplikací (IKA-52, 2026-12-14)
@@ -82,7 +88,11 @@ zůstane „Kalkulačka se připravuje“. Jedno načtení (asi 10 požadavků) 
 je potřeba limit pro statické soubory zkontrolovat ve vhostu (repo `sre-taking-care-of-servers`,
 úkol nginx).
 
-## Cloudflare cache (nutné pro /beta/)
+## Cloudflare cache (jen pro alias /beta/)
+
+Od IKA-108 běží beta na subdoméně `beta.inflacni-kalkulacka.cz`, na kterou se pravidlo hlavní domény
+nevztahuje (ověřeno 2026-12-19: `cf-cache-status: DYNAMIC`, `cache-control: no-cache`), takže
+pravidlo níže už pro beta není potřeba; týká se jen aliasu `/beta/` na hlavní doméně.
 
 Zjištěno 2026-12-14: `/` vrací `cf-cache-status: HIT` s `age` zhruba 15 dní a
 `cache-control: max-age=86400`, tedy Cloudflare cachuje i HTML (pravděpodobně Cache Everything /
@@ -99,6 +109,14 @@ Ověření (očekává se `DYNAMIC` nebo `BYPASS`, ne `HIT`):
 ```bash
 curl -sI https://inflacni-kalkulacka.cz/beta/ | grep -i cf-cache-status
 ```
+
+## Beta na subdoméně (IKA-108, 2026-12-19)
+
+Smoke test proti `https://beta.inflacni-kalkulacka.cz/` (jeden průchod) prošel: HTML 200 s
+`noindex` a bez statického canonicalu, assets (`./assets/*`, `favicon.svg`) 200, `data/manifest.json`
+s verzemi `2026-12-14` (`cpi`) a `2026-12-15` (`cpi`, `wage`), jejich `version.json` a soubory řad 200. Build s `base: './'` na kořeni subdomény funguje beze změny; JS doplní canonical
+`origin + pathname`, tedy `https://beta.inflacni-kalkulacka.cz/`. Indexace bety nevadí
+(rozhodnutí vlastníka), `robots.txt` se nemění.
 
 ## Cutover (IKA-25)
 
