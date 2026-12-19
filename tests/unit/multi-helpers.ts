@@ -83,6 +83,7 @@ const AC_021 = `?mode=multi&values=2000-2026:1000&target=2026&data=${V0}`;
 
 export {
   V0,
+  cpi,
   loader,
   setup,
   find,

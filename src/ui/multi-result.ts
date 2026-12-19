@@ -12,6 +12,7 @@ import { multiChartView } from './multi-chart-data';
 import type { ChartSeries } from './multi-chart-data';
 import type { MultiRowView, MultiView } from './multi-model';
 import { announcer } from './single-result';
+import { createSteps, multiSteps } from './steps';
 
 const INVALID = 'Po opravě zadání se tady ukáže výsledek.';
 const TAGS: Readonly<Record<ValueStatus, string>> = {
@@ -188,12 +189,21 @@ function createMultiResult(onRow: OnRow): MultiResultPanel {
   const explanation = element('section', 'explain');
   const explanationText = element('p');
   explanation.append(element('h2', 'explain__title', 'Co to znamená'), explanationText);
+  const steps = createSteps();
   const live = element('p', 'visually-hidden');
   live.setAttribute('role', 'status');
   const announce = announcer(live);
   const root = element('div', 'multi-result stack');
   // The share buttons go between the chart and the table.
-  root.append(card.element, invalid, chart.element, table.element, explanation, live);
+  root.append(
+    card.element,
+    invalid,
+    chart.element,
+    table.element,
+    explanation,
+    steps.element,
+    live,
+  );
 
   return {
     element: root,
@@ -208,6 +218,7 @@ function createMultiResult(onRow: OnRow): MultiResultPanel {
         table.fill(view, series.terms);
         explanationText.textContent = view.texts.explanation;
       }
+      steps.show(view === undefined ? undefined : multiSteps(view.file, view.result, view.target));
       announce(view === undefined ? '' : `${view.texts.headline}. ${view.texts.sentence}`);
     },
   };

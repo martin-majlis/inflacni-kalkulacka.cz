@@ -4,6 +4,8 @@
  */
 import { inYearHeading } from '../texts/series';
 import { element } from './dom';
+import { createSteps, singleSteps } from './steps';
+import type { StepsView } from './steps';
 import type { SingleView } from './single-model';
 
 /** Silence after the last change before the result is read out. */
@@ -106,21 +108,28 @@ interface Explained {
   };
 }
 
+interface Around<TView> {
+  /** Goes between the card and the explanation: the chart, later the table. */
+  readonly between: readonly HTMLElement[];
+  readonly stepsOf: (view: TView) => StepsView;
+}
+
 /** The card (or the note on errors), what `between` holds, the explanation and the announcement. */
 function resultPanel<TView extends Explained>(
   parts: Card,
   fill: (view: TView) => void,
-  between: readonly HTMLElement[],
+  { between, stepsOf }: Around<TView>,
 ): { readonly element: HTMLDivElement; readonly show: (view: TView | undefined) => void } {
   const invalid = element('p', 'panel muted', INVALID);
   const explanation = element('section', 'explain');
   const explanationText = element('p');
   explanation.append(element('h2', 'explain__title', 'Co to znamená'), explanationText);
+  const steps = createSteps();
   const live = element('p', 'visually-hidden');
   live.setAttribute('role', 'status');
   const announce = announcer(live);
   const root = element('div', 'single-result stack');
-  root.append(parts.card, invalid, ...between, explanation, live);
+  root.append(parts.card, invalid, ...between, explanation, steps.element, live);
 
   return {
     element: root,
@@ -128,6 +137,7 @@ function resultPanel<TView extends Explained>(
       parts.card.hidden = view === undefined;
       invalid.hidden = view !== undefined;
       explanation.hidden = (view?.texts.explanation ?? null) === null;
+      steps.show(view === undefined ? undefined : stepsOf(view));
       if (view !== undefined) {
         fill(view);
         explanationText.textContent = view.texts.explanation;
@@ -145,7 +155,7 @@ function createResultPanel(...between: readonly HTMLElement[]): ResultPanel {
     ({ target, terms, texts, comparison }) => {
       fillCard(parts, { ...texts, comparison, label: inYearHeading(terms, target) });
     },
-    between,
+    { between, stepsOf: ({ file, request }) => singleSteps(file, request) },
   );
 }
 

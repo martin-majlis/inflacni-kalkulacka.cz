@@ -62,6 +62,8 @@ interface MultiView {
   readonly nominalSum: number;
   readonly realSum: number;
   readonly rows: readonly MultiRowView[];
+  readonly file: SeriesFile;
+  readonly result: MultiResult;
 }
 
 interface MultiMessages {
@@ -143,6 +145,8 @@ function multiView(model: ViewModel): MultiView | undefined {
     texts,
     nominalSum: sums.nominalSum,
     realSum: sums.realSum,
+    file,
+    result: sums,
     rows: sums.rows.map(({ year, nominal, k, real, estimates }) => ({
       year,
       nominal,

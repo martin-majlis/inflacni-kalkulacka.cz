@@ -36,6 +36,9 @@ interface SingleView {
   /** By consumer prices; null for CPI itself (UC-07). */
   readonly comparison: string | null;
   readonly table: SingleTableView;
+  /** What the section "Jak jsme to spočítali" is built from. */
+  readonly file: SeriesFile;
+  readonly request: SingleRequest;
 }
 
 /** The series of the query; consumer prices when it is unknown, so that the form has years. */
@@ -122,6 +125,8 @@ function singleView(model: ViewModel): SingleView | undefined {
     chart,
     comparison,
     table: singleTableView(file, request),
+    file,
+    request,
   };
 }
 

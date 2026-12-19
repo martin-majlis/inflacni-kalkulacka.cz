@@ -9,7 +9,7 @@ import { multiView } from '../../src/ui/multi-model';
 import type { MultiRowView, MultiView } from '../../src/ui/multi-model';
 import { createStore } from '../../src/ui/store';
 import type { ViewModel } from '../../src/ui/store';
-import { V0, loader } from './multi-helpers';
+import { V0, cpi, loader } from './multi-helpers';
 import { defined } from './url-helpers';
 
 const row = (
@@ -30,6 +30,15 @@ const VIEW: MultiView = {
   nominalSum: 300,
   realSum: 600,
   rows: [row(2000, 100), row(2002, 200, ['forecast'])],
+  file: cpi,
+  result: {
+    nominalSum: 300,
+    realSum: 600,
+    diffPct: 100,
+    rows: [],
+    hasForecast: false,
+    forecastYears: [],
+  },
   texts: {
     headline: '600 Kč',
     sentence: 'Věta.',

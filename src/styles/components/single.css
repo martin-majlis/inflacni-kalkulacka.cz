@@ -97,3 +97,104 @@
     padding: var(--space-4);
   }
 }
+
+/* "Jak jsme to spočítali": a native details, closed by default; open in print. */
+.calc__grid > .single-result {
+  min-width: 0;
+}
+
+.steps {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.steps > summary,
+.steps__item > summary {
+  cursor: pointer;
+  font-weight: var(--weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.steps > summary:focus-visible,
+.steps__item > summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.steps__body {
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.steps .steps__table th,
+.steps .steps__table td {
+  /* Narrow cells, so that four columns usually fit; if not, the wrapper scrolls (and takes focus). */
+  padding-inline: var(--space-1);
+  white-space: normal;
+}
+
+.steps .steps__table tbody th {
+  white-space: nowrap;
+}
+
+.steps .steps__table tfoot th,
+.steps .steps__table tfoot td {
+  font-weight: var(--weight-bold);
+}
+
+.steps__table .tag {
+  /* Under the year: the first column stays narrow. */
+  display: block;
+  width: fit-content;
+}
+
+.steps__print-only {
+  display: none;
+}
+
+.steps__line {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.steps__items {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.steps__item {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.steps__item-body {
+  margin-top: var(--space-2);
+}
+
+.steps__note {
+  font-size: var(--text-sm);
+}
+
+@media print {
+  .steps__print-only {
+    display: block;
+  }
+
+  .steps {
+    break-inside: auto;
+    border: 0;
+  }
+
+  .steps .table-wrap {
+    overflow: visible;
+    border: 0;
+  }
+
+  .steps tr {
+    break-inside: avoid;
+  }
+}
