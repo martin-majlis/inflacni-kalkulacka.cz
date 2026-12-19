@@ -31,6 +31,18 @@ async function tableWithRowError(page: Page): Promise<void> {
   await expect(page.locator('.multi-row__error').nth(2)).toContainText('Řádek 3');
 }
 
+/** Opens the section "Jak jsme to spočítali" (and the first row of the multi scenario). */
+async function stepsOpened(page: Page): Promise<void> {
+  await hasResult(page);
+  const steps = page.locator('details.steps').filter({ visible: true });
+  await steps.locator('> summary').click();
+  const row = steps.locator('.steps__item > summary').first();
+  if ((await row.count()) > 0) {
+    await row.click();
+  }
+  await expect(steps.locator('table').first()).toBeVisible();
+}
+
 const STATES: readonly State[] = [
   {
     name: 'single',
@@ -76,6 +88,26 @@ const STATES: readonly State[] = [
     name: 'real change by another series',
     query: 'mode=growth&series=wage&values=2000:1000,2025:3000&target=2025&data=2026-12-20',
     arrive: hasResult,
+  },
+  {
+    name: 'single, how it was calculated, with forecast',
+    query: `mode=single&value=1000&year=2000&target=2033&data=${V0_ID}`,
+    arrive: stepsOpened,
+  },
+  {
+    name: 'multi, how it was calculated, one row opened',
+    query: `mode=multi&values=2000-2026:1000&target=2026&data=${V0_ID}`,
+    arrive: stepsOpened,
+  },
+  {
+    name: 'real change, how it was calculated',
+    query: `mode=growth&values=2015:30000,2025:46000&target=2025&data=${V0_ID}`,
+    arrive: stepsOpened,
+  },
+  {
+    name: 'one amount by another series, how it was calculated',
+    query: 'mode=single&series=wage&value=1000&year=2000&target=2025&data=2026-12-20',
+    arrive: stepsOpened,
   },
   { name: 'real change, errors', query: 'mode=growth&values=2015:abc,1800:1', arrive: hasErrors },
   { name: 'UC-12, errors at the fields', query: 'year=abc&value=xyz', arrive: hasErrors },

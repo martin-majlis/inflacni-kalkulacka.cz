@@ -15,6 +15,7 @@ import { growthChartView } from './growth-chart-data';
 import type { GrowthChartView } from './growth-chart-data';
 import { comparisonOf, pricesOfPair } from './comparison-model';
 import { seriesFile } from './single-model';
+import type { SingleView } from './single-model';
 import type { ViewModel } from './store';
 
 /** One value of the form, as written in the URL: both may be invalid texts. */
@@ -47,6 +48,8 @@ interface GrowthView {
   /** By consumer prices; null for CPI itself (UC-07). */
   readonly comparison: string | null;
   readonly chart: GrowthChartView;
+  readonly file: SingleView['file'];
+  readonly result: GrowthResult;
 }
 
 interface GrowthMessages {
@@ -136,6 +139,8 @@ function growthView(model: ViewModel): GrowthView | undefined {
     label: `${name} ${years}`,
     texts,
     comparison: compared?.text ?? null,
+    file,
+    result,
     chart: growthChartView(file, result, { target, description: texts.sentence, prices }),
   };
 }
