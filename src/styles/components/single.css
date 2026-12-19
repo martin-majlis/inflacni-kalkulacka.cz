@@ -130,8 +130,8 @@
 
 .steps .steps__table th,
 .steps .steps__table td {
-  /* Four short columns fit 320 px; the header wraps. */
-  padding-inline: var(--space-2);
+  /* Narrow cells, so that four columns usually fit; if not, the wrapper scrolls (and takes focus). */
+  padding-inline: var(--space-1);
   white-space: normal;
 }
 
@@ -145,7 +145,13 @@
 }
 
 .steps__table .tag {
-  margin-left: var(--space-1);
+  /* Under the year: the first column stays narrow. */
+  display: block;
+  width: fit-content;
+}
+
+.steps__print-only {
+  display: none;
 }
 
 .steps__line {
@@ -174,6 +180,10 @@
 }
 
 @media print {
+  .steps__print-only {
+    display: block;
+  }
+
   .steps {
     break-inside: auto;
     border: 0;

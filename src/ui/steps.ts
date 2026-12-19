@@ -3,7 +3,7 @@
  * keyboard and screen readers work without script. The body is built when it is opened, and a
  * printed page has it open. The state is not in the URL.
  */
-import { METHODOLOGY_LABEL, METHODOLOGY_URL, SUMMARY } from '../texts/steps';
+import { METHODOLOGY_LABEL, METHODOLOGY_URL, PRINT_NOTE, SUMMARY } from '../texts/steps';
 import { element } from './dom';
 import type { StepsBlock, StepsTableView, StepsView } from './steps-model';
 
@@ -51,14 +51,17 @@ function tableOf({ caption, head, rows, foot }: StepsTableView): HTMLElement {
     footer.append(row);
     table.append(footer);
   }
-  const wrap = element('div', 'table-wrap');
+  // Scrolls on its own when the columns do not fit, so the keyboard has to reach it.
+  const wrap = element('section', 'table-wrap');
+  wrap.tabIndex = 0;
+  wrap.setAttribute('aria-label', caption);
   wrap.append(table);
   return wrap;
 }
 
 function blockOf({ title, table, lines }: StepsBlock): HTMLElement {
   const root = element('div', 'steps__block stack');
-  if (title !== null) {
+  if (title !== null && table === null) {
     root.append(element('h4', 'steps__subtitle', title));
   }
   if (table !== null) {
@@ -100,6 +103,7 @@ function bodyOf({ intro, blocks, items, notes }: StepsView): HTMLElement[] {
     ...blocks.map((block) => blockOf(block)),
     ...(items.length > 0 ? [rows] : []),
     ...notes.map((text) => element('p', 'steps__note', text)),
+    ...(items.length > 0 ? [element('p', 'steps__note steps__print-only', PRINT_NOTE)] : []),
     more,
   ];
 }

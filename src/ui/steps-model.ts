@@ -2,7 +2,6 @@
  * What the section "Jak jsme to spočítali" shows (IKA-96). Built from the same `Series` and the
  * same `coefficient` as the result, so the chain cannot disagree with it. No DOM here.
  */
-import { coefficient } from '../calc/convert';
 import type { GrowthResult } from '../calc/growth';
 import type { MultiResult, MultiRow } from '../calc/multi';
 import { buildSeries } from '../calc/series';
@@ -12,6 +11,7 @@ import type { Steps } from '../calc/steps';
 import type { SeriesFile, ValueStatus } from '../data/types';
 import { fmtCoef, fmtFactor, fmtKc, fmtKcDecimal, fmtPercent } from '../format/number';
 import {
+  coefficientFor,
   coefficientLine,
   FORECAST_NOTE,
   formulaOf,
@@ -64,17 +64,27 @@ interface StepsView {
 const roleOf = (year: number, { from, to }: Steps): string =>
   [...(year === from ? [SOURCE_YEAR] : []), ...(year === to ? [TARGET_YEAR] : [])].join(', ');
 
-function rateRows({ base, years }: Steps): StepsTableView['rows'] {
-  return years.map(({ year, status, changePct, factor, level }) => ({
-    cells: [
-      String(year),
-      fmtPercentChange(changePct),
-      fmtFactor(factor),
-      fmtCoef(level / base.level),
-    ],
-    tag: STATUS_TAGS[status],
-    role: '',
-  }));
+function rateRows(steps: Steps): StepsTableView['rows'] {
+  const { base, years } = steps;
+  // The first year is where the product starts: it has no rate of its own in the chain.
+  const first: StepsRowView = {
+    cells: [String(base.year), '–', '–', fmtCoef(1)],
+    tag: STATUS_TAGS[base.status],
+    role: roleOf(base.year, steps),
+  };
+  return [
+    first,
+    ...years.map(({ year, status, changePct, factor, level }) => ({
+      cells: [
+        String(year),
+        fmtPercentChange(changePct),
+        fmtFactor(factor),
+        fmtCoef(level / base.level),
+      ],
+      tag: STATUS_TAGS[status],
+      role: roleOf(year, steps),
+    })),
+  ];
 }
 
 function levelRows(steps: Steps): StepsTableView['rows'] {
@@ -145,7 +155,7 @@ function multiItem({ file, series, target }: Context, row: MultiRow): StepsItem 
     ? 'assumption'
     : (row.estimates[0] ?? 'final');
   return {
-    summary: `${row.year}: ${fmtKc(row.nominal)} × ${fmtCoef(row.k).replace('×', '')} = ${fmtKc(row.real)}`,
+    summary: `${row.year}: ${fmtKc(row.nominal)} × ${coefficientFor(row.k, row.nominal)} = ${fmtKc(row.real)}`,
     tag: STATUS_TAGS[status],
     block: () => {
       const steps = conversionSteps(series, row.year, target);
@@ -177,10 +187,9 @@ const percentLine = (label: string, formula: string, value: number | null): stri
 function growthSteps(file: SeriesFile, result: GrowthResult, target: number): StepsView {
   const series = seriesOf(file);
   const { a, b } = result;
-  const steps = conversionSteps(series, a.year, b.year);
-  const kb = coefficient(series, a.year, b.year);
-  const ka = coefficient(series, a.year, target);
-  const kt = coefficient(series, b.year, target);
+  const between = conversionSteps(series, a.year, b.year);
+  const intoA = conversionSteps(series, a.year, target);
+  const intoB = conversionSteps(series, b.year, target);
   const percents = result.hasPercent
     ? [
         percentLine(
@@ -190,30 +199,32 @@ function growthSteps(file: SeriesFile, result: GrowthResult, target: number): St
         ),
         percentLine(
           'Reálná změna',
-          `${amounts(b.amount)} / (${amounts(a.amount)} × ${fmtCoef(kb).replace('×', '')}) − 1`,
+          `${amounts(b.amount)} / (${amounts(a.amount)} × ${coefficientFor(between.k, a.amount)}) − 1`,
           result.realPct,
         ),
       ]
     : ['Procenta se neuvádějí, protože hodnota A není kladná.'];
+  const into = (steps: Steps, label: string, amount: number): StepsBlock => {
+    const block = chainBlock(file, steps, `${label} do roku ${target}`);
+    return { ...block, lines: [...block.lines, resultLine(amount, steps.k)] };
+  };
+  const shown = [between, intoA, intoB];
   return {
     intro: [
       formulaOf(file),
       `Reálná změna porovnává B s hodnotou A přepočtenou do roku ${b.year} koeficientem k(${a.year} → ${b.year}).`,
     ],
     blocks: [
-      chainBlock(file, steps, null),
-      {
-        title: null,
-        table: null,
-        lines: [
-          ...percents,
-          `A přepočtené do roku ${target}: ${resultLine(a.amount, ka)}`,
-          `B přepočtené do roku ${target}: ${resultLine(b.amount, kt)}`,
-        ],
-      },
+      chainBlock(file, between, null),
+      { title: null, table: null, lines: percents },
+      into(intoA, `A (${a.year})`, a.amount),
+      into(intoB, `B (${b.year})`, b.amount),
     ],
     items: [],
-    notes: [...(result.hasForecast ? [FORECAST_NOTE] : []), ROUNDING_NOTE],
+    notes: [
+      ...(shown.some((steps) => hasEstimate(steps, series)) ? [FORECAST_NOTE] : []),
+      ROUNDING_NOTE,
+    ],
   };
 }
 

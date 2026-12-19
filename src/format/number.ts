@@ -84,6 +84,11 @@ function fmtCoef(value: number): string {
   return withSign(toFixed(value, 3), '×');
 }
 
+/** A number with the given decimals and no unit: `2,14498`. */
+function fmtDigits(value: number, decimals: number): string {
+  return withSign(toFixed(value, decimals), '');
+}
+
 /** One step of a chain, at least three decimals: `1,026`, `0,985`, `1,0265`. */
 function fmtFactor(value: number): string {
   const { negative, text } = toFixed(value, 4);
@@ -137,6 +142,7 @@ function fmtShort(value: number): string {
 export {
   fmtAmountInput,
   fmtCoef,
+  fmtDigits,
   fmtFactor,
   fmtKc,
   fmtKcDecimal,

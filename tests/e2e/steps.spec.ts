@@ -22,7 +22,7 @@ test('is closed by default and opens by the keyboard without changing the URL', 
   await page.keyboard.press('Enter');
 
   await expect(steps(page)).toHaveJSProperty('open', true);
-  await expect(steps(page).locator('tbody tr')).toHaveCount(25);
+  await expect(steps(page).locator('tbody tr')).toHaveCount(26);
   expect(queryOf(page)).toBe(SINGLE);
 
   await page.keyboard.press('Enter');
@@ -45,7 +45,7 @@ test('stays open when the input changes and follows the new result', async ({ pa
   await page.locator('#single-year').selectOption('2020');
 
   await expect(steps(page)).toHaveJSProperty('open', true);
-  await expect(steps(page).locator('tbody tr')).toHaveCount(5);
+  await expect(steps(page).locator('tbody tr')).toHaveCount(6);
 });
 
 test('a level series shows the values of the series', async ({ page }) => {
@@ -64,7 +64,7 @@ test('is open in print', async ({ page }) => {
     window.dispatchEvent(new Event('beforeprint'));
   });
 
-  await expect(steps(page).locator('tbody tr')).toHaveCount(25);
+  await expect(steps(page).locator('tbody tr')).toHaveCount(26);
 
   await page.evaluate(() => {
     window.dispatchEvent(new Event('afterprint'));

@@ -4,17 +4,21 @@
  */
 import type { Steps } from '../calc/steps';
 import type { SeriesFile } from '../data/types';
-import { fmtAmountInput, fmtCoef, fmtKc, fmtKcDecimal } from '../format/number';
+import { fmtAmountInput, fmtCoef, fmtDigits, fmtKc, fmtKcDecimal } from '../format/number';
 import { fmtPercentChange } from './table';
 
 const SUMMARY = 'Jak jsme to spočítali';
 const METHODOLOGY_LABEL = 'Podrobnosti v Metodice';
-const METHODOLOGY_URL = '/metodika/';
+/** Relative, so that it stays inside the alias /beta/. */
+const METHODOLOGY_URL = './metodika/';
+const MAX_DECIMALS = 10;
 const YEAR_HEADING = 'Rok';
 const FORECAST_NOTE =
   'Řádky označené „prognóza“ nebo „odhad“ nejsou oficiální data. Výsledek na nich závisí, proto je také jen odhadem.';
 const ROUNDING_NOTE =
-  'Počítá se v plné přesnosti, zaokrouhluje se až při zobrazení: částky na celé koruny, koeficient na tři desetinná místa. Mezivýsledky v tabulce jsou zaokrouhlené jen pro čtení.';
+  'Počítá se v plné přesnosti, zaokrouhluje se až při zobrazení: částky na celé koruny, koeficient na tři desetinná místa. Hodnoty v tabulce jsou zaokrouhlené jen pro čtení. V řádku s násobením je koeficient uveden na tolik míst, aby součin vyšel na haléře (úplná hodnota má ještě další místa).';
+const PRINT_NOTE =
+  'Při tisku zůstávají řádky jednotlivých let sbalené, jejich částky jsou v nadpisech řádků.';
 
 /** The coefficient from a rate series is the product of the yearly factors, from a level series a ratio. */
 const formulaOf = (file: SeriesFile): string =>
@@ -28,7 +32,7 @@ const sameYear = (year: number): string =>
 const heading = (file: SeriesFile, kind: Steps['kind'], lower: number): readonly string[] =>
   kind === 'level'
     ? [YEAR_HEADING, `Hodnota (${file.unit})`, 'Změna oproti předchozímu roku']
-    : [YEAR_HEADING, 'Míra inflace', 'Činitel (1 + míra / 100)', `Součin od roku ${lower}`];
+    : [YEAR_HEADING, 'Míra inflace', 'Činitel', `Součin od ${lower}`];
 
 const levelCells = (level: number, changePct: number | null): readonly string[] => [
   fmtAmountInput(level),
@@ -55,15 +59,28 @@ function coefficientLine({
     : `${head} součin činitelů = ${fmtCoef(k)}`;
 }
 
-/** `1 000 Kč × 2,145 = 2 144,98 Kč, po zaokrouhlení 2 145 Kč.` */
+/**
+ * The coefficient with enough decimals for the amount, so that `amount × k` is right to the
+ * halíř: `2,14498` for 1 000 Kč. A hand calculation then agrees with the line.
+ */
+function coefficientFor(k: number, amount: number): string {
+  const size = Math.max(Math.abs(amount), 1);
+  const wanted = Math.ceil(Math.log10(size)) + 3;
+  const text = fmtDigits(k, Math.min(wanted, MAX_DECIMALS));
+  // Trailing zeros add nothing (`4,000000`), but three decimals stay, as in the result.
+  return text.replace(/(?<=,\d{3,})0+$/u, '');
+}
+
+/** `1 000 Kč × 2,14498 = 2 144,98 Kč, po zaokrouhlení 2 145 Kč.` */
 function resultLine(amount: number, k: number): string {
   const exact = amount * k;
-  const product = `${fmtKc(amount)} × ${fmtCoef(k).replace('×', '')} = ${fmtKcDecimal(exact)}`;
+  const product = `${fmtKc(amount)} × ${coefficientFor(k, amount)} = ${fmtKcDecimal(exact)}`;
   const whole = fmtKcDecimal(exact).endsWith(',00\u00A0Kč');
   return whole ? `${product}.` : `${product}, po zaokrouhlení ${fmtKc(exact)}.`;
 }
 
 export {
+  coefficientFor,
   coefficientLine,
   FORECAST_NOTE,
   formulaOf,
@@ -71,6 +88,7 @@ export {
   levelCells,
   METHODOLOGY_LABEL,
   METHODOLOGY_URL,
+  PRINT_NOTE,
   resultLine,
   ROUNDING_NOTE,
   sameYear,

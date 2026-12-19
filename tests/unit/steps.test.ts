@@ -6,9 +6,9 @@ import { growth } from '../../src/calc/growth';
 import { convertMulti } from '../../src/calc/multi';
 import { conversionSteps } from '../../src/calc/steps';
 import { fmtCoef, fmtKc, fmtPercent } from '../../src/format/number';
-import { createSteps, growthSteps, multiSteps, singleSteps } from '../../src/ui/steps';
+import { coefficientFor } from '../../src/texts/steps';
+import { growthSteps, multiSteps, singleSteps } from '../../src/ui/steps';
 import type { StepsView } from '../../src/ui/steps';
-import { defined } from './url-helpers';
 import { cpi, cpiFile, wage, wageFile } from '../fixtures/calc';
 
 const plain = (text: string | undefined): string => (text ?? '').replaceAll(' ', ' ');
@@ -32,12 +32,6 @@ const linesOf = (view: StepsView, block = 0): string => plain(view.blocks[block]
 const notesOf = (view: StepsView): string => view.notes.join(' ');
 
 const SINGLE = { amount: 1000, from: 2000, to: 2025 };
-const firstOf = (root: HTMLElement, selector: string): HTMLElement =>
-  defined(root.querySelector<HTMLElement>(selector) ?? undefined);
-const open = (element: HTMLElement): void => {
-  element.setAttribute('open', '');
-  element.dispatchEvent(new Event('toggle'));
-};
 
 describe('conversionSteps', () => {
   it.each([
@@ -70,12 +64,14 @@ describe('singleSteps', () => {
 
   it('ac-96.1: lists every year of the chain', () => {
     expect(tableOf(view).rows.map((row) => row.cells[0])).toStrictEqual(
-      Array.from({ length: 25 }, (_, index) => String(2001 + index)),
+      Array.from({ length: 26 }, (_, index) => String(2000 + index)),
     );
   });
 
   it('ac-96.1: the product of the shown factors is the coefficient of the result', () => {
-    const factors = tableOf(view).rows.map((row) => number(row.cells[2]));
+    const factors = tableOf(view)
+      .rows.slice(1)
+      .map((row) => number(row.cells[2]));
     const product = factors.reduce((total, factor) => total * factor, 1);
 
     expect(product).toBeCloseTo(k, 9);
@@ -91,12 +87,26 @@ describe('singleSteps', () => {
   it('shows the rate and the factor of a year as the data have them', () => {
     const first = singleSteps(cpiFile, { amount: 1, from: 2000, to: 2001 });
 
-    expect(tableOf(first).rows[0]?.cells.map((cell) => plain(cell))).toStrictEqual([
+    expect(tableOf(first).rows[1]?.cells.map((cell) => plain(cell))).toStrictEqual([
       '2001',
       '+4,7 %',
       '1,047',
       '1,047×',
     ]);
+  });
+
+  it('computes a chain by hand from the data file: 4,7 % and 1,8 %', () => {
+    const hand = singleSteps(cpiFile, { amount: 1000, from: 2000, to: 2002 });
+
+    expect(tableOf(hand).rows.map((row) => row.cells.map((cell) => plain(cell)))).toStrictEqual([
+      ['2000', '–', '–', '1,000×'],
+      ['2001', '+4,7 %', '1,047', '1,047×'],
+      ['2002', '+1,8 %', '1,018', '1,066×'],
+    ]);
+    // 1,047 × 1,018 = 1,065846; the line shows enough digits to repeat the product by hand.
+    expect(linesOf(hand)).toContain('1 000 Kč × 1,065846 = 1 065,85 Kč, po zaokrouhlení 1 066 Kč.');
+    expect(rowOf(hand, 2000)?.role).toBe('výchozí rok');
+    expect(rowOf(hand, 2002)?.role).toBe('cílový rok');
   });
 
   it('ac-96.2: marks forecast and assumption years', () => {
@@ -168,7 +178,7 @@ describe('multiSteps', () => {
     expect(view.items.map((item) => item.summary)).toStrictEqual(
       result.rows.map(
         (row) =>
-          `${row.year}: ${fmtKc(row.nominal)} × ${fmtCoef(row.k).replace('×', '')} = ${fmtKc(row.real)}`,
+          `${row.year}: ${fmtKc(row.nominal)} × ${coefficientFor(row.k, row.nominal)} = ${fmtKc(row.real)}`,
       ),
     );
   });
@@ -177,7 +187,7 @@ describe('multiSteps', () => {
     const table = view.items[0]?.block().table;
 
     expect(table?.foot?.at(-1)).toBe(fmtCoef(conversionSteps(cpi, 2000, 2025).chain));
-    expect(table?.rows).toHaveLength(25);
+    expect(table?.rows).toHaveLength(26);
   });
 
   it('states the unrounded sum', () => {
@@ -209,72 +219,33 @@ describe('growthSteps', () => {
   });
 
   it('shows the amounts in the prices of the target year', () => {
-    expect(linesOf(view, 1)).toContain(plain(fmtKc(result.aInTargetPrices)));
-    expect(view.blocks[0]?.table?.rows).toHaveLength(10);
+    expect(linesOf(view, 2)).toContain(plain(fmtKc(result.aInTargetPrices)));
+    expect(linesOf(view, 3)).toContain(plain(fmtKc(result.bInTargetPrices)));
+    expect(view.blocks[0]?.table?.rows).toHaveLength(11);
+  });
+
+  it('explains the amounts in a target year after B, with the forecast of that chain', () => {
+    const later = growthSteps(cpiFile, growth({ ...request, target: 2031 }, cpi), 2031);
+
+    expect(later.blocks.map((block) => block.table?.rows.length)).toStrictEqual([
+      11,
+      undefined,
+      17,
+      7,
+    ]);
+    expect(linesOf(later, 2)).toContain('k(2015 → 2031)');
+    expect(linesOf(later, 3)).toContain('k(2025 → 2031)');
+    expect(later.blocks[3]?.table?.rows.map((row) => row.tag)).toContain('odhad');
+    expect(notesOf(later)).toContain('nejsou oficiální data');
+  });
+
+  it('has no forecast note when no shown chain has a forecast', () => {
+    expect(notesOf(view)).not.toContain('nejsou oficiální data');
   });
 
   it('says why there is no percentage for a zero amount', () => {
     const zero = growth({ ...request, a: { year: 2015, amount: 0 } }, cpi);
 
     expect(growthSteps(cpiFile, zero, 2025).blocks[1]?.lines[0]).toContain('není kladná');
-  });
-});
-
-describe('createSteps', () => {
-  const view = singleSteps(cpiFile, SINGLE);
-
-  it('is hidden until there is a result and closed when there is', () => {
-    const panel = createSteps();
-
-    expect(panel.element).toHaveProperty('hidden', true);
-
-    panel.show(view);
-
-    expect(panel.element).toHaveProperty('hidden', false);
-    expect(panel.element).toHaveProperty('open', false);
-    expect(panel.element.querySelector('summary')?.textContent).toBe('Jak jsme to spočítali');
-  });
-
-  it('builds its content when opened and follows later results', () => {
-    const panel = createSteps();
-    panel.show(view);
-
-    expect(panel.element.querySelector('table')).toBeNull();
-
-    open(panel.element);
-
-    expect(panel.element.querySelectorAll('tbody tr')).toHaveLength(25);
-    expect(panel.element.querySelector('a')?.getAttribute('href')).toBe('/metodika/');
-
-    panel.show(singleSteps(cpiFile, { amount: 1, from: 2000, to: 2002 }));
-
-    expect(panel.element.querySelectorAll('tbody tr')).toHaveLength(2);
-  });
-
-  it('builds the chain of a row of the multi scenario only when the row is opened', () => {
-    const panel = createSteps();
-    panel.show(multiSteps(cpiFile, convertMulti([{ year: 2000, amount: 1 }], 2025, cpi), 2025));
-    open(panel.element);
-    const item = firstOf(panel.element, '.steps__item');
-
-    expect(item.querySelector('table')).toBeNull();
-
-    open(item);
-
-    expect(item.querySelectorAll('tbody tr')).toHaveLength(25);
-  });
-
-  it('is opened for printing and closed again afterwards', () => {
-    const panel = createSteps();
-    panel.show(view);
-    document.body.append(panel.element);
-    window.dispatchEvent(new Event('beforeprint'));
-
-    expect(panel.element).toHaveProperty('open', true);
-    expect(panel.element.querySelectorAll('tbody tr')).toHaveLength(25);
-
-    window.dispatchEvent(new Event('afterprint'));
-
-    expect(panel.element).toHaveProperty('open', false);
   });
 });
