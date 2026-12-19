@@ -3,6 +3,7 @@ import { element } from './dom';
 import { createGrowthChartPanel } from './growth-chart';
 import type { GrowthView } from './growth-model';
 import { createCard, fillCard, resultPanel } from './single-result';
+import { growthSteps } from './steps';
 
 interface GrowthResultPanel {
   readonly element: HTMLDivElement;
@@ -31,7 +32,10 @@ function createGrowthResult(): GrowthResultPanel {
       average.textContent = texts.averageLine;
       average.hidden = texts.averageLine === null;
     },
-    [chart.element],
+    {
+      between: [chart.element],
+      stepsOf: ({ file, result, target }) => growthSteps(file, result, target),
+    },
   );
   return {
     element: panel.element,

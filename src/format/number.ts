@@ -84,6 +84,12 @@ function fmtCoef(value: number): string {
   return withSign(toFixed(value, 3), '×');
 }
 
+/** One step of a chain, at least three decimals: `1,026`, `0,985`, `1,0265`. */
+function fmtFactor(value: number): string {
+  const { negative, text } = toFixed(value, 4);
+  return withSign({ negative, text: text.endsWith('0') ? text.slice(0, -1) : text }, '');
+}
+
 /** Coefficient as used in sentences: `2,145krát`. */
 function fmtTimes(value: number): string {
   return withSign(toFixed(value, 3), 'krát');
@@ -131,6 +137,7 @@ function fmtShort(value: number): string {
 export {
   fmtAmountInput,
   fmtCoef,
+  fmtFactor,
   fmtKc,
   fmtKcDecimal,
   fmtPercent,
