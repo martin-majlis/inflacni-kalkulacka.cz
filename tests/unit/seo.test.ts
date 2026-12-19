@@ -67,9 +67,10 @@ describe('index.html', () => {
     expect(doc.querySelector('main')?.textContent).toContain(fmtKc(result));
   });
 
-  it('has a noscript notice without a link to the missing methodology page', () => {
+  it('has a noscript notice and links to the methodology page relative to itself', () => {
     expect(source).toContain('<noscript>');
-    expect(source).not.toContain('metodika');
+    expect(doc.querySelectorAll('a[href="./metodika/"]').length).toBeGreaterThanOrEqual(2);
+    expect(doc.querySelector('footer a[href="./metodika/"]')).not.toBeNull();
   });
 
   it('is noindex without a production address in the beta', () => {
@@ -82,10 +83,13 @@ describe('index.html', () => {
 });
 
 describe('crawler files', () => {
-  it('lists only the home page and points robots to the sitemap', async () => {
+  it('lists the home page and the methodology page and points robots to the sitemap', async () => {
     const sitemap = await readFile('public/sitemap.xml', 'utf8');
 
-    expect(sitemap.match(/<loc>[^<]*<\/loc>/gu)).toStrictEqual([`<loc>${ORIGIN}/</loc>`]);
+    expect(sitemap.match(/<loc>[^<]*<\/loc>/gu)).toStrictEqual([
+      `<loc>${ORIGIN}/</loc>`,
+      `<loc>${ORIGIN}/metodika/</loc>`,
+    ]);
     await expect(readFile('public/robots.txt', 'utf8')).resolves.toContain(
       `Sitemap: ${ORIGIN}/sitemap.xml`,
     );

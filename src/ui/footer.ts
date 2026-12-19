@@ -25,6 +25,10 @@ interface FooterInput {
 }
 
 const NBSP = ' ';
+/** The repository, linked from the footers of the calculator and of the methodology page. */
+const REPO_URL = 'https://github.com/martin-majlis/inflacni-kalkulacka.cz';
+/** The methodology page, relative to the calculator (works at the root and under `/beta/`). */
+const METHODOLOGY_HREF = './metodika/';
 const ISO_DATE = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/u;
 
 /** `2026-12-14` -> `14. 12. 2026` with non-breaking spaces; other input is returned unchanged. */
@@ -142,8 +146,12 @@ function renderFooter(input: FooterInput): HTMLElement {
 
   const note = input.forecastNote === undefined ? undefined : el('p', input.forecastNote);
 
+  const methodology = el('a', 'Metodika a zdroje');
+  methodology.href = METHODOLOGY_HREF;
   const links = el('p');
   links.append(
+    methodology,
+    ' · ',
     externalLink(input.repoUrl, 'Zdrojový kód na GitHubu'),
     ' · Bez cookies a bez analytiky.',
   );
@@ -153,4 +161,4 @@ function renderFooter(input: FooterInput): HTMLElement {
   return footer;
 }
 
-export { forecastNote, formatDate, renderFooter };
+export { forecastNote, formatDate, formatIssued, renderFooter, REPO_URL };
