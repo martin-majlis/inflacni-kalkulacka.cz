@@ -108,6 +108,17 @@ describe('page of examples: previews', () => {
   );
 });
 
+describe('page of examples: inputs', () => {
+  it('shows the exact values of the links with their units', () => {
+    const text = flat(doc.querySelector('main')?.textContent);
+
+    expect(text).toContain('2001: 27,25 Kč/l → 2025: 34,76 Kč/l');
+    expect(text).toContain('2021: 29,15 Kč/kg → 2025: 44,39 Kč/kg');
+    expect(text).toContain('2021: 5 015,50 Kč/MWh');
+    expect(text).toContain('2019: 39 306 Kč/m²');
+  });
+});
+
 describe('page of examples: head and links to it', () => {
   it('has the address of the page in production', () => {
     expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(

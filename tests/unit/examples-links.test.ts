@@ -25,7 +25,12 @@ const RESEARCH: Readonly<Record<string, string>> = {
   'chleb/cpi': 'mode=growth&values=2021:29.15,2025:44.39&target=2025&data=2026-12-15',
 };
 
-/** What the research states the application shows (real change, in %). */
+/**
+ * What the research states the application shows (real change, in %). Hand-copied from
+ * docs/examples-research.md: the electricity links 2021 to 2022 are not in the research (4.7 has
+ * only 2021 to 2025); the page author derived them from the research values, so they are checked
+ * for parsing and canonical form only, not against a research headline.
+ */
 const RESEARCH_HEADLINES: Readonly<Record<string, string>> = {
   'minimalni-mzda/cpi': '+103,5 %',
   'minimalni-mzda/wage': '+22,9 %',
@@ -48,6 +53,18 @@ const withoutText = (query: string): string =>
 
 /** UTF-16 units: never fewer than the code points the parser counts, so the check is strict. */
 const lengthOf = (text: string): number => text.length;
+
+/**
+ * Real change in % computed by hand from the annual inflation of public/data/2026-12-15/cpi.json:
+ * A multiplied by (1 + rate/100) for every year after A up to 2025, then B / that - 1. Plain
+ * numbers, written down independently of the code of the application.
+ */
+const BY_HAND: Readonly<Record<string, number>> = {
+  'minimalni-mzda/cpi': 103.45,
+  'duchod/cpi': 25.21,
+  'benzin/cpi': -37.61,
+  'chleb/cpi': 13.87,
+};
 
 describe('links of the page of examples', () => {
   it('has the examples of the research and not the beer', () => {
@@ -114,6 +131,16 @@ describe('links of the page of examples', () => {
       const model = await modelOf(linkQuery(...linkNamed(name)));
 
       expect(growthView(model)?.texts.headline).toBe(expected);
+    },
+  );
+
+  it.each(Object.entries(BY_HAND))(
+    '%s: real change equals the hand computation',
+    async (name, hand) => {
+      const model = await modelOf(linkQuery(...linkNamed(name)));
+      const pct = growthView(model)?.result.realPct;
+
+      expect(pct).toBeCloseTo(hand, 2);
     },
   );
 });

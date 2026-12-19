@@ -7,6 +7,7 @@ const ELECTRICITY: Example = {
   title: 'Elektřina pro domácnosti: ceníková a realizovaná cena',
   shows:
     'Že cena není jedna věc. Ve dvou řadách téhož zdroje, ceníkové a realizované ceně elektřiny, se rok 2022 liší výrazně. Odkazy ukazují změnu mezi lety 2021 a 2022 i mezi lety 2021 a 2025.',
+  unit: 'Kč/MWh',
   definition:
     'Cena elektřiny pro domácnosti v Kč za MWh, Česko, všechna pásma spotřeby, dvě řady: ceníková a realizovaná.',
   sources: [csu('CEN0101K', 'Ceny elektřiny pro domácnosti')],

@@ -105,6 +105,11 @@ test('works without JavaScript', async ({ browser }) => {
   await context.close();
 });
 
+/**
+ * A consistency check, not an independent one: the page and the application share the code of the
+ * calculation, so this proves that the link opens what the page announces. The numbers themselves
+ * are checked by hand-computed values in tests/unit/examples-links.test.ts.
+ */
 test.describe('every link leads to the result shown on the page', () => {
   for (const example of EXAMPLES) {
     for (const link of example.links) {

@@ -7,14 +7,15 @@ const PETROL: Example = {
   title: 'Benzin Natural 95 v letech 2001 a 2025',
   shows:
     'Jak se od roku 2001 změnila průměrná cena litru benzinu Natural 95 v korunách a po započtení inflace. Reálná změna vychází z inflace celého spotřebního koše, ne z vývoje samotné ceny paliv.',
+  unit: 'Kč/l',
   definition: 'Průměrná cena benzinu automobilového bezolovnatého Natural 95 v Kč za litr, Česko.',
   sources: [csu('CEN0101J', 'Průměrné spotřebitelské ceny pohonných hmot, měsíční')],
   derived:
     'Roční hodnota je prostý průměr 12 měsíčních cen, který z dat ČSÚ spočítal autor stránky. ČSÚ ji takto nezveřejňuje.',
   caveats: [
     'Výsledek hodně závisí na zvolených letech, například rok 2022 měl cenu výrazně vyšší než okolní roky.',
-    'Metodiku zjišťování průzkum z webu ČSÚ nezískal, definice vychází jen z názvu sady.',
-    'Od roku 2026 pokračuje jiná sada (CEN0101O), jejíž shodu definice průzkum neověřil.',
+    'Metodika zjišťování nebyla dostupná, definice vychází jen z názvu sady.',
+    'Od roku 2026 pokračuje jiná sada (CEN0101O), jejíž shodu definice autor stránky neověřil.',
     ANNUAL_CPI,
   ],
   target: 2025,

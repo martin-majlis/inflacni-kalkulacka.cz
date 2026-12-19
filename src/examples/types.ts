@@ -38,6 +38,8 @@ interface Example {
   readonly title: string;
   /** Two or three neutral sentences about what the example shows. */
   readonly shows: string;
+  /** Unit of the values as shown next to them: `Kč/l`, `Kč/MWh`. */
+  readonly unit: string;
   /** What exactly one value is (unit, month, definition). */
   readonly definition: string;
   readonly sources: readonly ExampleSource[];

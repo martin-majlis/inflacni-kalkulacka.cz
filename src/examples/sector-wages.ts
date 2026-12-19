@@ -6,12 +6,13 @@ const SECTOR_WAGES: Example = {
   id: 'mzdy-odvetvi',
   title: 'Mzdy v pohostinství a ve financích 2000 a 2025',
   shows:
-    'Jak se od roku 2000 změnila průměrná mzda ve dvou odvětvích, která jsou na opačných koncích žebříčku: v ubytování, stravování a pohostinství a v peněžnictví a pojišťovnictví. Odkazy ukazují změnu v korunách i po započtení inflace.',
+    'Jak se od roku 2000 změnila průměrná mzda ve dvou odvětvích: v ubytování, stravování a pohostinství a v peněžnictví a pojišťovnictví. V roce 2025 bylo pohostinství odvětvím s nejnižší průměrnou mzdou. Odkazy ukazují změnu v korunách i po započtení inflace.',
+  unit: 'Kč/měsíc',
   definition:
     'Průměrná hrubá měsíční mzda v odvětví (CZ-NACE I a K) v Kč, přepočtené počty zaměstnanců, zaokrouhleno na celé koruny.',
   sources: [csu('MZDR', 'Průměrné mzdy podle odvětví')],
   caveats: [
-    'Roky 2012 a 2013 se jako počáteční ani koncový rok nepoužívají: ve financích mzda mezi nimi klesla, příčinu průzkum neověřil.',
+    'Roky 2012 a 2013 se jako počáteční ani koncový rok nepoužívají: ve financích mzda mezi nimi klesla, příčinu autor stránky neověřil.',
     'ČSÚ může údaje posledních let revidovat, například hodnota za rok 2025 se od zveřejnění změnila.',
     'Řada podle CZ-NACE není srovnatelná se staršími daty podle OKEČ, proto začíná rokem 2000.',
     ANNUAL_CPI,

@@ -1,6 +1,6 @@
 /** The footer of the page of examples: sources, data version and links. */
 import { REPO_URL } from '../ui/footer';
-import { code, esc, list, NBSP, time } from '../methodology/html';
+import { code, esc, list, time } from '../methodology/html';
 import type { MethodologyData } from '../methodology/types';
 import { EXAMPLES } from './index';
 
@@ -12,16 +12,13 @@ function sourceItems(data: MethodologyData): string[] {
       const name = `${source.title} (${source.dataset ?? source.institution})`;
       seen.set(
         source.url,
-        `${esc(source.institution)},${NBSP}<a href="${esc(source.url)}" rel="noopener">${esc(name)}</a>`,
+        `${esc(source.institution)}, <a href="${esc(source.url)}" rel="noopener">${esc(name)}</a>`,
       );
     }
   }
   for (const { sources } of EXAMPLES) {
     for (const { institution, name, url } of sources) {
-      seen.set(
-        url,
-        `${esc(institution)},${NBSP}<a href="${esc(url)}" rel="noopener">${esc(name)}</a>`,
-      );
+      seen.set(url, `${esc(institution)}, <a href="${esc(url)}" rel="noopener">${esc(name)}</a>`);
     }
   }
   return [...seen.values()];

@@ -34,7 +34,7 @@ function sourceHtml(source: ExampleSource): string {
 
 function linkHtml(example: Example, link: ExampleLink, data: MethodologyData): string {
   const series = Object.fromEntries(data.series.map((file) => [file.id, file]));
-  const { headline, sentence, inputs } = previewOf(link, example.target, series);
+  const { headline, sentence, inputs } = previewOf(link, example, series);
   return `<li class="example__link">
             <h3 class="example__link-title">${esc(link.label)}</h3>
             <p class="muted num">${esc(inputs)}</p>

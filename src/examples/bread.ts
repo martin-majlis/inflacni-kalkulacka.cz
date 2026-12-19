@@ -6,7 +6,8 @@ const BREAD: Example = {
   id: 'chleb',
   title: 'Chléb konzumní kmínový 2021 a 2025',
   shows:
-    'Jak se od roku 2021 změnila průměrná cena kilogramu chleba v korunách a po započtení inflace. Příklad je záměrně jen z let po změně struktury dat ČSÚ.',
+    'Jak se od roku 2021 změnila průměrná cena kilogramu chleba v korunách a po započtení inflace. Příklad používá jen roky od 2021, protože starší data ČSÚ mají jinou strukturu.',
+  unit: 'Kč/kg',
   definition: 'Průměrná spotřebitelská cena chleba konzumního kmínového v Kč za 1 kg, Česko.',
   sources: [csu('CEN0101D', 'Průměrné spotřebitelské ceny vybraných druhů zboží (do 2025)')],
   derived:

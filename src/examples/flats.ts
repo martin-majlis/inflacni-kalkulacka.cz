@@ -12,6 +12,7 @@ const FLATS: Example = {
   title: 'Průměrná kupní cena bytů 2019 a 2025',
   shows:
     'Jak se od roku 2019 změnila průměrná kupní cena metru čtverečního bytu v Česku v korunách, po započtení inflace a ve srovnání s růstem průměrné mzdy.',
+  unit: 'Kč/m²',
   definition:
     'Průměrná kupní cena bytů v Kč za metr čtvereční, Česko, všechny obce, roční hodnota.',
   sources: [csu('CEN0402', 'Průměrné kupní ceny nemovitostí, zdroj dat ČÚZK (od 2019)')],

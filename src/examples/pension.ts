@@ -12,13 +12,14 @@ const PENSION: Example = {
   title: 'Průměrný starobní důchod 2010 a 2025',
   shows:
     'Jak se změnil průměrný plný starobní důchod od roku 2010 v korunách, po započtení inflace a ve srovnání s růstem průměrné mzdy. Dvě srovnání mohou dopadnout různě.',
+  unit: 'Kč/měsíc',
   definition:
     'Průměrná měsíční výše plného starobního důchodu vyplaceného samostatně (sólo), vždy za prosinec daného roku.',
   sources: [csu('WSZB03', 'Průměrná měsíční výše důchodů a příjemci důchodu (data ČSSZ)')],
   caveats: [
     'Jde o prosincovou hodnotu, která se porovnává s ročním průměrem inflace. To je zjednodušení.',
     'Zahrnuje jen důchody vyplácené ČSSZ (civilní sektor, bez ozbrojených složek) a jen plný starobní důchod, nikoli poměrný.',
-    'Z dat je vidět skok v letech 2022 a 2023. Jeho příčinu průzkum z otevřeného zdroje nepotvrdil, proto ji stránka neuvádí.',
+    'Z dat je vidět skok v letech 2022 a 2023. Jeho příčinu autor stránky z otevřených zdrojů nepotvrdil, proto ji stránka neuvádí.',
     ANNUAL_CPI,
   ],
   target: 2025,

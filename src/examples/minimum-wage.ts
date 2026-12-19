@@ -11,7 +11,8 @@ const MINIMUM_WAGE: Example = {
   id: 'minimalni-mzda',
   title: 'Minimální mzda 2001 a 2025',
   shows:
-    'Jak se změnila minimální mzda od roku 2001 v korunách, po započtení inflace a ve srovnání s růstem průměrné mzdy. Podobně lze porovnat jakoukoli řadu, která se mění po skocích.',
+    'Jak se změnila minimální mzda od roku 2001 v korunách, po započtení inflace a ve srovnání s růstem průměrné mzdy.',
+  unit: 'Kč/měsíc',
   definition:
     'Minimální mzda v Kč za měsíc (týdenní doba 40 hodin), platná k 1. lednu daného roku.',
   sources: [
