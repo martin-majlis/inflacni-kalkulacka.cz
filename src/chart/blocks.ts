@@ -49,4 +49,4 @@ function drawBlock(ctx: Context, block: Block, y: number): number {
 }
 
 export { CHART_WIDTH, GAP, PADDING, blockOf, drawBlock, heightOf };
-export type { Block, Context, Style };
+export type { Block, Context };
