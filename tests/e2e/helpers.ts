@@ -161,6 +161,7 @@ async function copyLink(page: Page): Promise<string> {
 
 export {
   chartDrawn,
+  clipboardText,
   collectErrors,
   copyLink,
   messages,

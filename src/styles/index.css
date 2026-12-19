@@ -14,6 +14,7 @@
 @import url('./components/multi.css') layer(components);
 @import url('./components/growth.css') layer(components);
 @import url('./components/share.css') layer(components);
+@import url('./components/author.css') layer(components);
 @import url('./components/chart.css') layer(components);
 @import url('./components/series.css') layer(components);
 @import url('./components/methodology.css') layer(components);

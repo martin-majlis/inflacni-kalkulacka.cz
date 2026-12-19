@@ -166,6 +166,15 @@ describe('versions', () => {
   it('shows how to cite a version', () => {
     expect(textOf('#verze-dat')).toContain(`data=${currentId}`);
   });
+
+  it('explains the title and the description of a link as the text of its author', () => {
+    const text = textOf('#verze-dat');
+
+    expect(text).toContain('title');
+    expect(text).toContain('desc');
+    expect(text).toContain('Popis od autora odkazu');
+    expect(text).toContain('nejvýše 80 znaků');
+  });
 });
 
 describe('links', () => {

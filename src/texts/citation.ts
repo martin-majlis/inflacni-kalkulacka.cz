@@ -28,6 +28,13 @@ interface CitationContext {
   readonly published: string;
   /** Canonical address of the result. */
   readonly url: string;
+  /** Title and description of the link (UC-13): text of its author, not ours. */
+  readonly author?: AuthorText;
+}
+
+interface AuthorText {
+  readonly title?: string | undefined;
+  readonly desc?: string | undefined;
 }
 
 interface Citation {
@@ -151,14 +158,32 @@ function inSentence(title: string): string {
 }
 
 const escapeHtml = (text: string): string =>
-  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+
+const QUOTES = /["'„“”‚‘’«»‹›「」『』]+/gu;
+
+/** Quotes of the author's text become one apostrophe: it cannot close ours and go on as the citation. */
+const unquoted = (text: string): string => text.replaceAll(QUOTES, "'");
+
+/** "Autor odkazu uvádí: název „X“, popis „Y“. ": said as the author's, so it is not taken for ours. */
+function authorLine({ title, desc }: AuthorText): string {
+  const parts = [
+    title === undefined ? null : `název „${unquoted(title)}“`,
+    desc === undefined ? null : `popis „${unquoted(desc)}“`,
+  ].filter((part) => part !== null);
+  return parts.length === 0 ? '' : `Autor odkazu uvádí: ${parts.join(', ')}. `;
+}
 
 function buildCitation(subject: CitationSubject, context: CitationContext): Citation {
-  const { series, published, url } = context;
+  const { series, published, url, author = {} } = context;
   const { institution, title, dataset } = series.source;
   const name = inSentence(title);
   const code = dataset === undefined ? '' : ` (${dataset})`;
-  const lead = `${sentenceOf(subject, series)} Zdroj: ${institution}, ${name}${code}; výpočet ${SITE} (data ze dne ${published}), `;
+  const lead = `${authorLine(author)}${sentenceOf(subject, series)} Zdroj: ${institution}, ${name}${code}; výpočet ${SITE} (data ze dne ${published}), `;
   return {
     text: `${lead}${url}`,
     html: `<p>${escapeHtml(lead)}<a href="${escapeHtml(url)}">${escapeHtml(url)}</a></p>`,
@@ -170,4 +195,4 @@ function buildCitation(subject: CitationSubject, context: CitationContext): Cita
 }
 
 export { buildCitation };
-export type { Citation, CitationContext, CitationSubject };
+export type { AuthorText, Citation, CitationContext, CitationSubject };

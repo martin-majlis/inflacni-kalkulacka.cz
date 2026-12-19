@@ -4,19 +4,19 @@
  * px; the canvas has `SCALE` pixels for each of them, so the text stays sharp when the picture is
  * shown at half of its size.
  */
+import { CHART_WIDTH, GAP, PADDING, blockOf, drawBlock, heightOf } from './blocks';
+import type { Block, Context } from './blocks';
 import { hatch } from './common';
+import { drawNote, noteOf } from './note';
+import type { AuthorText, Note } from './note';
 import { readTheme } from './theme';
-import { wrapText, wrapUrl } from './wrap';
-import type { Measure } from './wrap';
+import { wrapUrl } from './wrap';
 import type { ChartTheme } from './theme';
 
 /** Pixels per layout px: the picture of 800 px is 2400 px wide, sharp at 1200 px on a 2x screen. */
 const SCALE = 3;
 const WIDTH = 800;
-const PADDING = 32;
-const CHART_WIDTH = WIDTH - 2 * PADDING;
 const CHART_HEIGHT = 380;
-const GAP = 20;
 const LEGEND_GAP = 24;
 const LEGEND_ROW = 22;
 /** Width reserved for the swatch of a legend item, with the space after it. */
@@ -36,51 +36,14 @@ interface LegendItem {
 
 /** What the picture says besides the chart. */
 interface ExportContent {
+  /** Title and description of the link (UC-13): text of its author. */
+  readonly author?: AuthorText | undefined;
   readonly headline: string;
   readonly sentence: string;
   readonly legend: readonly LegendItem[];
   /** One paragraph each: the source, the data version. */
   readonly source: readonly string[];
   readonly url: string;
-}
-
-type Context = CanvasRenderingContext2D;
-
-interface Style {
-  /** Breaks a paragraph into lines; the default is by words. */
-  readonly wrap?: typeof wrapText;
-  readonly font: string;
-  readonly lineHeight: number;
-  readonly color: string;
-}
-
-/** Text with its lines found by the measure of its font. */
-interface Block extends Style {
-  readonly lines: readonly string[];
-}
-
-function blockOf(ctx: Context, style: Style, paragraphs: readonly string[]): Block {
-  ctx.font = style.font;
-  const measure: Measure = (text) => ctx.measureText(text).width;
-  return {
-    ...style,
-    lines: paragraphs.flatMap((paragraph) =>
-      (style.wrap ?? wrapText)(paragraph, CHART_WIDTH, measure),
-    ),
-  };
-}
-
-const heightOf = ({ lines, lineHeight }: Block): number => lines.length * lineHeight;
-
-/** Draws the block from `y`; returns where the next one starts. */
-function drawBlock(ctx: Context, block: Block, y: number): number {
-  ctx.font = block.font;
-  ctx.fillStyle = block.color;
-  ctx.textBaseline = 'top';
-  block.lines.forEach((line, index) => {
-    ctx.fillText(line, PADDING, y + index * block.lineHeight);
-  });
-  return y + heightOf(block);
 }
 
 /** The colour of a swatch from its classes, as the page has it. */
@@ -149,6 +112,7 @@ type Legend = ReturnType<typeof placeLegend>;
 
 /** What goes into the picture, with the sizes found; nothing is drawn yet. */
 interface Layout {
+  readonly note: Note;
   readonly headline: Block;
   readonly sentence: Block;
   readonly legend: Legend;
@@ -159,6 +123,7 @@ interface Layout {
 
 function layoutOf(ctx: Context, content: ExportContent, theme: ChartTheme): Layout {
   const { font } = theme;
+  const note = noteOf(ctx, content.author, theme);
   const headline = blockOf(ctx, { font: `700 44px ${font}`, lineHeight: 52, color: theme.text }, [
     content.headline,
   ]);
@@ -171,6 +136,7 @@ function layoutOf(ctx: Context, content: ExportContent, theme: ChartTheme): Layo
   const legend = placeLegend(ctx, content.legend, font);
   const height =
     PADDING +
+    (note.height === 0 ? 0 : note.height + GAP) +
     heightOf(headline) +
     8 +
     heightOf(sentence) +
@@ -183,7 +149,7 @@ function layoutOf(ctx: Context, content: ExportContent, theme: ChartTheme): Layo
     6 +
     heightOf(url) +
     PADDING;
-  return { headline, sentence, legend, source, url, height };
+  return { note, headline, sentence, legend, source, url, height };
 }
 
 function drawLegend(
@@ -212,7 +178,7 @@ function paint(
   ctx.scale(SCALE, SCALE);
   ctx.fillStyle = WHITE;
   ctx.fillRect(0, 0, WIDTH, layout.height);
-  let y = drawBlock(ctx, layout.headline, PADDING);
+  let y = drawBlock(ctx, layout.headline, drawNote(ctx, layout.note, { y: PADDING, theme }));
   y = drawBlock(ctx, layout.sentence, y + 8) + GAP;
   ctx.drawImage(chart, PADDING, y, CHART_WIDTH, CHART_HEIGHT);
   y += CHART_HEIGHT + 12;

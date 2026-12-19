@@ -7,7 +7,7 @@ import { bySeries, inYear } from '../texts/series';
 import { DEFAULT_SERIES, PARAMS } from '../url/types';
 import { growthView } from './growth-model';
 import { multiView } from './multi-model';
-import { shareUrl } from './share';
+import { shareUrl, withoutAuthor } from './share';
 import { seriesFile, singleView } from './single-model';
 import type { ViewModel } from './store';
 
@@ -96,6 +96,35 @@ function write(doc: Document, { title, description }: PageTexts, url: string): v
   setInHead(doc, ['rel', 'canonical'], ['href', url]);
 }
 
+/**
+ * The text of the link's author (UC-13) may be anything: it goes to the end of the title of the tab
+ * and the history only, and never to the description or the `og:*` tags that crawlers and previews read.
+ * A page with it asks not to be indexed.
+ */
+function writeAuthor(
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the DOM is mutable
+  doc: Document,
+  { title, hasText }: { readonly title: string | undefined; readonly hasText: boolean },
+): void {
+  if (title !== undefined) {
+    doc.title = `${doc.title} | ${title}`;
+  }
+  // Only the tag made here is ever removed: a static one (the beta page) must stay.
+  const own = doc.head.querySelector(`meta[${OWN_ROBOTS}]`);
+  if (!hasText) {
+    own?.remove();
+  } else if (own === null && doc.head.querySelector('meta[name="robots"]') === null) {
+    const tag = doc.createElement('meta');
+    tag.setAttribute('name', 'robots');
+    tag.setAttribute('content', 'noindex');
+    tag.setAttribute(OWN_ROBOTS, '');
+    doc.head.append(tag);
+  }
+}
+
+/** Marks the robots tag that this code added for a link with text of its author. */
+const OWN_ROBOTS = 'data-author-robots';
+
 /** Opened without any calculator parameter (`utm_*` and the like do not count). */
 function isHomePage({ query }: ViewModel): boolean {
   const params = new URLSearchParams(query);
@@ -119,8 +148,11 @@ function createMetaUpdater(
   };
   return (model) => {
     const page = `${win.location.origin}${win.location.pathname}`;
-    const url = isHomePage(model) ? page : (shareUrl(model, page) ?? page);
+    const url = isHomePage(model) ? page : withoutAuthor(shareUrl(model, page) ?? page);
     write(doc, resultTexts(model) ?? generic, url);
+    const { state } = model.parsed;
+    const hasText = state?.title !== undefined || state?.desc !== undefined;
+    writeAuthor(doc, { title: state?.title, hasText });
   };
 }
 

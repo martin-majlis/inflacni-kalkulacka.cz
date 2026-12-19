@@ -1,6 +1,6 @@
 /** The citation (UC-05) of the result on screen, derived from the view model. No DOM here. */
 import { buildCitation } from '../texts/citation';
-import type { Citation, CitationSubject } from '../texts/citation';
+import type { AuthorText, Citation, CitationSubject } from '../texts/citation';
 import { formatDate } from './footer';
 import { seriesFile } from './single-model';
 import type { ViewModel } from './store';
@@ -22,6 +22,15 @@ function subjectOf({ parsed: { state }, result }: ViewModel): CitationSubject | 
   return undefined;
 }
 
+/** Title and description of the link of the result on screen; undefined when it has none. */
+function authorOf({ parsed: { state }, result }: ViewModel): AuthorText | undefined {
+  if (state === undefined || result === undefined) {
+    return undefined;
+  }
+  const { title, desc } = state;
+  return title === undefined && desc === undefined ? undefined : { title, desc };
+}
+
 /** `url` is the address of the result, the same one "copy link" hands over. */
 function citationOf(model: ViewModel, url: string): Citation | undefined {
   const subject = subjectOf(model);
@@ -29,7 +38,12 @@ function citationOf(model: ViewModel, url: string): Citation | undefined {
   if (subject === undefined || series === undefined) {
     return undefined;
   }
-  return buildCitation(subject, { series, url, published: formatDate(model.version.published) });
+  return buildCitation(subject, {
+    series,
+    url,
+    published: formatDate(model.version.published),
+    author: authorOf(model) ?? {},
+  });
 }
 
-export { citationOf };
+export { authorOf, citationOf };
