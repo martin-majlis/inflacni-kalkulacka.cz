@@ -48,11 +48,11 @@ describe('renderFooter', () => {
     expect(footer.textContent).toContain('poslední známý rok 2025');
   });
 
-  it('links the repository and does not mention the methodology', () => {
+  it('links the repository and the methodology page, relative to the calculator', () => {
     const footer = one();
 
     expect(footer.querySelector(`a[href="${REPO}"]`)).not.toBeNull();
-    expect(footer.textContent).not.toMatch(/metodik/iu);
+    expect(footer.querySelector('a[href="./metodika/"]')?.textContent).toBe('Metodika a zdroje');
   });
 
   it('renders two sources, one without a link', () => {

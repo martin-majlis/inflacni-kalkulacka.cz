@@ -58,10 +58,10 @@ jsou neměnné a v repu se nemažou, takže se v praxi nemaže nic. Akce nemá v
 scripts/ci/beta-smoke.sh https://beta.inflacni-kalkulacka.cz/
 curl -sI https://beta.inflacni-kalkulacka.cz/ | head -20
 curl -sI https://beta.inflacni-kalkulacka.cz/styleguide/ | head -1
-curl -sI https://beta.inflacni-kalkulacka.cz/metodika/ | head -1   # až bude stránka (MVP-2)
+curl -sI https://beta.inflacni-kalkulacka.cz/metodika/ | head -1   # stránka Metodika (IKA-30)
 ```
 
-Očekává se `200`, `noindex` a v prohlížeči
+Očekává se `200`, `noindex` (i na `/metodika/`) a v prohlížeči
 `https://beta.inflacni-kalkulacka.cz/styleguide/` ukazuje design systém.
 Alias `/beta/` na hlavní doméně funguje stejně (`curl -sI https://inflacni-kalkulacka.cz/beta/`).
 Plné ověření s reálnou aplikací (data, base path) dělá úkol Beta smoke (IKA-52).

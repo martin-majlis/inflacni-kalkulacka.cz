@@ -3,11 +3,9 @@ import type { SeriesFile } from '../data/types';
 import { PRICES_LEGEND } from '../texts/series';
 import { DEFAULT_SERIES } from '../url/types';
 import { comparisonOf } from './comparison-model';
-import { forecastNote, renderFooter } from './footer';
+import { forecastNote, renderFooter, REPO_URL } from './footer';
 import { seriesFile } from './single-model';
 import type { ViewModel } from './store';
-
-const REPO_URL = 'https://github.com/martin-majlis/inflacni-kalkulacka.cz';
 
 /**
  * The attribution of forecast and assumed years of the chosen series; one of consumer prices shown

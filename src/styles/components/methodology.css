@@ -1,0 +1,118 @@
+/* Methodology page (UC-11): static, no script. */
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+
+  margin-top: var(--space-3);
+  padding: 0;
+
+  list-style: none;
+}
+
+.toc a {
+  display: inline-block;
+  padding-block: var(--space-2);
+}
+
+.formula {
+  overflow-x: auto;
+
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+
+  background: var(--color-sunken);
+}
+
+.defs {
+  display: grid;
+  gap: var(--space-1) var(--space-5);
+}
+
+.defs dt,
+.defs dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.defs dt {
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+}
+
+.defs dd {
+  margin: 0 0 var(--space-3);
+}
+
+@container (min-width: 40rem) {
+  .defs {
+    grid-template-columns: 12rem 1fr;
+  }
+
+  .defs dd {
+    margin: 0;
+  }
+}
+
+.panel ul,
+.panel ol {
+  padding-inline-start: var(--space-5);
+}
+
+.panel .versions {
+  padding: 0;
+  list-style: none;
+}
+
+.versions > li {
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.panel li + li {
+  margin-top: var(--space-2);
+}
+
+.panel .toc li + li {
+  margin-top: 0;
+}
+
+.table--values .table__text {
+  text-align: left;
+}
+
+.table--values tr.is-forecast {
+  font-style: italic;
+}
+
+@media print {
+  .skip-link,
+  .site-nav {
+    display: none;
+  }
+
+  .panel {
+    border: 0;
+    box-shadow: none;
+  }
+
+  .panel a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: var(--text-xs);
+    overflow-wrap: anywhere;
+  }
+
+  .panel a.url::after,
+  .footer a::after {
+    content: none;
+  }
+
+  tr,
+  .formula {
+    break-inside: avoid;
+  }
+}

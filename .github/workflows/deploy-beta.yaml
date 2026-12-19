@@ -12,6 +12,7 @@ on:
       - index.html
       - styleguide.html
       - src/**
+      - scripts/**
       - public/**
       - vite.config.ts
       - tsconfig.json
@@ -67,6 +68,9 @@ jobs:
           ! grep -q 'rel="canonical"' dist/index.html || exit 1
           grep -q 'name="robots" content="noindex"' dist/styleguide/index.html
           test -f dist/data/manifest.json
+          test -f dist/metodika/index.html
+          grep -q 'name="robots" content="noindex"' dist/metodika/index.html
+          ! grep -q 'rel="canonical"' dist/metodika/index.html || exit 1
       # Everything except data/**. Excluded files never enter the sync state,
       # so this step cannot delete anything under data/.
       - name: Upload app to /beta/ (without data/)

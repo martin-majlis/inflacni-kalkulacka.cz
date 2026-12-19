@@ -14,6 +14,8 @@ const publicData = path.join(publicDir, 'data');
 // The variable of the environment (or of an `.env` file, as Vite reads it).
 const { E2E_DATA_DIR = 'tests/fixtures/data' } = loadEnv('production', root, 'E2E_');
 const fixtureDir = path.resolve(root, E2E_DATA_DIR);
+// The methodology page is generated from the same data.
+process.env.METHODOLOGY_DATA_DIR = fixtureDir;
 
 /**
  * @param {string} outDir - Directory of the build, relative to the repository.
