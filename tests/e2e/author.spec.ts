@@ -4,7 +4,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { V0_ID } from '../fixtures/v0';
-import { chartDrawn, queryOf, results, test } from './helpers';
+import { chartDrawn, clipboardText, queryOf, results, test } from './helpers';
 
 const START = `mode=single&value=1000&year=2000&target=2025&data=${V0_ID}`;
 const TITLE = 'Hrubá mzda mé babičky';
@@ -129,7 +129,8 @@ test('the citation says it is the text of the link author', async ({ page }) => 
   await expect(results(page)).toBeVisible();
   await page.getByRole('button', { name: 'Kopírovat větu s citací' }).click();
 
-  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  await expect(page.getByText('Věta s citací zkopírována')).toBeVisible();
+  const copied = await clipboardText(page);
 
   expect(copied).toMatch(
     new RegExp(`^Autor odkazu uvádí: název „${TITLE}“, popis „${DESC}“\\. `, 'u'),
