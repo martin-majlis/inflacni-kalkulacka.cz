@@ -101,6 +101,18 @@ for (const { name, prefix } of BASES) {
       await expect(page.locator('.site-nav')).toBeHidden();
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     });
+
+    test('does not print an address twice in print', async ({ page }) => {
+      await page.goto(`${prefix}metodika/`);
+      await page.emulateMedia({ media: 'print' });
+
+      const after = await page
+        .locator('a.url')
+        .first()
+        .evaluate((link) => getComputedStyle(link, '::after').content);
+
+      expect(after).toBe('none');
+    });
   });
 }
 
@@ -117,6 +129,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     for (const { name, prefix } of BASES) {
       test(`axe: ${name}`, async ({ page }) => {
+        await page.goto(`${prefix}metodika/`);
+
+        expect(await severeViolations(page)).toStrictEqual([]);
+      });
+
+      test(`axe at 320 px: ${name}`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
         await page.goto(`${prefix}metodika/`);
 
         expect(await severeViolations(page)).toStrictEqual([]);

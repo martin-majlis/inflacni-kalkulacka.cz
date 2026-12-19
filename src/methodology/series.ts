@@ -118,13 +118,13 @@ function valuesSection(
         })
         .join('');
       return `
-          <div class="table-wrap">
+          <section class="table-wrap" tabindex="0" aria-label="Tabulka hodnot: ${esc(file.name)}">
             <table class="table table--dense table--values" id="hodnoty-${seriesId(file.id)}">
               <caption>${esc(file.name)} (${esc(file.unit)})</caption>
               <thead><tr><th scope="col">Rok</th><th scope="col">Hodnota</th>${showChange ? '<th scope="col">Změna proti předchozímu roku</th>' : ''}<th scope="col">Stav</th></tr></thead>
               <tbody>${rows}</tbody>
             </table>
-          </div>`;
+          </section>`;
     })
     .join('');
   return `
