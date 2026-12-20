@@ -1,13 +1,13 @@
 /** The scenarios of the calculator: which one is shown and what each is filled with. */
 import { describeError } from '../texts/errors';
 import type { ErrorMessage } from '../texts/errors';
-import { knownSeriesName } from '../texts/series';
 import type { OnFix } from './errors';
 import type { OnChange } from './form-controls';
 import { createGrowthScenario, growthMessages } from './growth';
 import { createMultiScenario, multiMessages, rowPatch } from './multi';
 import { createRentScenario, rentMessages } from './rent';
 import { modeOf } from './scenario-memory';
+import { seriesNames } from './series-names';
 import { createSingleScenario, SINGLE_FIELDS } from './single';
 import type { Change, ParamPatch, ViewModel } from './store';
 
@@ -18,11 +18,6 @@ function singleMessages(messages: readonly ErrorMessage[]) {
     page: messages.filter((message) => !SINGLE_FIELDS.has(message.field)),
   };
 }
-
-const seriesNames =
-  ({ series }: ViewModel) =>
-  (id: string): string =>
-    series.find((file) => file.id === id)?.name ?? knownSeriesName(id) ?? id;
 
 /** Messages of the scenarios other than the list: the controls of its form and the page. */
 function otherMessages(model: ViewModel, shown: 'single' | 'growth' | 'rent') {

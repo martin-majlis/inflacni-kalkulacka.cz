@@ -19,4 +19,5 @@
 @import url('./components/series.css') layer(components);
 @import url('./components/methodology.css') layer(components);
 @import url('./components/examples.css') layer(components);
+@import url('./components/embed.css') layer(components);
 @import url('./utilities.css') layer(utilities);

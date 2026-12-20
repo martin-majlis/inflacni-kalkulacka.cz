@@ -51,7 +51,7 @@
     "build:styleguide": "vite build --mode styleguide",
     "dev": "vite",
     "lint": "npm run lint:html && npm run lint:jscpd && npm run lint:knip && npm run lint:lockfile && npm run lint:markdown && npm run lint:oxlint && npm run lint:prettier && npm run lint:stylelint && npm run lint:tsc",
-    "lint:html": "html-validate index.html styleguide.html",
+    "lint:html": "html-validate index.html embed/index.html styleguide.html",
     "lint:jscpd": "jscpd",
     "lint:knip": "knip",
     "lint:lockfile": "lockfile-lint --path package-lock.json --type npm --allowed-hosts npm --validate-https --validate-integrity",

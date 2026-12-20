@@ -1,0 +1,32 @@
+/* The page of the embed (UC-10): a result card and a chart, no header and no footer. */
+.embed-page {
+  /* The height of the frame is that of the content, which it reports to the page around. */
+  min-height: 0;
+}
+
+.embed {
+  width: 100%;
+  padding: var(--space-3);
+}
+
+/* The calculator's own buttons under the chart (picture, embed code) have no place here. */
+.embed .chart__actions {
+  display: none;
+}
+
+.embed .result {
+  padding: var(--space-4);
+}
+
+.embed__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.embed__source {
+  flex: 1 1 14rem;
+  font-size: var(--text-sm);
+}
