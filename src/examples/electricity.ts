@@ -22,6 +22,7 @@ const ELECTRICITY: Example = {
   links: [
     {
       id: 'list-2022',
+      note: 'Odvozeno autorem stránky: roky 2021 a 2022 zvolil autor z dat ČSÚ, výzkum uvádí jen změnu 2021 až 2025.',
       label: 'Ceníková cena, 2021 a 2022',
       series: 'cpi',
       values: [
@@ -33,6 +34,7 @@ const ELECTRICITY: Example = {
     },
     {
       id: 'real-2022',
+      note: 'Odvozeno autorem stránky: roky 2021 a 2022 zvolil autor z dat ČSÚ, výzkum uvádí jen změnu 2021 až 2025.',
       label: 'Realizovaná cena, 2021 a 2022',
       series: 'cpi',
       values: [
