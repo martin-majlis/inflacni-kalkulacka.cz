@@ -139,7 +139,11 @@ function totalRow({ nominalSum, realSum, rows }: MultiView): HTMLTableRowElement
 }
 
 function createTable(onRow: OnRow) {
+  // Scrolls on its own when the columns do not fit, so the keyboard has to reach it.
   const wrap = element('div', 'table-wrap');
+  wrap.tabIndex = 0;
+  wrap.setAttribute('role', 'region');
+  wrap.setAttribute('aria-label', 'Částky po letech');
   const table = element('table', 'table table--dense multi-table');
   const caption = element('caption', '', 'Částky po letech');
   const head = element('thead');

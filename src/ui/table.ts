@@ -127,7 +127,11 @@ function createParts(): Parts {
   head.append(header);
   const body = element('tbody');
   table.append(caption, head, body);
+  // Scrolls on its own when the columns do not fit, so the keyboard has to reach it.
   const wrap = element('div', 'table-wrap');
+  wrap.tabIndex = 0;
+  wrap.setAttribute('role', 'region');
+  wrap.setAttribute('aria-label', 'Tabulka po letech');
   wrap.append(table);
   root.append(wrap, createToggle(root));
   return { root, title, change, cumulative, body };
