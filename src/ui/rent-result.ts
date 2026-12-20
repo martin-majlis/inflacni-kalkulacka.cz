@@ -11,15 +11,15 @@ import { tableOf } from './steps';
 
 /** The warning: always on screen with a result, in the words of the owner's decision. */
 function createNote(): HTMLElement {
-  const root = element('section', 'raise stack');
+  const root = element('section', 'rent-note stack');
   root.setAttribute('aria-labelledby', 'rent-note-label');
-  const heading = element('h2', 'raise__title', CHECK_CONTRACT);
+  const heading = element('h2', 'rent-note__title', CHECK_CONTRACT);
   heading.id = 'rent-note-label';
   const link = element('a', '', METHODOLOGY_LABEL);
   link.href = METHODOLOGY_URL;
-  const more = element('p', 'raise__caveat muted');
+  const more = element('p', 'rent-note__caveat muted');
   more.append(link);
-  root.append(heading, element('p', 'raise__caveat muted', NOT_ADVICE), more);
+  root.append(heading, element('p', 'rent-note__caveat muted', NOT_ADVICE), more);
   return root;
 }
 
