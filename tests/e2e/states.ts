@@ -45,6 +45,18 @@ async function stepsOpened(page: Page): Promise<void> {
   await expect(steps.locator('table').first()).toBeVisible();
 }
 
+/** The rent scenario has a table and no chart. */
+async function rentResult(page: Page): Promise<void> {
+  await expect(results(page).first()).toBeVisible();
+  await expect(page.locator('.rent-table table').filter({ visible: true })).toBeVisible();
+}
+
+async function rentStepsOpened(page: Page): Promise<void> {
+  await rentResult(page);
+  await page.locator('details.steps').filter({ visible: true }).locator('> summary').click();
+  await expect(page.locator('details.steps .steps__body > *').first()).toBeVisible();
+}
+
 const STATES: readonly State[] = [
   {
     name: 'single',
@@ -110,6 +122,21 @@ const STATES: readonly State[] = [
     name: 'one amount by another series, how it was calculated',
     query: 'mode=single&series=wage&value=1000&year=2000&target=2025&data=2026-12-20',
     arrive: stepsOpened,
+  },
+  {
+    name: 'rent clause',
+    query: `mode=rent&value=15000&year=2022&target=2026&data=${V0_ID}`,
+    arrive: rentResult,
+  },
+  {
+    name: 'rent clause, how it was calculated',
+    query: `mode=rent&value=15000&year=2022&target=2026&data=${V0_ID}`,
+    arrive: rentStepsOpened,
+  },
+  {
+    name: 'rent clause, year without a final rate',
+    query: `mode=rent&value=15000&year=2022&target=2027&data=${V0_ID}`,
+    arrive: hasErrors,
   },
   { name: 'real change, errors', query: 'mode=growth&values=2015:abc,1800:1', arrive: hasErrors },
   { name: 'UC-12, errors at the fields', query: 'year=abc&value=xyz', arrive: hasErrors },

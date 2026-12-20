@@ -7,52 +7,9 @@ import { DEFAULT_VALUE, DEFAULT_YEAR } from '../url/types';
 import { amountCell, canonicalValues, formatAmount } from '../url/values';
 import { growthInputs, growthValues } from './growth-model';
 import { formInputs, seriesFile, yearOptions } from './single-model';
+import { fromRentPatch, rentPairOf, toRentPatch } from './scenario-rent';
+import type { Amount, Kept, Memory, Mode, Pair, Switched } from './scenario-types';
 import type { ParamPatch, ViewModel } from './store';
-
-type Mode = 'single' | 'multi' | 'growth';
-
-/** A list of the multi scenario that the single one cannot stand for. */
-interface Kept {
-  readonly values?: string;
-  /** `values` are the lines of an old link, which has no `mode`. */
-  readonly legacy?: boolean;
-}
-
-/** Parameters of the "real change" scenario, as in the URL. */
-interface Pair {
-  readonly values: string;
-  readonly target: string | undefined;
-}
-
-/** What concerns the "real change" scenario. */
-interface GrowthMemory {
-  /** Its two values once the user has changed them. */
-  readonly growth?: Pair | undefined;
-  /** What was made up when it was entered; unchanged, there is nothing to remember. */
-  readonly growthSent?: string | undefined;
-  /** The scenario it was entered from. */
-  readonly origin?: ViewModel | undefined;
-}
-
-/** Inputs of the scenarios that were left, so that switching there and back loses nothing. */
-interface Memory extends Kept, GrowthMemory {
-  /** The texts of the form, valid or not. */
-  readonly single?: { readonly value: string; readonly year: string };
-  /** `values` written when the single scenario was left; unchanged, `single` is still true. */
-  readonly sent?: string;
-}
-
-interface Switched {
-  readonly patch: ParamPatch;
-  readonly memory: Memory;
-}
-
-/** Inputs of one amount. */
-interface Amount {
-  readonly value: string;
-  readonly year: string;
-  readonly target: string;
-}
 
 /** Scenario of the model, also when its query has errors. */
 function modeOf({ parsed, query }: ViewModel): Mode {
@@ -62,7 +19,7 @@ function modeOf({ parsed, query }: ViewModel): Mode {
   const params = new URLSearchParams(query);
   const legacyValues = !parsed.hasMode && (params.get('values') ?? '') !== '';
   const mode = params.get('mode');
-  if (mode === 'growth') {
+  if (mode === 'growth' || mode === 'rent') {
     return mode;
   }
   return mode === 'multi' || legacyValues ? 'multi' : 'single';
@@ -253,7 +210,28 @@ function leaveGrowth(model: ViewModel, memory: Memory, mode: Mode): Switched {
   if (modeOf(origin) === mode) {
     return { patch: restored(origin), memory };
   }
-  return mode === 'multi' ? toMulti(origin, memory) : toSingle(origin, memory);
+  return leaveTo(origin, memory, mode);
+}
+
+/** Opens the rent scenario with what it was last filled with. */
+function toRent(model: ViewModel, memory: Memory): Switched {
+  const single = model.parsed.state?.mode === 'single' ? model.parsed.state.value : undefined;
+  const lastFinal = seriesFile(model)?.last_final_year ?? DEFAULT_YEAR;
+  return {
+    patch: toRentPatch({ amount: single, lastFinal }, memory.rent),
+    memory,
+  };
+}
+
+/** A scenario other than the rent one, opened from a model that is not the one of a list. */
+function leaveTo(model: ViewModel, memory: Memory, mode: Mode): Switched {
+  if (modeOf(model) === 'rent') {
+    // The one amount of the rent: the list and the single scenario take it as it is.
+    return mode === 'multi'
+      ? toMulti(model, memory)
+      : { patch: fromRentPatch(rentPairOf(model)), memory };
+  }
+  return mode === 'multi' ? toMulti(model, memory) : toSingle(model, memory);
 }
 
 /** The patch and the memory after the user chose `mode`. */
@@ -261,18 +239,26 @@ function switchScenario(model: ViewModel, memory: Memory, mode: Mode): Switched 
   if (mode === 'growth') {
     return toGrowth(model, memory);
   }
+  const { growth, growthSent, origin, rent } = memory;
   let switched: Switched;
-  if (modeOf(model) === 'growth') {
+  if (mode === 'rent') {
+    switched = toRent(model, memory);
+  } else if (modeOf(model) === 'growth') {
     switched = leaveGrowth(model, memory, mode);
   } else {
-    switched = mode === 'multi' ? toMulti(model, memory) : toSingle(model, memory);
+    switched = leaveTo(model, memory, mode);
   }
-  const { growth, growthSent, origin } = memory;
-  return { patch: switched.patch, memory: { ...switched.memory, growth, growthSent, origin } };
+  return {
+    patch: switched.patch,
+    memory: { ...switched.memory, growth, growthSent, origin, rent },
+  };
 }
 
 /** Follows what is on screen, also after "Back": what the user did to the two values is kept. */
 function observe(model: ViewModel, memory: Memory): Memory {
+  if (modeOf(model) === 'rent') {
+    return { ...memory, rent: rentPairOf(model) };
+  }
   if (modeOf(model) !== 'growth') {
     return memory;
   }
@@ -281,9 +267,8 @@ function observe(model: ViewModel, memory: Memory): Memory {
 }
 
 /** Keeps the list of the multi scenario when it is left other than by the switch (a row). */
-function remembered(model: ViewModel, { growth, growthSent, origin }: Memory): Memory {
-  return { ...keptList(model), growth, growthSent, origin };
+function remembered(model: ViewModel, { growth, growthSent, origin, rent }: Memory): Memory {
+  return { ...keptList(model), growth, growthSent, origin, rent };
 }
 
 export { modeOf, observe, remembered, switchScenario };
-export type { Memory, Mode };

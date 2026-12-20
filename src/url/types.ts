@@ -1,11 +1,12 @@
 /** Types and constants of the URL state (see state.ts, serialise.ts). */
 import type { Entry } from '../calc/multi';
+import type { RentError } from '../calc/rent-validate';
 import type { CalcError } from '../calc/validate';
 import type { ResolvedVersion } from '../data/loader';
 import type { AmountErrorCode } from '../format/parse';
 import type { parseCanonicalValues } from './values';
 
-const MODES = ['single', 'multi', 'growth'] as const;
+const MODES = ['single', 'multi', 'growth', 'rent'] as const;
 
 const VIEWS = ['value', 'drawer'] as const;
 type View = (typeof VIEWS)[number];
@@ -64,7 +65,15 @@ interface GrowthState extends CommonState {
   readonly target: number;
 }
 
-type AppState = SingleState | MultiState | GrowthState;
+/** Rent raised by an inflation clause (IKA-98): `year` is the last raise, `target` the one asked for. */
+interface RentState extends CommonState {
+  readonly mode: 'rent';
+  readonly value: number;
+  readonly year: number;
+  readonly target: number;
+}
+
+type AppState = SingleState | MultiState | GrowthState | RentState;
 
 type ValuesItemReason = ReturnType<typeof parseCanonicalValues>['errors'][number]['reason'];
 
@@ -112,7 +121,7 @@ type ParamError =
       readonly params: { readonly count: number; readonly expected: number };
     };
 
-type UrlError = CalcError | ParamError;
+type UrlError = CalcError | ParamError | RentError;
 
 /** A year entered `count` times; the amounts were summed (UC-02/A2). */
 interface DuplicateYear {

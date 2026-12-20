@@ -9,7 +9,7 @@ const canonical = (parsed: ParsedQuery): string | null =>
 
 /** The main result in whole CZK, as the old "Nakup" sentence. */
 function mainResult(state: AppState): number {
-  if (state.mode === 'single') {
+  if (state.mode === 'single' || state.mode === 'rent') {
     const { value, year, target } = state;
     return phpRound(convertSingle(cpi, { amount: value, from: year, to: target }).result);
   }

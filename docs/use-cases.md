@@ -116,27 +116,28 @@ Pro necenové řady (mzda, HDP, …) platí stejný vzorec s indexem dané řady
 
 Priority: **MVP** = první veřejná verze nového webu (nahrazuje dnešní PHP) = **MVP-1 + MVP-2**; MVP-1 je první realizační milník, MVP-2 dokončuje MVP. **F2** = druhá fáze (rozšíření o další řady a výstupy pro média). **Později** = backlog.
 
-| ID       | Název                                                                    | Priorita                                          | Persony        |
-| -------- | ------------------------------------------------------------------------ | ------------------------------------------------- | -------------- |
-| UC-01    | Přepočet jedné částky mezi dvěma roky                                    | **MVP-1**                                         | P1, P2, P4, P5 |
-| UC-02    | Částky po jednotlivých letech → reálný součet                            | **MVP-1**                                         | P2, P3, P1     |
-| UC-03    | Sdílení odkazu a reprodukovatelnost výsledku                             | **MVP-1**                                         | všechny        |
-| UC-12    | Zpracování neplatných a chybějících vstupů                               | **MVP-1**                                         | všechny        |
-| UC-04    | Reálná změna mezi dvěma nominálními hodnotami (reálný růst)              | **MVP-2**                                         | P2, P3         |
-| UC-05    | Citovatelná věta a citace zdroje pro média                               | **MVP-2**                                         | P2, P3         |
-| UC-06    | Výpočet do budoucnosti s prognózou                                       | **MVP-2**                                         | P5, P1         |
-| UC-11    | Stránka Metodika a zdroje dat                                            | **MVP-2**                                         | P2, P3, P4     |
-| UC-07    | Výběr jiné řady pro přepočet – řada `wage` (průměrná hrubá měsíční mzda) | **MVP-2** (**rozhodnutí vlastníka**: součást MVP) | P2, P3, P1     |
-| UC-07    | Výběr jiné řady – ostatní řady                                           | **F2**                                            | P2, P3, P1     |
-| UC-08    | Vyjádření částky v násobcích (kolik průměrných mezd, % HDP, …)           | **F2**                                            | P2, P3, P1     |
-| UC-09    | Export grafu a dat (PNG, CSV)                                            | **F2**                                            | P2, P3, P4     |
-| UC-10    | Vložení kalkulačky / grafu na cizí web (embed)                           | **F2**                                            | P2             |
-| UC-04/A1 | Vývoj řady v reálných cenách (`mode=trend`)                              | **F2**                                            | P2, P3         |
-| UC-13    | Strojový výstup (JSON API)                                               | **Později** (datové soubory v MVP-2, viz UC-13)   | P6             |
-| UC-01/A2 | „Peníze v šuplíku“ (`view=drawer`)                                       | **Později**                                       | P1, P5         |
-| UC-14    | Měsíční přesnost (měsíc + rok)                                           | **Později**                                       | P2, P3         |
-| UC-15    | Ceny konkrétního zboží („kolik rohlíků“)                                 | **Později**                                       | P1, P4         |
-| UC-16    | Přepočet na cizí měnu (EUR) v čase                                       | **Později**                                       | P2, P1         |
+| ID       | Název                                                                    | Priorita                                            | Persony        |
+| -------- | ------------------------------------------------------------------------ | --------------------------------------------------- | -------------- |
+| UC-01    | Přepočet jedné částky mezi dvěma roky                                    | **MVP-1**                                           | P1, P2, P4, P5 |
+| UC-02    | Částky po jednotlivých letech → reálný součet                            | **MVP-1**                                           | P2, P3, P1     |
+| UC-03    | Sdílení odkazu a reprodukovatelnost výsledku                             | **MVP-1**                                           | všechny        |
+| UC-12    | Zpracování neplatných a chybějících vstupů                               | **MVP-1**                                           | všechny        |
+| UC-04    | Reálná změna mezi dvěma nominálními hodnotami (reálný růst)              | **MVP-2**                                           | P2, P3         |
+| UC-05    | Citovatelná věta a citace zdroje pro média                               | **MVP-2**                                           | P2, P3         |
+| UC-06    | Výpočet do budoucnosti s prognózou                                       | **MVP-2**                                           | P5, P1         |
+| UC-11    | Stránka Metodika a zdroje dat                                            | **MVP-2**                                           | P2, P3, P4     |
+| UC-07    | Výběr jiné řady pro přepočet – řada `wage` (průměrná hrubá měsíční mzda) | **MVP-2** (**rozhodnutí vlastníka**: součást MVP)   | P2, P3, P1     |
+| UC-07    | Výběr jiné řady – ostatní řady                                           | **F2**                                              | P2, P3, P1     |
+| UC-08    | Vyjádření částky v násobcích (kolik průměrných mezd, % HDP, …)           | **F2**                                              | P2, P3, P1     |
+| UC-09    | Export grafu a dat (PNG, CSV)                                            | **F2**                                              | P2, P3, P4     |
+| UC-10    | Vložení kalkulačky / grafu na cizí web (embed)                           | **F2**                                              | P2             |
+| UC-04/A1 | Vývoj řady v reálných cenách (`mode=trend`)                              | **F2**                                              | P2, P3         |
+| UC-13    | Strojový výstup (JSON API)                                               | **Později** (datové soubory v MVP-2, viz UC-13)     | P6             |
+| UC-01/A2 | „Peníze v šuplíku“ (`view=drawer`)                                       | **Později**                                         | P1, P5         |
+| UC-14    | Měsíční přesnost (měsíc + rok)                                           | **Později**                                         | P2, P3         |
+| UC-15    | Ceny konkrétního zboží („kolik rohlíků“)                                 | **Později**                                         | P1, P4         |
+| UC-16    | Přepočet na cizí měnu (EUR) v čase                                       | **Později**                                         | P2, P1         |
+| UC-17    | Nájem: navýšení podle inflační doložky (`mode=rent`)                     | **MVP-2** (IKA-98, rozhodnutí vlastníka 2026-12-20) | P1, P5         |
 
 ### 3.1 MVP řez (pořadí realizace)
 
@@ -728,6 +729,16 @@ Sloupec **Použitelná pro**: _přepočet_ = hodnota `series` (index řady přep
 
 - **Priorita:** Později. „Kolik to bylo eur / dolarů?“ podle průměrného ročního kurzu ČNB; volitelně kombinace s inflací v eurozóně (HICP Eurostat). URL: `express=eur`.
 
+### UC-17 Nájem: navýšení podle inflační doložky (`mode=rent`, IKA-98)
+
+- **Priorita:** MVP-2, rozhodnutí vlastníka (2026-12-20). Čtvrtá volba přepínače scénáře („Nájem“). **Pomůcka k výpočtu, ne právní porada**: u výsledku je vždy text „Ověřte znění své smlouvy (jiný ukazatel, strop, měsíc)“.
+- **Jediná varianta:** nájemné se v roce _t_ zvýší o **průměrnou roční míru inflace roku _t_ − 1** podle ČSÚ (řada `cpi`), pro _t_ = `year`+1 … `target`. Jiný ukazatel (prosincová inflace), strop, spodní mez ani jiný měsíc úpravy se nezkoumají.
+- **Vstupy (všechny v URL):** `value` (nájemné za měsíc), `year` (rok poslední úpravy, nejdřív druhý rok řady (u CPI 1994: první rok je základ bez vlastní míry, model ji nepoužívá, i když ji soubor pro 1993 uvádí) a nejpozději poslední konečný), `target` (rok, pro který se počítá; po `year`, nejpozději poslední konečný rok + 1), volitelně `title`, `desc`, `data`. Defaulty: `year` = poslední konečný rok, `target` = `year` + 1. Řada je jen `cpi`, jiná dává chybu.
+- **Zaokrouhlení (závazné):** nové nájemné se po každém roce zaokrouhlí na celé koruny (půlka nahoru) a další rok z něj vychází, protože tak se nájemné zapisuje a platí. Míra se bere v desetinách procenta (`před × (1000 + 10·míra) / 1000`), aby nevznikal šum binárních čísel. Záporná míra nájemné snižuje (žádný strop ani spodní mez).
+- **Příklad (ručně ověřeno, data 2026-12-15):** 15 000 Kč upraveno v roce 2022, počítá se do 2026: míry 2022 15,1 %, 2023 10,7 %, 2024 2,4 %, 2025 2,5 % dávají 17 265 → 19 112 → 19 571 → 20 060 Kč, tedy +5 060 Kč (+33,7 %).
+- **Chyby (UC-12):** rok bez konečné míry (prognóza, např. `target=2027`) vysvětlená chyba s nabídkou posledního možného roku; `target` ≤ `year`; `year` mimo rozsah; částka mimo meze; `series` jiná než `cpi`. Nic se nedopočítává (žádná extrapolace).
+- **Výstup:** nájemné v roce `target`, tabulka po letech (rok zvýšení, použitá míra, nájemné před, po, zvýšení) a celkem, blok „Jak jsme to spočítali“ se zaokrouhlením po krocích, a věta do dopisu s použitými mírami, zdrojem a verzí dat (tlačítko kopírování citace). Bez grafu a bez exportu PNG. Odkaz do Metodiky: průměrná vs. prosincová inflace.
+
 ---
 
 ## 6. Zpětná kompatibilita URL (závazný požadavek)
@@ -854,7 +865,7 @@ Po načtení legacy URL se adresní řádek přepíše na kanonickou URL (bez no
 
 | Parametr            | Hodnoty                                                                                        | Použití                    | V kanonické URL (4.5)    | Priorita                          |
 | ------------------- | ---------------------------------------------------------------------------------------------- | -------------------------- | ------------------------ | --------------------------------- |
-| `mode`              | `single`, `multi`, `growth` (F2: `trend`)                                                      | všechny                    | vždy                     | MVP-1 (`growth` MVP-2)            |
+| `mode`              | `single`, `multi`, `growth`, `rent` (F2: `trend`)                                              | všechny                    | vždy                     | MVP-1 (`growth` MVP-2)            |
 | `series`            | `cpi` (default), `wage` (MVP-2, rozhodnutí vlastníka); F2: `wage_median`, `gdp_pc`, `flats`, … | UC-01, UC-02, UC-04, UC-07 | jen když ≠ `cpi`         | MVP-1 (parsování), MVP-2 (`wage`) |
 | `value`             | číslo, desetinná tečka                                                                         | UC-01, UC-06               | vždy v `single`          | MVP-1 (legacy)                    |
 | `values`            | `rok:částka` / `od-do:částka`, oddělené `,`                                                    | UC-02, UC-04               | vždy v `multi`, `growth` | MVP-1 (legacy, nový formát)       |

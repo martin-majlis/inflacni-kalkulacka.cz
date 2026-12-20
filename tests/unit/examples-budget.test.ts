@@ -39,9 +39,9 @@ const BILLION = 1e9;
 
 const billions = (crowns: number | undefined): number => (crowns ?? Number.NaN) / BILLION;
 
-function budgetLinks(): (readonly [string, ExampleLink])[] {
-  return ALL.filter(([name]) => /^(?:obrana|vysoke-skoly|zdravotnictvi)\//u.test(name)).map(
-    ([name, , link]) => [name, link] as const,
+function budgetLinks(): (readonly [string, Exclude<ExampleLink, { readonly mode: 'rent' }>])[] {
+  return ALL.filter(([name]) => /^(?:obrana|vysoke-skoly|zdravotnictvi)\//u.test(name)).flatMap(
+    ([name, , link]) => ('values' in link ? [[name, link] as const] : []),
   );
 }
 

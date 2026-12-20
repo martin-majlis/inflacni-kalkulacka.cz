@@ -6,10 +6,11 @@ import { FLATS } from './flats';
 import { MINIMUM_WAGE } from './minimum-wage';
 import { PENSION } from './pension';
 import { PETROL } from './petrol';
+import { RENT } from './rent';
 import { SECTOR_WAGES } from './sector-wages';
 import type { Example } from './types';
 
-/** Order of the research: minimum wage, pension, wages, flats, petrol, electricity, bread; then the budget examples (IKA-128). */
+/** Order of the research: minimum wage, pension, wages, flats, petrol, electricity, bread, rent clause (IKA-98); then the budget examples (IKA-128). */
 const EXAMPLES: readonly Example[] = [
   MINIMUM_WAGE,
   PENSION,
@@ -18,6 +19,7 @@ const EXAMPLES: readonly Example[] = [
   PETROL,
   ELECTRICITY,
   BREAD,
+  RENT,
   ...BUDGET,
 ];
 

@@ -16,6 +16,9 @@ function linkState(example: Example, link: ExampleLink): AppState {
     title: link.title,
     desc: link.desc,
   };
+  if (link.mode === 'rent') {
+    return { mode: 'rent', value: link.amount, year: link.year, ...common };
+  }
   if (link.mode === 'multi') {
     return { mode: 'multi', values: link.values, ...common };
   }

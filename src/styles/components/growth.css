@@ -35,17 +35,32 @@
 }
 
 /* The comparison of a raise with prices and the average wage (IKA-97) */
-.raise {
+.raise,
+.rent-note {
   padding: var(--space-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
-.raise__title {
+.raise__title,
+.rent-note__title {
   font-size: var(--text-lg);
 }
 
-.raise__caveat {
+.raise__caveat,
+.rent-note__caveat {
   font-size: var(--text-sm);
+}
+
+/* The raises by year (IKA-98): five narrow columns; if they do not fit, the wrapper scrolls. */
+.rent-table .table th,
+.rent-table .table td {
+  padding-inline: var(--space-2);
+  white-space: normal;
+}
+
+.rent-table .table tfoot th,
+.rent-table .table tfoot td {
+  font-weight: var(--weight-bold);
 }

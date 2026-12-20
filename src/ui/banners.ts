@@ -3,9 +3,6 @@
  * version does not exist (A2), items of its list were ignored or summed (UC-02). A link without
  * `data` (A3) needs none: the store uses the current version and `ui/history` writes it to the URL.
  */
-import type { SingleResult } from '../calc/convert';
-import type { GrowthResult } from '../calc/growth';
-import type { MultiResult } from '../calc/multi';
 import { fmtKc, fmtPercent } from '../format/number';
 import {
   describeDuplicateYear,
@@ -21,6 +18,7 @@ import type { ParsedQuery } from '../url/types';
 import { renderNotice } from './errors';
 import { linkLength, shareQuery } from './share';
 import { ANNOUNCE_DELAY_MS } from './single-result';
+import type { Result } from './compute';
 import type { Change, ViewModel } from './store';
 
 const TITLE_WARNING = 'Upozornění';
@@ -37,9 +35,12 @@ interface NewerView {
 }
 
 /** The big number of a result: the amount, the sum in prices of the target year, or the change. */
-function headline(result: SingleResult | MultiResult | GrowthResult): string {
+function headline(result: Result): string {
   if ('realPct' in result) {
     return result.realPct === null ? fmtKc(result.realAbs) : fmtPercent(result.realPct);
+  }
+  if ('steps' in result) {
+    return fmtKc(result.final);
   }
   return fmtKc('rows' in result ? result.realSum : result.result);
 }

@@ -3,18 +3,13 @@
  * is a new query, parsed and computed again, and announced to the subscribers (history, rendering,
  * later `ui/meta`). No DOM here.
  */
-import { convertSingle } from '../calc/convert';
-import type { SingleResult } from '../calc/convert';
-import { growth } from '../calc/growth';
-import type { GrowthResult } from '../calc/growth';
-import { convertMulti } from '../calc/multi';
-import type { MultiResult } from '../calc/multi';
-import { buildSeries } from '../calc/series';
 import { currentVersion } from '../data/loader';
 import type { Manifest, ManifestVersion, SeriesFile } from '../data/types';
 import { toCanonicalQuery } from '../url/serialise';
 import { parseUrl } from '../url/legacy';
 import type { AppState, ParsedQuery } from '../url/types';
+import { compute } from './compute';
+import type { Result } from './compute';
 import { loadContext } from './context';
 import type { DataLoader } from './context';
 
@@ -23,8 +18,6 @@ import type { DataLoader } from './context';
  * editing) or `commit` (blur, Enter, select, click).
  */
 type Change = 'load' | 'input' | 'commit';
-
-type Result = SingleResult | MultiResult | GrowthResult;
 
 /** The same inputs computed from the current data version (UC-03 A1). */
 interface NewerResult {
@@ -72,22 +65,6 @@ interface Store {
 
 interface StoreOptions {
   readonly loader: DataLoader;
-}
-
-function compute(state: AppState, files: readonly SeriesFile[]): Result | undefined {
-  const file = files.find((item) => item.id === state.series);
-  if (file === undefined) {
-    return undefined;
-  }
-  const series = buildSeries(file);
-  if (state.mode === 'single') {
-    return convertSingle(series, { amount: state.value, from: state.year, to: state.target });
-  }
-  if (state.mode === 'multi') {
-    return convertMulti(state.values, state.target, series);
-  }
-  const [a, b] = state.values;
-  return growth({ a, b, target: state.target }, series);
 }
 
 /** A failure must not hide the result of the link, so it only means "nothing to compare with". */

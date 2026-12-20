@@ -145,13 +145,21 @@ function raiseSection(files: readonly SeriesFile[]): string {
 
 function averageVersusDecember(): string {
   return `
-          <h3>Průměrná roční inflace není prosincová</h3>
+          <h3 id="prumerna-a-prosincova-inflace">Průměrná roční inflace není prosincová</h3>
           <p>
             Kalkulačka používá <strong>průměrnou roční míru inflace</strong>: průměr cen za celý
             rok proti průměru cen za předchozí rok. V médiích se často cituje
             <strong>prosincová meziroční inflace</strong>: ceny v prosinci proti prosinci
             předchozího roku. Obě čísla se za stejný rok mohou výrazně lišit, hlavně když se tempo
             růstu cen během roku mění. Pro přepočet částky mezi roky je správný průměr za rok.
+          </p>
+          <p>
+            Stejný průměr používá scénář Nájem. Nájemné se v roce <var>t</var> zvýší o průměrnou
+            roční míru inflace roku <var>t</var>&nbsp;−&nbsp;1 podle ČSÚ a každé zvýšení se
+            zaokrouhlí na celé koruny, než na něj navážou další roky. Smlouvy ale často používají
+            jiný ukazatel (například prosincovou inflaci), strop nebo jiný měsíc úpravy. Výsledek je
+            proto jen pomůcka, ne právní porada: ověřte si znění své smlouvy. Počítají se jen roky
+            s konečnou mírou inflace, nic se nedopočítává z prognózy.
           </p>`;
 }
 

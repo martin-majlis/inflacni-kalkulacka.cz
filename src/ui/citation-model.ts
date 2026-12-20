@@ -27,6 +27,9 @@ function subjectOf(model: ViewModel): CitationSubject | undefined {
   if (state.mode === 'multi' && 'rows' in result) {
     return result.rows.length === 0 ? undefined : { mode: 'multi', target: state.target, result };
   }
+  if (state.mode === 'rent' && 'steps' in result) {
+    return { mode: 'rent', result };
+  }
   if (state.mode === 'growth' && 'realPct' in result) {
     return { mode: 'growth', target: state.target, result, raise: raiseOf(model) };
   }

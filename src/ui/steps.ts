@@ -12,6 +12,7 @@ interface StepsPanel {
   readonly show: (view?: StepsView) => void;
 }
 
+/** A table of the section, also used for the result of the rent scenario (IKA-98). */
 function tableOf({ caption, head, rows, foot }: StepsTableView): HTMLElement {
   const table = element('table', 'table table--dense steps__table');
   table.append(element('caption', '', caption));
@@ -153,6 +154,6 @@ function createSteps(): StepsPanel {
   };
 }
 
-export { createSteps };
+export { createSteps, tableOf };
 export { growthSteps, multiSteps, raiseBlock, singleSteps } from './steps-model';
 export type { RaiseSteps, StepsView } from './steps-model';

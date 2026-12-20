@@ -28,6 +28,7 @@ import {
   validationContext,
 } from './params';
 import type { Common, ParsedState, Piece, Query, Search } from './params';
+import { parseRent } from './rent';
 import { DEFAULT_YEAR, MODES, PARAMS } from './types';
 import type { ParsedQuery, UrlError } from './types';
 import { normaliseAmount, parseCanonicalValues, validateEntries } from './values';
@@ -172,6 +173,9 @@ function parseGrowth(
 function parseMode({ query, mode, items }: Input, common: Common, ctx: UrlContext): ParsedState {
   if (mode.value === 'single') {
     return parseSingle(query, ctx, common);
+  }
+  if (mode.value === 'rent') {
+    return parseRent(query, ctx, common);
   }
   const parsed = items(query.values ?? '');
   const parse = mode.value === 'multi' ? parseMulti : parseGrowth;
