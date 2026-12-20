@@ -4,9 +4,7 @@ import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { results, test } from './helpers';
 
-const BASES = [
-  { name: 'root', prefix: './' },
-] as const;
+const BASES = [{ name: 'root', prefix: './' }] as const;
 
 for (const { name, prefix } of BASES) {
   test.describe(`methodology page, ${name}`, () => {

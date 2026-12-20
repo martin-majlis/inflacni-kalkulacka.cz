@@ -10,9 +10,7 @@ import { EXAMPLES } from '../../src/examples';
 import { linkHref } from '../../src/examples/link';
 import { results, test } from './helpers';
 
-const BASES = [
-  { name: 'root', prefix: './' },
-] as const;
+const BASES = [{ name: 'root', prefix: './' }] as const;
 
 for (const { name, prefix } of BASES) {
   test.describe(`page of examples, ${name}`, () => {
