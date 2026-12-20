@@ -39,6 +39,7 @@ test('AC-05.1: the citation names amounts, years, source and data version, and i
   expect(citation).toContain('2 145 Kč');
   expect(citation).toContain('2000');
   expect(citation).toContain('2025');
+  expect(citation).toContain('ČSÚ');
   expect(citation).toContain('14. 12. 2026');
   expect(citation).not.toMatch(/prognóz|předpoklad/u);
 
@@ -68,6 +69,7 @@ test('AC-07.3, 07.5: the wage series is named in the citation and never called i
 }) => {
   await page.goto(`./?mode=single&series=wage&value=1000&year=2000&target=2025&data=${WAGE_ID}`);
   await expect(results(page)).toHaveText('4 000 Kč');
+  await expect(page.getByText('Podle cen (inflace): 2 145 Kč')).toBeVisible();
 
   const citation = await copyCitation(page);
 
@@ -143,6 +145,8 @@ test('AC-04.1 and UC-05: the citation of a real change reopens it in a new windo
 }) => {
   await page.goto(`./?mode=growth&values=2015:30000,2025:46000&target=2025&data=${V0_ID}`);
   await expect(results(page)).toHaveText(/^−1,4\s%$/u);
+  const shown = ((await page.locator('main').textContent()) ?? '').replaceAll(/\s/gu, ' ');
+  expect(shown).toContain('+53,3 %');
 
   const citation = await copyCitation(page);
 

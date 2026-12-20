@@ -16,6 +16,8 @@ interface LinkBase {
   /** Title and description of the calculation (`title`, `desc` of the link; 80 and 300 chars). */
   readonly title: string;
   readonly desc: string;
+  /** Visible note under the label, e.g. that the values are derived by the author of the page. */
+  readonly note?: string;
 }
 
 /** `mode=growth`: exactly two values, the calculator shows the change between them. */

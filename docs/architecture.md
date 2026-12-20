@@ -142,6 +142,8 @@ Všechna logika je v TypeScriptu (jedna implementace). Pravidlo: moduly `calc`, 
 | `ui/*`            | formulář single, formulář multi (a/b, vložení ze schránky), tabulka, lišty (A1/A2), tlačítka sdílení, patička, chybové hlášky u polí                 | –                                                                                  | UC-01…03, UC-12, NF-01…09 |
 | `ui/meta`         | po výpočtu aktualizuje `document.title`, `description`, `og:*`, `twitter:*`, `canonical` podle výsledku                                              | –                                                                                  | NF-14 (JS část), NF-15    |
 
+Sloučení historie (OQ-03, `ui/history`, `PUSH_INTERVAL_MS` = 1000 ms) je záměr: potvrzené změny, které přijdou do jedné sekundy po přidání záznamu, sdílejí tento jeden záznam. Například řada a režim přepnuté v rychlém sledu vytvoří jediný záznam, takže Zpět ukáže stav před oběma změnami (třeba bez `series=wage`), ne mezistav. Je to tak kvůli tomu, aby Zpět nevracel mezistavy; případná jemnější granularita by byla produktové rozhodnutí.
+
 ### 3.1 Stav aplikace (`AppState`)
 
 ```text

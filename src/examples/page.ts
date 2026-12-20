@@ -3,7 +3,7 @@
  * are the verified ones of docs/examples-research.md; every number of a result is computed with
  * the code of the calculator from the data version of the links, never typed.
  */
-import { definitions, esc, list, time } from '../methodology/html';
+import { definitions, esc, list, NBSP, time } from '../methodology/html';
 import type { MethodologyData, PageOptions } from '../methodology/types';
 import { examplesFooter } from './footer';
 import { examplesHead } from './head';
@@ -29,14 +29,18 @@ function sourceHtml(source: ExampleSource): string {
     source.licence.url === undefined
       ? esc(source.licence.text)
       : `<a href="${esc(source.licence.url)}" rel="noopener">${esc(source.licence.text)}</a>`;
-  return `${esc(source.institution)}, ${esc(source.name)}: <a class="url" href="${esc(source.url)}" rel="noopener">${esc(source.url)}</a>, staženo ${time(source.retrieved)}. Licence: ${licence}`;
+  // NBSP keeps the institution ("ČSÚ,", "MF ČR,") with the first word of the name at 320 px.
+  const institution = source.institution.replaceAll(' ', NBSP);
+  return `${esc(institution)},${NBSP}${esc(source.name)}: <a class="url" href="${esc(source.url)}" rel="noopener">${esc(source.url)}</a>, staženo ${time(source.retrieved)}. Licence: ${licence}`;
 }
 
 function linkHtml(example: Example, link: ExampleLink, data: MethodologyData): string {
   const series = Object.fromEntries(data.series.map((file) => [file.id, file]));
   const { label, headline, sentence, inputs } = previewOf(link, example, series);
+  const note = link.note === undefined ? '' : `<p class="muted">${esc(link.note)}</p>`;
   return `<li class="example__link">
             <h3 class="example__link-title">${esc(link.label)}</h3>
+            ${note}
             <p class="muted num">${esc(inputs)}</p>
             <p class="example__result">${esc(label)}: <strong class="num">${esc(headline)}</strong></p>
             <p class="muted">${esc(sentence)}</p>
