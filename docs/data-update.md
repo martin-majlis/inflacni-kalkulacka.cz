@@ -98,6 +98,10 @@ npm run data:new-version -- --date 2027-01-20 \
 
 `changelog` se sestaví z `--note` a ze seznamu změněných hodnot.
 
+Atom feed novinek (`/data/novinky.atom`, IKA-100) se generuje při buildu z `manifest.json` a
+`version.json` (jedna položka na verzi, nejnovější první). Nová verze se v něm objeví sama,
+**žádný ruční krok**; feed není v `public/` a nepatří do `sitemap.xml`.
+
 ### Kontroly vstupů
 
 - `--date`: skutečné datum `YYYY-MM-DD`, nejvýše 7 dní po dnešku.

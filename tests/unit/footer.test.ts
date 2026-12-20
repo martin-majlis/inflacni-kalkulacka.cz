@@ -54,6 +54,11 @@ describe('renderFooter', () => {
     expect(footer.querySelector(`a[href="${REPO}"]`)).not.toBeNull();
     expect(footer.querySelector('a[href="./metodika/"]')?.textContent).toBe('Metodika a zdroje');
     expect(footer.querySelector('a[href="./priklady/"]')?.textContent).toBe('Příklady');
+
+    const feed = footer.querySelector('a[href="./data/novinky.atom"]');
+
+    expect(feed?.textContent).toBe('Odběr novinek (Atom)');
+    expect(feed?.getAttribute('type')).toBe('application/atom+xml');
   });
 
   it('renders two sources, one without a link', () => {

@@ -32,6 +32,7 @@ function examplesHead({ origin, isBeta, stylesheets }: PageOptions): string {
     <title>${TITLE}</title>
     <meta name="description" content="${esc(DESCRIPTION)}" />${urlTags}
     <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/atom+xml" title="Inflační kalkulačka – novinky o datech" href="../data/novinky.atom" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Inflační kalkulačka" />
     <meta property="og:locale" content="cs_CZ" />

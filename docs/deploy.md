@@ -104,6 +104,14 @@ curl -sI https://beta.inflacni-kalkulacka.cz/ | grep -i 'content-security-policy
 `scripts/ci/beta-smoke.sh` a `deploy-beta.yaml` kontrolují jen stránku (200, `noindex`, žádný
 canonical, `/embed/` mimo sitemapu); hlavičky smoke test nekontroluje, dokud je server nenastaví.
 
+## Feed novinek `/data/novinky.atom` (IKA-100)
+
+Feed generuje build, nasazuje se s `data/`. **To-do vyžadující souhlas vlastníka (server se
+nemění):** nginx má pro `*.atom` posílat `Content-Type: application/atom+xml; charset=utf-8`
+(do `types { application/atom+xml atom; }` nebo `location = /data/novinky.atom`); bez toho čtečky
+feed obvykle stejně přečtou, ale validátory si stěžují. Smoke test a E2E kontrolují jen obsah
+souboru (200, `<feed …>`, alespoň jedna položka, feed není v sitemapě), ne hlavičku.
+
 ## Ověření
 
 ```bash

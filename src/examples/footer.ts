@@ -36,7 +36,7 @@ function examplesFooter(data: MethodologyData): string {
           ${list(sourceItems(data), 'footer__list')}
         </section>
         <p>Výpočty z inflace a mezd: datová verze ${code(current.meta.id)}, data aktualizována ${time(current.meta.published)}.</p>
-        <p><a href="../">Kalkulačka</a> · <a href="../metodika/">Metodika a zdroje</a> · <a href="${REPO_URL}" rel="noopener">Zdrojový kód na GitHubu</a> · Bez cookies a bez analytiky.</p>
+        <p><a href="../">Kalkulačka</a> · <a href="../metodika/">Metodika a zdroje</a> · <a href="../data/novinky.atom" rel="alternate" type="application/atom+xml">Odběr novinek (Atom)</a> · <a href="${REPO_URL}" rel="noopener">Zdrojový kód na GitHubu</a> · Bez cookies a bez analytiky.</p>
       </div>
     </footer>`;
 }

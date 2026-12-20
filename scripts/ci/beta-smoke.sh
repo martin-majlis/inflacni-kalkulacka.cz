@@ -48,6 +48,12 @@ if grep -q 'name="robots" content="noindex"' <<<"$embed"; then ok 'embed noindex
 sitemap="$(curl -sf "${curl_opts[@]}" "${base}sitemap.xml")" || sitemap=''
 if grep -q '/embed/' <<<"$sitemap"; then bad 'sitemap lists /embed/'; else ok 'sitemap without /embed/'; fi
 
+# The Atom feed of data versions (IKA-100): checks the content, not the Content-Type (nginx task).
+check_url 'data/novinky.atom'
+feed="$(curl -sf "${curl_opts[@]}" "${base}data/novinky.atom")" || feed=''
+if grep -q '<feed xmlns="http://www.w3.org/2005/Atom"' <<<"$feed" && grep -q '<entry>' <<<"$feed"; then ok 'atom feed'; else bad 'atom feed content'; fi
+if grep -q 'novinky.atom' <<<"$sitemap"; then bad 'sitemap lists the feed'; else ok 'sitemap without the feed'; fi
+
 manifest="$(curl -sf "${curl_opts[@]}" "${base}data/manifest.json")" || { bad 'data/manifest.json'; finish; }
 ok 'data/manifest.json'
 ids="$(grep -oE '"id": *"[^"]+"' <<<"$manifest" | sed -E 's/.*: *"//; s/"$//' | sort || true)"

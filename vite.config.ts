@@ -4,6 +4,7 @@ import { runnerImport } from 'vite';
 import type { ConfigEnv, Plugin } from 'vite';
 import type { MethodologyData, PageOptions } from './src/methodology/types.ts';
 import { defineConfig } from 'vitest/config';
+import { FEED_FILE, renderFeed } from './src/feed/atom.ts';
 import { loadExamplesData } from './scripts/examples/load.ts';
 import { loadMethodologyData } from './scripts/methodology/load.ts';
 
@@ -100,9 +101,22 @@ const examplesPage = (): Plugin =>
     dataDir: process.env.EXAMPLES_DATA_DIR ?? 'public/data',
   });
 
+/** The Atom feed of data versions (IKA-100), generated from the same data as the methodology. */
+const feedFile = (): Plugin => ({
+  name: 'atom-feed',
+  generateBundle() {
+    const dir = path.resolve(process.env.METHODOLOGY_DATA_DIR ?? 'public/data');
+    const source = renderFeed(loadMethodologyData(dir), { origin: siteOrigin, isBeta: beta });
+    this.emitFile({ type: 'asset', fileName: FEED_FILE, source });
+  },
+});
+
 export default defineConfig(({ mode }: Readonly<ConfigEnv>) => ({
   base: './',
-  plugins: mode === 'styleguide' ? [htmlVars()] : [htmlVars(), methodologyPage(), examplesPage()],
+  plugins:
+    mode === 'styleguide'
+      ? [htmlVars()]
+      : [htmlVars(), methodologyPage(), examplesPage(), feedFile()],
   build: {
     // The styleguide is a separate entry, built only with `vite build --mode styleguide`.
     outDir: mode === 'styleguide' ? 'dist-styleguide' : 'dist',
