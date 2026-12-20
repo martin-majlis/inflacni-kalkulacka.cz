@@ -19,7 +19,7 @@ function applyTheme(doc: Document, theme: EmbedTheme): void {
   }
 }
 
-/** `view=chart` (IKA-131) hides the card and the footer; see `embed.css`. */
+/** `only=chart` (IKA-131) hides the card and the footer; see `embed.css`. */
 // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the DOM is mutable
 function applyView(doc: Document, chartOnly: boolean): void {
   doc.body.classList.toggle('embed-page--chart', chartOnly);

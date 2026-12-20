@@ -9,7 +9,12 @@ import type { PageOptions } from '../../src/methodology/page';
 import { readEmbedParams } from '../../src/embed/params';
 import { ALL, DATA } from './examples-helpers';
 
-const OPTIONS: PageOptions = { origin: 'https://x.cz', isBeta: false, stylesheets: [] };
+const OPTIONS: PageOptions = {
+  origin: 'https://x.cz',
+  isBeta: false,
+  stylesheets: [],
+  scripts: [],
+};
 const doc = new DOMParser().parseFromString(
   renderExamples(loadExamplesData(DATA), OPTIONS),
   'text/html',
@@ -46,9 +51,13 @@ describe('page of examples: charts', () => {
       frames.map(() => 'lazy'),
     );
     expect(frames.filter((frame) => frame.title.startsWith('Graf: '))).toHaveLength(frames.length);
-    expect(frames.map((frame) => String(frame.getAttribute('src')).slice(0, 15))).toStrictEqual(
+    expect(frames.map((frame) => String(frame.dataset.src).slice(0, 15))).toStrictEqual(
       frames.map(() => '../embed/?mode='),
     );
+  });
+
+  it('gives no frame an address: a script adds it (nothing is fetched without one)', () => {
+    expect(frames.filter((frame) => frame.hasAttribute('src'))).toHaveLength(0);
   });
 
   it('opens the chart of the first link of an example only', () => {

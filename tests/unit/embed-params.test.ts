@@ -26,15 +26,25 @@ describe('readEmbedParams', () => {
 });
 
 describe('readEmbedParams: chart only', () => {
-  it('reads view=chart and does not hand it on', () => {
-    const params = readEmbedParams('?view=chart&mode=single&theme=dark');
+  it('reads only=chart and does not hand it on', () => {
+    const params = readEmbedParams('?only=chart&mode=single&theme=dark');
 
     expect(params).toMatchObject({ chartOnly: true, search: '?mode=single' });
   });
 
-  it('shows everything without it or for another view', () => {
+  it('hands the view of the calculator on: it is not the parameter of the embed', () => {
+    const params = readEmbedParams('?mode=single&view=drawer&only=chart');
+
+    expect(params).toMatchObject({ chartOnly: true, search: '?mode=single&view=drawer' });
+    expect(readEmbedParams('?view=chart')).toMatchObject({
+      chartOnly: false,
+      search: '?view=chart',
+    });
+  });
+
+  it('shows everything without it or for another value', () => {
     expect(readEmbedParams('?mode=single')).toMatchObject({ chartOnly: false });
-    expect(readEmbedParams('?view=card')).toMatchObject({ chartOnly: false });
+    expect(readEmbedParams('?only=card')).toMatchObject({ chartOnly: false });
   });
 });
 

@@ -48,9 +48,9 @@ function stubCharts(): void {
   });
 }
 
-describe('createEmbedRenderer: view=chart', () => {
+describe('createEmbedRenderer: only=chart', () => {
   it('marks the page of a chart-only embed, and not another one', () => {
-    createEmbedRenderer(mount(), 'https://example.org/embed/?view=chart');
+    createEmbedRenderer(mount(), 'https://example.org/embed/?only=chart');
 
     expect(document.body.className).toBe('embed-page--chart');
 

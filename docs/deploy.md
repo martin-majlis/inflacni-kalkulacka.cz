@@ -75,11 +75,12 @@ změna serveru se v tomto úkolu nedělala). Konflikt v repu tedy není; zbývá
 
 ### Embed na `/priklady/` (IKA-131)
 
-`/priklady/` vkládá `/embed/` do vlastních rámů (stejný původ, `../embed/?…&view=chart`). Funguje bez
+`/priklady/` vkládá `/embed/` do vlastních rámů (stejný původ, `../embed/?…&only=chart`). Funguje bez
 jakékoli změny hlaviček, pokud `/embed/` nevrací `X-Frame-Options: DENY` (a v repu žádná taková
 hlavička není). Po zavedení návrhu níže stačí `frame-ancestors 'self'` i `*`, tedy `/embed/` může mít
-`*` a `/priklady/` zůstane pod `'self'`: rám je na stejném původu jako stránka. `view=chart` je
-parametr jen pro embed.
+`*` a `/priklady/` zůstane pod `'self'`: rám je na stejném původu jako stránka. `only=chart` je
+parametr jen pro embed (`view` patří kalkulačce a embed ho předává dál). Rámům doplní `src` skript
+`assets/examples-*.js`, takže `script-src 'self'` stačí.
 
 ### Návrh nginx (neaplikováno, vyžaduje souhlas vlastníka; nejdřív beta)
 

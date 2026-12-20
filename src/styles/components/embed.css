@@ -32,11 +32,33 @@
 }
 
 /*
- * `view=chart`: the numbers are on the page around the frame, so only the chart is shown (the
- * page has the link to the calculator too).
+ * `only=chart`: the numbers are on the page around the frame, so only the chart is shown (the
+ * page has the link to the calculator too), over the whole width of the frame: no padding, no
+ * card around the chart and no background, the page around it is the background.
  */
 .embed-page--chart .result,
 .embed-page--chart .author-note,
 .embed-page--chart .embed__footer {
   display: none;
+}
+
+.embed-page--chart,
+.embed-page--chart .embed {
+  padding: 0;
+}
+
+/* The colour of the card the frame is in (a transparent one is white for a checker of contrast). */
+.embed-page--chart {
+  background: var(--color-surface);
+}
+
+.embed-page--chart .embed {
+  background: transparent;
+}
+
+.embed-page--chart .chart {
+  padding: var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }

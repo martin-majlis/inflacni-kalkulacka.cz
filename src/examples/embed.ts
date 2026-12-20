@@ -11,7 +11,7 @@ function embedHref(example: Example, link: ExampleLink): string | undefined {
   // The rent scenario has no chart (it is one number), so the embed would only repeat the text.
   return link.mode === 'rent'
     ? undefined
-    : `../embed/?${linkQuery(example, link)}&theme=auto&view=chart`;
+    : `../embed/?${linkQuery(example, link)}&theme=auto&only=chart`;
 }
 
 /**
@@ -29,8 +29,8 @@ function embedHtml(example: Example, link: ExampleLink): string {
   }
   const title = `Graf: ${link.label}`;
   return `<details class="example__chart"${open ? ' open' : ''}>
-              <summary>Graf<span class="visually-hidden"> (${esc(link.label)})</span></summary>
-              <iframe class="example__frame" src="${esc(href)}" title="${esc(title)}" loading="lazy" referrerpolicy="no-referrer"></iframe>
+              <summary>Zobrazit graf<span class="visually-hidden"> (${esc(link.label)})</span></summary>
+              <iframe class="example__frame" data-src="${esc(href)}" title="${esc(title)}" loading="lazy" referrerpolicy="no-referrer"></iframe>
             </details>`;
 }
 

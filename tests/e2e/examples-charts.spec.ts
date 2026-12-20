@@ -90,7 +90,15 @@ test('without JavaScript the frames are hidden and the link to the calculator st
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
+  const embeds: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/embed/')) {
+      embeds.push(request.url());
+    }
+  });
   await page.goto(PAGE);
+  await page.waitForLoadState('networkidle');
+  expect(embeds).toStrictEqual([]);
 
   await expect(page.locator('details.example__chart').first()).toBeHidden();
   await expect(page.locator('#minimalni-mzda a.btn').first()).toBeVisible();

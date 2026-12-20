@@ -137,6 +137,7 @@ function renderExamples(data: MethodologyData, options: PageOptions): string {
     </main>
 
     ${examplesFooter(data)}
+    ${(options.scripts ?? []).map((src) => `<script type="module" src="${esc(src)}"></script>`).join('\n    ')}
   </body>
 </html>
 `;
