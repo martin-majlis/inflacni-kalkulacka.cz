@@ -4,6 +4,7 @@
  */
 import { plural } from '../format/plural';
 import type { DuplicateYear, ParamError, UrlError, ValuesItemReason } from '../url/types';
+import { describeRentError, isRentError } from './rent-errors';
 import { yearList } from './sentences';
 
 /** A one-click correction offered next to the message ("Použít rok 1993"). */
@@ -210,6 +211,9 @@ function describeError(
   }
   if (error.code === 'SERIES_NOT_IN_VERSION') {
     return seriesNotInVersion(error, seriesName);
+  }
+  if (isRentError(error)) {
+    return describeRentError(error);
   }
   return describeParamError(error);
 }

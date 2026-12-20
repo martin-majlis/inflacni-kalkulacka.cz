@@ -24,7 +24,7 @@ function encode(text: string): string {
 type Pair = readonly [string, string];
 
 function modeParams(state: AppState): readonly Pair[] {
-  if (state.mode === 'single') {
+  if (state.mode === 'single' || state.mode === 'rent') {
     return [
       ['value', formatAmount(state.value)],
       ['year', String(state.year)],

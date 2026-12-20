@@ -28,7 +28,7 @@ type PricesByYear = Readonly<Partial<Record<number, PriceValue>>>;
 
 /** The years CPI has to have. */
 function yearsOf(state: AppState): readonly number[] {
-  if (state.mode === 'single') {
+  if (state.mode === 'single' || state.mode === 'rent') {
     return [state.year, state.target];
   }
   return [...state.values.map((entry) => entry.year), state.target];
@@ -43,6 +43,9 @@ function textOf(state: AppState, series: SeriesFile, cpi: SeriesFile): string | 
   if (state.mode === 'multi') {
     return multiComparison(compared, state.values, state.target);
   }
+  if (state.mode === 'rent') {
+    return null;
+  }
   const [a, b] = state.values;
   return growthComparison(compared, { a, b, target: state.target });
 }
@@ -51,7 +54,14 @@ function textOf(state: AppState, series: SeriesFile, cpi: SeriesFile): string | 
 function comparisonOf({ parsed: { state }, series }: ViewModel): Comparison | undefined {
   const file = series.find((item) => item.id === state?.series);
   const cpi = series.find((item) => item.id === 'cpi');
-  if (state === undefined || file === undefined || cpi === undefined || file.id === cpi.id) {
+  // The rent clause (IKA-98) is computed from consumer prices only: there is nothing to compare.
+  if (
+    state === undefined ||
+    state.mode === 'rent' ||
+    file === undefined ||
+    cpi === undefined ||
+    file.id === cpi.id
+  ) {
     return undefined;
   }
   const built = buildSeries(cpi);
