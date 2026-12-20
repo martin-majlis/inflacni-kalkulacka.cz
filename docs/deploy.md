@@ -22,7 +22,7 @@ Adresa bety: **<https://beta.inflacni-kalkulacka.cz/>** (kořen subdomény, vhos
 Stará cesta `https://inflacni-kalkulacka.cz/beta/` obsluhuje stejné soubory a platí dál (alias),
 ale má `limit_req` (HTTP 503 při rychlém sledu požadavků), proto se ověřuje na subdoméně.
 
-Automaticky po každém pushi (merge PR) do `main`, který mění web: `index.html`, `styleguide.html`,
+Automaticky po každém pushi (merge PR) do `main`, který mění web: `index.html`, `embed/**`, `styleguide.html`,
 `src/**`, `public/**`, konfigurace buildu (`vite.config.ts`, `tsconfig.json`, `package*.json`, `.nvmrc`)
 nebo samotný workflow. Změny jen v dokumentaci či testech nic nenasazují.
 
@@ -52,6 +52,58 @@ verze, které už musí existovat) s vlastním stavovým souborem `.ftp-deploy-s
 FTP-Deploy-Action maže jen soubory, které sám dříve nahrál a které už lokálně nejsou; datové verze
 jsou neměnné a v repu se nemažou, takže se v praxi nemaže nic. Akce nemá volbu „nikdy nemazat“.
 
+## Embed `/embed/` (IKA-39, UC-10)
+
+`/embed/` je statická stránka stejného buildu (`embed/index.html`, vstup Vite vedle `index.html`).
+Je `noindex` (vždy, i na produkci), nemá canonical a v `public/sitemap.xml` není; `robots.txt` ji
+**nezakazuje** (`Disallow` by crawlerům zabránil vidět `noindex`). Nepoužívá cookies ani úložiště.
+Data čte z `../data/` (stránka vloží `<base>` o úroveň výš), takže funguje na kořeni i v `/beta/`.
+
+### Hlavičky: co je dnes v repu a co je potřeba
+
+V repu **není žádná konfigurace hlaviček** (ani `_headers`, ani nginx vhost; návrh vhostu je v
+`nginx-proposal.md`), a v něm ani v `architecture.md` není nikde `X-Frame-Options` ani
+`Content-Security-Policy`. Skutečné hlavičky serveru a Cloudflare se z repa nedají ověřit (žádná
+změna serveru se v tomto úkolu nedělala). Konflikt v repu tedy není; zbývá ověřit na serveru:
+
+- `/embed/` **nesmí** vracet `X-Frame-Options` (ani `DENY`, ani `SAMEORIGIN`): `ALLOW-FROM` už
+  prohlížeče nepodporují, takže jediná cesta je CSP `frame-ancestors`.
+- Zbytek webu má dostat `Content-Security-Policy: frame-ancestors 'self'` (bez `X-Frame-Options`:
+  prohlížeče, které znají CSP, ho při současném výskytu ignorují, takže stačí CSP). Tím nikdo cizí
+  kalkulačku ani metodiku nevloží do rámu; `/embed/` je jediná výjimka.
+- Cloudflare (Transform Rules, „Security headers“) nesmí `X-Frame-Options` přidávat sám.
+
+### Návrh nginx (neaplikováno, vyžaduje souhlas vlastníka; nejdřív beta)
+
+`add_header` v `location` **nahrazuje** hlavičky z vyšší úrovně, proto `/embed/` potřebuje vlastní
+`location` s `^~` (regulární `location ~ \.html$` se pak nepoužije, ani po interním přesměrování
+na `index.html`) a musí zopakovat `Cache-Control` a `limit_req`:
+
+```nginx
+# jen /embed/: smí se vložit kamkoli
+location ^~ /embed/ {
+    limit_req zone=perip burst=20 nodelay;      # stejné parametry jako u `~ \.html$`
+    try_files $uri $uri/index.html =404;
+    add_header Cache-Control "no-cache" always;
+    add_header Content-Security-Policy "frame-ancestors *" always;
+}
+
+# hlavní web: nikdo cizí ho do rámu nevloží (do `location ~ \.html$` a ke `location /`)
+add_header Content-Security-Policy "frame-ancestors 'self'" always;
+```
+
+Pokud se `add_header` pro hlavní web dá na úroveň `server`, pamatujte, že každý `location` s vlastním
+`add_header` (`/assets/`, `/data/`, `~ \.html$`, `= /robots.txt`) ho nedědí; stačí ho dát jen tam,
+kde se servíruje HTML (`~ \.html$` a `/`). Ověření po nasazení na betu:
+
+```bash
+curl -sI https://beta.inflacni-kalkulacka.cz/embed/ | grep -i 'content-security-policy\|x-frame'   # frame-ancestors *, bez X-Frame-Options
+curl -sI https://beta.inflacni-kalkulacka.cz/ | grep -i 'content-security-policy\|x-frame'         # frame-ancestors 'self'
+```
+
+`scripts/ci/beta-smoke.sh` a `deploy-beta.yaml` kontrolují jen stránku (200, `noindex`, žádný
+canonical, `/embed/` mimo sitemapu); hlavičky smoke test nekontroluje, dokud je server nenastaví.
+
 ## Ověření
 
 ```bash
@@ -60,6 +112,7 @@ curl -sI https://beta.inflacni-kalkulacka.cz/ | head -20
 curl -sI https://beta.inflacni-kalkulacka.cz/styleguide/ | head -1
 curl -sI https://beta.inflacni-kalkulacka.cz/metodika/ | head -1   # stránka Metodika (IKA-30)
 curl -sI https://beta.inflacni-kalkulacka.cz/priklady/ | head -1   # stránka Příklady (IKA-113)
+curl -sI https://beta.inflacni-kalkulacka.cz/embed/ | head -1      # embed (IKA-39)
 ```
 
 Očekává se `200`, `noindex` (i na `/metodika/`) a v prohlížeči
