@@ -79,6 +79,8 @@ jobs:
           grep -q 'name="robots" content="noindex"' dist/embed/index.html
           ! grep -q 'rel="canonical"' dist/embed/index.html || exit 1
           ! grep -q '/embed/' dist/sitemap.xml || exit 1
+          grep -q '<feed xmlns="http://www.w3.org/2005/Atom"' dist/data/novinky.atom
+          ! grep -q 'novinky.atom' dist/sitemap.xml || exit 1
       # Everything except data/**. Excluded files never enter the sync state,
       # so this step cannot delete anything under data/.
       - name: Upload app to /beta/ (without data/)

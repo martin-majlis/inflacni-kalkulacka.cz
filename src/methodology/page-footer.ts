@@ -31,7 +31,7 @@ function pageFooter(data: MethodologyData): string {
           ${list(sources, 'footer__list')}
         </section>
         <p>Data aktualizována ${time(current.meta.published)}${year}, datová verze ${code(current.meta.id)}.</p>
-        <p><a href="../">Kalkulačka</a> · <a href="${REPO_URL}" rel="noopener">Zdrojový kód na GitHubu</a> · Bez cookies a bez analytiky.</p>
+        <p><a href="../">Kalkulačka</a> · <a href="../data/novinky.atom" rel="alternate" type="application/atom+xml">Odběr novinek (Atom)</a> · <a href="${REPO_URL}" rel="noopener">Zdrojový kód na GitHubu</a> · Bez cookies a bez analytiky.</p>
       </div>
     </footer>`;
 }

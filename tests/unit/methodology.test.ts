@@ -203,7 +203,7 @@ describe('links', () => {
   });
 
   it('point to data files that exist', async () => {
-    const files = hrefs.filter((link) => link.startsWith('../data/'));
+    const files = hrefs.filter((link) => /^\.\.\/data\/.*\.json$/u.test(link));
     const found = await Promise.all(
       files.map((href) => exists(join(dataRoot, href.slice('../data/'.length)))),
     );
