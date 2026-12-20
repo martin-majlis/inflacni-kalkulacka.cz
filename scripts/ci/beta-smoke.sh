@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Read-only smoke test of the deployed beta (one pass, about a dozen requests; no load).
 # Usage: scripts/ci/beta-smoke.sh [base-url]   (default https://beta.inflacni-kalkulacka.cz/)
-# The alias https://inflacni-kalkulacka.cz/beta/ also works but is rate limited (HTTP 503 on bursts).
+# The /beta/ sub-path of the main domain is not supported (IKA-138); only the beta subdomain.
 set -euo pipefail
 base="${1:-https://beta.inflacni-kalkulacka.cz/}"
 base="${base%/}/"

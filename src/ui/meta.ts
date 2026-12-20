@@ -148,7 +148,7 @@ function isHomePage({ query }: ViewModel): boolean {
 }
 
 /**
- * A store listener. The address is that of the page (so `/beta/` stays) with the query of the
+ * A store listener. The address is that of the page (so a base path stays) with the query of the
  * result. It is the bare page for the home page, as in index.html and the sitemap (NF-15), and
  * without a result, when the texts are those of index.html too.
  */

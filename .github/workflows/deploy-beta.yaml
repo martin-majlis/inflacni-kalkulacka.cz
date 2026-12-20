@@ -1,7 +1,7 @@
 name: Deploy beta
 
 # Runs on every push to main that changes the built site, so the beta always shows the latest main
-# (https://beta.inflacni-kalkulacka.cz/, alias /beta/).
+# (https://beta.inflacni-kalkulacka.cz/; the /beta/ sub-path of the main domain is not supported).
 # Manual run: Actions -> Deploy beta -> Run workflow (see docs/deploy.md).
 on:
   push:
@@ -107,6 +107,6 @@ jobs:
           local-dir: ./dist/data/
           server-dir: /inflacni-kalkulacka.cz/www/beta/data/
           state-name: .ftp-deploy-sync-state-data.json
-      # Read-only, one pass, on the beta subdomain (no limit_req there, unlike the /beta/ alias).
+      # Read-only, one pass, on the beta subdomain.
       - name: Smoke test the deployed beta
         run: scripts/ci/beta-smoke.sh https://beta.inflacni-kalkulacka.cz/

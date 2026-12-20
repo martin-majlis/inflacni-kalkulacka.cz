@@ -22,7 +22,7 @@ const ESCAPED: Readonly<Record<string, string>> = {
 const escapeAttribute = (text: string): string =>
   text.replaceAll(/[&<>"]/gu, (c) => ESCAPED[c] ?? c);
 
-/** `embed/` beside the page, whichever file or path (`/beta/`) it is served at. */
+/** `embed/` beside the page, whichever file or path it is served at. */
 function embedUrl(href: string, query: string): string {
   const url = new URL(href);
   url.pathname = `${url.pathname.replace(/[^/]*$/u, '')}embed/`;

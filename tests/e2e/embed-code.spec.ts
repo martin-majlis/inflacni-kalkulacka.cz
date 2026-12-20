@@ -78,15 +78,6 @@ test('the copied address shows the same result in a frame', async ({ page }) => 
   expect(await results(page).allTextContents()).toStrictEqual(numbers);
 });
 
-test('on the beta the code points to the beta', async ({ page }) => {
-  await page.goto(`./beta/?${QUERY}`);
-  const section = await openSection(page);
-
-  const code = await section.getByRole('textbox').inputValue();
-
-  expect(frameSrc(code)).toMatch(/^http:\/\/localhost:\d+\/beta\/embed\/\?/u);
-});
-
 test('the code follows the result: another amount, another address', async ({ page }) => {
   await page.goto(`./?${QUERY}`);
   const section = await openSection(page);

@@ -1,5 +1,5 @@
 /**
- * IKA-113: the page of examples. It works from the root and from the `/beta/` alias; the links of
+ * IKA-113: the page of examples. It works at the root; the links of
  * its examples are pinned to the real data, so the tests of the links run on the build with the
  * data of `public/data` (`/real/`, `scripts/build-e2e.mjs`).
  */
@@ -10,10 +10,7 @@ import { EXAMPLES } from '../../src/examples';
 import { linkHref } from '../../src/examples/link';
 import { results, test } from './helpers';
 
-const BASES = [
-  { name: 'root', prefix: './' },
-  { name: 'beta alias', prefix: '/beta/' },
-] as const;
+const BASES = [{ name: 'root', prefix: './' }] as const;
 
 for (const { name, prefix } of BASES) {
   test.describe(`page of examples, ${name}`, () => {

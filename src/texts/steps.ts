@@ -9,7 +9,7 @@ import { fmtPercentChange } from './table';
 
 const SUMMARY = 'Jak jsme to spočítali';
 const METHODOLOGY_LABEL = 'Podrobnosti v Metodice';
-/** Relative, so that it stays inside the alias /beta/. */
+/** Relative, so that it works under any base path. */
 const METHODOLOGY_URL = './metodika/';
 const MAX_DECIMALS = 10;
 const YEAR_HEADING = 'Rok';
