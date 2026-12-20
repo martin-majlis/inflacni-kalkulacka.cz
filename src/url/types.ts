@@ -158,7 +158,6 @@ export type {
   DuplicateYear,
   ParamError,
   ParsedQuery,
-  RentState,
   UrlError,
   ValuesItemError,
   ValuesItemReason,

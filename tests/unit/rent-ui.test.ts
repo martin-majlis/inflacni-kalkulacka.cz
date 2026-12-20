@@ -109,7 +109,7 @@ describe('rent scenario', () => {
       'ještě není zveřejněna jako konečná',
     );
     expect(plain(find('#rent-target-error button').textContent)).toBe('Použít rok 2026');
-    expect(document.querySelector('.rent-table')?.hasAttribute('hidden')).toBe(true);
+    expect(document.querySelector('.rent-table')).toHaveProperty('hidden', true);
   });
 });
 

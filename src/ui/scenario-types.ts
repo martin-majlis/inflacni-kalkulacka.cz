@@ -49,4 +49,4 @@ interface Amount {
   readonly target: string;
 }
 
-export type { Amount, GrowthMemory, Kept, Memory, Mode, Pair, Switched };
+export type { Amount, Kept, Memory, Mode, Pair, Switched };
