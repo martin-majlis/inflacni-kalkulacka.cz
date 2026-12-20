@@ -1,4 +1,4 @@
-import { DRAFT_2025, SZU_SOURCES, UNIT_NOTE, pair, sumLink } from './budget';
+import { DRAFT_2025, SZU_DERIVED, SZU_SOURCES, UNIT_NOTE, pair, sumLink } from './budget';
 import type { Table } from './budget';
 import { ANNUAL_CPI } from './sources';
 import type { Example, GrowthLink } from './types';
@@ -30,7 +30,7 @@ function growth(from: number, label: string, desc: string): GrowthLink {
     series: 'cpi',
     values: pair(TABLE, from, 2025),
     title: `Výdaje kapitoly Ministerstvo obrany ${from}–2025 (mld. Kč)`,
-    desc: `Skutečné výdaje kapitoly 307 (státní závěrečný účet), mld. Kč. ${desc} Rok 2025: vládní návrh závěrečného účtu.`,
+    desc: `Hodnoty v mld. Kč (kalkulačka píše Kč). Skutečné výdaje kapitoly 307 (státní závěrečný účet). ${desc} Rok 2025: vládní návrh závěrečného účtu.`,
   };
 }
 
@@ -45,6 +45,7 @@ const DEFENCE: Example = {
   definition:
     'Skutečné výdaje celkem (běžné i kapitálové) kapitoly 307 Ministerstvo obrany ve státním rozpočtu, v miliardách korun. Nejde o definici výdajů na obranu podle NATO.',
   sources: SZU_SOURCES,
+  derived: SZU_DERIVED,
   caveats: [
     'Výsledek závisí na počátečním roce: rok 2014 je nejnižší hodnota řady, rok 2010 je výchozí rok celé řady. Proto jsou uvedeny oba.',
     'Od roku 2023 do roku 2024 se výdaje zvýšily ze 100,70 na 158,96 mld. Kč (kapitálové výdaje z 27,10 na 63,72 mld. Kč). Příčinu stránka neuvádí. V roce 2023 kapitola vyčerpala 92,5 % rozpočtu po změnách.',
@@ -62,7 +63,7 @@ const DEFENCE: Example = {
       id: 'po-letech',
       label: 'Součet po letech 2010–2025',
       title: 'Výdaje kapitoly Ministerstvo obrany po letech 2010–2025 (mld. Kč)',
-      desc: 'Skutečné výdaje kapitoly 307 po jednotlivých letech, mld. Kč, přepočtené do cen roku 2025 a sečtené. Rok 2025: vládní návrh závěrečného účtu.',
+      desc: 'Hodnoty v mld. Kč (kalkulačka píše Kč). Výdaje kapitoly 307 po letech přepočtené do cen roku 2025 a sečtené. Rok 2025: vládní návrh závěrečného účtu.',
     }),
   ],
 };

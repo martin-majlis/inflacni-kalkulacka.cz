@@ -1,4 +1,4 @@
-import { DRAFT_2025, SZU_SOURCES, UNIT_NOTE, pair, sumLink } from './budget';
+import { DRAFT_2025, SZU_DERIVED, SZU_SOURCES, UNIT_NOTE, pair, sumLink } from './budget';
 import type { Table } from './budget';
 import { ANNUAL_CPI } from './sources';
 import type { Example, GrowthLink } from './types';
@@ -41,7 +41,7 @@ function growth({ from, to, series, label }: Variant): GrowthLink {
       series === 'wage'
         ? `Státní výdaje na vysoké školy vůči mzdám ${from}–${to} (mld. Kč)`
         : `Státní výdaje na vysokoškolské vzdělávání ${from}–${to} (mld. Kč)`,
-    desc: `Skutečné výdaje státního rozpočtu (§ 321, vysokoškolské vzdělávání), mld. Kč.${series === 'wage' ? ' Srovnání s průměrnou mzdou.' : ''}${to === 2025 ? ' Rok 2025: vládní návrh závěrečného účtu.' : ''}`,
+    desc: `Hodnoty v mld. Kč (kalkulačka píše Kč). Skutečné výdaje státního rozpočtu (§ 321, vysokoškolské vzdělávání).${series === 'wage' ? ' Srovnání s průměrnou mzdou.' : ''}${to === 2025 ? ' Rok 2025: vládní návrh závěrečného účtu.' : ''}`,
   };
 }
 
@@ -56,6 +56,7 @@ const UNIVERSITIES: Example = {
   definition:
     'Skutečné výdaje celkem státního rozpočtu v odvětvovém třídění, řádek 321 Vysokoškolské vzdělávání, v miliardách korun. Zahrnuje celý státní rozpočet (nejen kapitolu MŠMT), výzkum na vysokých školách a výdaje hrazené z rozpočtu EU.',
   sources: SZU_SOURCES,
+  derived: SZU_DERIVED,
   caveats: [
     'Výsledek závisí na koncovém roce: do roku 2024 vychází reálná změna řádově jinak než do roku 2025. Proto jsou uvedeny oba koncové roky.',
     'Mezi roky 2017 a 2018 výdaje skokem vzrostly (33,80 na 47,49 mld. Kč). Z toho asi 5 mld. Kč tvoří výzkum na vysokých školách; zbytek a příčinu stránka neuvádí. Proto je uvedena i varianta od roku 2017.',
@@ -86,7 +87,7 @@ const UNIVERSITIES: Example = {
       id: 'po-letech',
       label: 'Součet po letech 2010–2025',
       title: 'Státní výdaje na vysoké školy po letech 2010–2025 (mld. Kč)',
-      desc: 'Skutečné výdaje státního rozpočtu na vysokoškolské vzdělávání (§ 321) po letech, mld. Kč, přepočtené do cen roku 2025 a sečtené. Rok 2025: vládní návrh závěrečného účtu.',
+      desc: 'Hodnoty v mld. Kč (kalkulačka píše Kč). Výdaje státního rozpočtu na vysokoškolské vzdělávání (§ 321) po letech, přepočtené do cen roku 2025 a sečtené. Rok 2025: vládní návrh závěrečného účtu.',
     }),
   ],
 };

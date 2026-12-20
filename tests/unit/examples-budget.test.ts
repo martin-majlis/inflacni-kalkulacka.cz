@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { linkQuery } from '../../src/examples/link';
 import { growthView } from '../../src/ui/growth-model';
 import { multiView } from '../../src/ui/multi-model';
-import { linkNamed, modelOf } from './examples-helpers';
+import { ALL, linkNamed, modelOf } from './examples-helpers';
 
 /** Link, nominal change %, real change %, the first amount in the prices of 2025 (bn Kč). */
 const GROWTH = [
@@ -74,4 +74,16 @@ describe('budget examples: links with many values', () => {
     expect(query).toContain('mode=multi&values=2010:50.84,2011:45.71,');
     expect(query).toContain(',2025:155.95&target=2025');
   });
+});
+
+describe('budget examples: the unit is unmistakable', () => {
+  const budget = ALL.filter(([name]) => /^(?:obrana|vysoke-skoly|zdravotnictvi)\//u.test(name));
+
+  it.each(budget.map(([name, , link]) => [name, link] as const))(
+    '%s: the title names the unit and the description starts with it',
+    (_name, link) => {
+      expect(link.title).toContain('(mld. Kč)');
+      expect(link.desc).toMatch(/^Hodnoty v mld\. Kč \(kalkulačka píše Kč\)\. /u);
+    },
+  );
 });

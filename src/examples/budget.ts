@@ -29,6 +29,10 @@ function sumLink(
   return { ...texts, mode: 'multi', series: 'cpi', values: points(table, ...range) };
 }
 
+/** What is derived in the figures of the state final account: tis. Kč in the PDF, bn Kč here. */
+const SZU_DERIVED =
+  'Hodnota v miliardách korun je údaj z PDF v tisících korun dělený milionem a zaokrouhlený na 10 milionů Kč (dvě desetinná místa), což spočítal autor stránky.';
+
 /** The statement shown with every figure of 2025: the final account is not approved yet. */
 const DRAFT_2025 =
   'Údaje za rok 2025 jsou z vládního návrhu Státního závěrečného účtu (30. 4. 2026). Stránka MF ČR jej k 19. 12. 2026 stále označuje jako „Vládní návrh“; schválené číslo se může lišit.';
@@ -40,7 +44,7 @@ const UNIT_NOTE =
 /** The state budget by chapter: the files of the final accounts of 2010 to 2025 (Sešit G). */
 const SZU_SOURCES: readonly ExampleSource[] = [
   szu(
-    'Státní závěrečný účet 2010 až 2025, Sešit G – Tabulková část (soubory po letech na stránkách jednotlivých roků)',
+    'Státní závěrečný účet 2010 až 2025, Sešit G – Tabulková část (soubory po letech na stránkách jednotlivých roků; adresa mfcr.cz přesměrovává kódem 308 na mf.gov.cz)',
   ),
   szu(
     'Státní závěrečný účet 2025, vládní návrh (stránka stále označená „Vládní návrh“)',
@@ -48,5 +52,5 @@ const SZU_SOURCES: readonly ExampleSource[] = [
   ),
 ];
 
-export { DRAFT_2025, SZU_SOURCES, UNIT_NOTE, pair, sumLink };
+export { DRAFT_2025, SZU_DERIVED, SZU_SOURCES, UNIT_NOTE, pair, sumLink };
 export type { Table };

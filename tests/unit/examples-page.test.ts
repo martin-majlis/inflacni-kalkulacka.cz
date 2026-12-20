@@ -81,11 +81,13 @@ describe('page of examples: every example', () => {
     },
   );
 
-  it('marks derived values for the petrol, the electricity, the bread and the health only', () => {
+  it('marks derived values for the petrol, the electricity, the bread and the budget ones only', () => {
     expect(withDerived.map((example) => example.id)).toStrictEqual([
       'benzin',
       'elektrina',
       'chleb',
+      'obrana',
+      'vysoke-skoly',
       'zdravotnictvi',
     ]);
   });
