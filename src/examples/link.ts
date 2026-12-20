@@ -9,16 +9,18 @@ const TITLE_LIMIT = 80;
 const DESC_LIMIT = 300;
 
 function linkState(example: Example, link: ExampleLink): AppState {
-  const [a, b] = link.values;
-  return {
-    mode: 'growth',
+  const common = {
     series: link.series,
-    values: [a, b],
     target: example.target,
     data: DATA_VERSION,
     title: link.title,
     desc: link.desc,
   };
+  if (link.mode === 'multi') {
+    return { mode: 'multi', values: link.values, ...common };
+  }
+  const [a, b] = link.values;
+  return { mode: 'growth', values: [a, b], ...common };
 }
 
 /** Query string of the link without `?`, as the application writes it itself. */

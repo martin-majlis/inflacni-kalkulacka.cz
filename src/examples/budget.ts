@@ -1,0 +1,52 @@
+/** Shared parts of the budget examples (docs/budget-examples-research.md, IKA-128). */
+import { szu } from './sources';
+import type { ExampleSource, MultiLink, Point } from './types';
+
+type Table = readonly (readonly [number, number])[];
+
+/** The amounts of the years from `from` to `to` of a table, as the points of a link. */
+function points(table: Table, from: number, to: number): Point[] {
+  return table
+    .filter(([year]) => year >= from && year <= to)
+    .map(([year, amount]) => ({ year, amount }));
+}
+
+/** The pair of the first and the last year of a table range, for a `mode=growth` link. */
+function pair(table: Table, from: number, to: number): readonly [Point, Point] {
+  const [a, b] = [points(table, from, from)[0], points(table, to, to)[0]];
+  if (a === undefined || b === undefined) {
+    throw new Error(`The table has no values for ${from} and ${to}`);
+  }
+  return [a, b];
+}
+
+/** The link with the whole table: the sum of the yearly amounts, not a change. */
+function sumLink(
+  table: Table,
+  range: readonly [number, number],
+  texts: Pick<MultiLink, 'id' | 'label' | 'title' | 'desc'>,
+): MultiLink {
+  return { ...texts, mode: 'multi', series: 'cpi', values: points(table, ...range) };
+}
+
+/** The statement shown with every figure of 2025: the final account is not approved yet. */
+const DRAFT_2025 =
+  'Údaje za rok 2025 jsou z vládního návrhu Státního závěrečného účtu (30. 4. 2026). Stránka MF ČR jej k 19. 12. 2026 stále označuje jako „Vládní návrh“; schválené číslo se může lišit.';
+
+/** The shown unit is billions of crowns; the calculator itself writes every amount in `Kč`. */
+const UNIT_NOTE =
+  'Hodnoty jsou v miliardách korun (mld. Kč). Kalkulačka je u těchto odkazů zobrazuje se zkratkou „Kč“, správná jednotka je uvedená v názvu a popisu výpočtu.';
+
+/** The state budget by chapter: the files of the final accounts of 2010 to 2025 (Sešit G). */
+const SZU_SOURCES: readonly ExampleSource[] = [
+  szu(
+    'Státní závěrečný účet 2010 až 2025, Sešit G – Tabulková část (soubory po letech na stránkách jednotlivých roků)',
+  ),
+  szu(
+    'Státní závěrečný účet 2025, vládní návrh (stránka stále označená „Vládní návrh“)',
+    '/2025/vladni-navrh-statniho-zaverecneho-uctu-ceske-repub-63848',
+  ),
+];
+
+export { DRAFT_2025, SZU_SOURCES, UNIT_NOTE, pair, sumLink };
+export type { Table };

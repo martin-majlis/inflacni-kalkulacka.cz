@@ -6,18 +6,31 @@ interface Point {
   readonly amount: number;
 }
 
-interface ExampleLink {
+interface LinkBase {
   /** Stable name of the link, for tests and anchors. */
   readonly id: string;
   /** What this variant compares, shown above the link. */
   readonly label: string;
   /** `cpi`: the real change against inflation; `wage`: against the average wage. */
   readonly series: 'cpi' | 'wage';
-  readonly values: readonly [Point, Point];
   /** Title and description of the calculation (`title`, `desc` of the link; 80 and 300 chars). */
   readonly title: string;
   readonly desc: string;
 }
+
+/** `mode=growth`: exactly two values, the calculator shows the change between them. */
+interface GrowthLink extends LinkBase {
+  readonly mode?: 'growth';
+  readonly values: readonly [Point, Point];
+}
+
+/** `mode=multi`: any number of values, the calculator shows their sum in prices of the target. */
+interface MultiLink extends LinkBase {
+  readonly mode: 'multi';
+  readonly values: readonly Point[];
+}
+
+type ExampleLink = GrowthLink | MultiLink;
 
 interface Licence {
   readonly text: string;
@@ -35,6 +48,8 @@ interface ExampleSource {
 
 interface Example {
   readonly id: string;
+  /** `budget`: listed under the heading of the public budget examples. */
+  readonly group?: 'budget';
   readonly title: string;
   /** Two or three neutral sentences about what the example shows. */
   readonly shows: string;
@@ -52,4 +67,4 @@ interface Example {
   readonly links: readonly ExampleLink[];
 }
 
-export type { Example, ExampleLink, ExampleSource, Licence };
+export type { Example, ExampleLink, GrowthLink, MultiLink, Point, ExampleSource, Licence };

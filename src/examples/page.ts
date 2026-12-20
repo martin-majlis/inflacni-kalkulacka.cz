@@ -34,11 +34,11 @@ function sourceHtml(source: ExampleSource): string {
 
 function linkHtml(example: Example, link: ExampleLink, data: MethodologyData): string {
   const series = Object.fromEntries(data.series.map((file) => [file.id, file]));
-  const { headline, sentence, inputs } = previewOf(link, example, series);
+  const { label, headline, sentence, inputs } = previewOf(link, example, series);
   return `<li class="example__link">
             <h3 class="example__link-title">${esc(link.label)}</h3>
             <p class="muted num">${esc(inputs)}</p>
-            <p class="example__result">Výsledek v kalkulačce: <strong class="num">${esc(headline)}</strong></p>
+            <p class="example__result">${esc(label)}: <strong class="num">${esc(headline)}</strong></p>
             <p class="muted">${esc(sentence)}</p>
             <a class="btn btn--secondary" href="${esc(linkHref(example, link))}">Otevřít v kalkulačce<span class="visually-hidden"> (${esc(link.label)})</span></a>
           </li>`;
@@ -64,6 +64,25 @@ function exampleSection(example: Example, data: MethodologyData): string {
           ${links}
           </ul>
         </section>`;
+}
+
+const BUDGET_HEADING = `<section id="rozpocty" class="panel stack" aria-labelledby="rozpocty-h">
+          <h2 id="rozpocty-h">Příklady z veřejných rozpočtů</h2>
+          <p>
+            Tři skupiny výdajů z oficiálních zdrojů: Státní závěrečný účet (MF ČR) a klasifikace COFOG
+            (Eurostat). U každé je nominální i reálná změna a součet po letech v cenách roku 2025.
+            Výsledek vždy závisí na zvoleném prvním a posledním roce, proto jsou u příkladů uvedeny
+            varianty. Stránka údaje neposuzuje.
+          </p>
+        </section>`;
+
+/** The sections of the examples; the budget ones follow a heading of their own. */
+function sectionsOf(data: MethodologyData): string {
+  return EXAMPLES.map((example, index) => {
+    const section = exampleSection(example, data);
+    const first = example.group === 'budget' && EXAMPLES[index - 1]?.group !== 'budget';
+    return first ? `${BUDGET_HEADING}\n        ${section}` : section;
+  }).join('\n        ');
 }
 
 function intro(data: MethodologyData): string {
@@ -96,7 +115,7 @@ function intro(data: MethodologyData): string {
 
 /** The whole page `priklady/index.html`; `data` ends with the version the links are pinned to. */
 function renderExamples(data: MethodologyData, options: PageOptions): string {
-  const sections = EXAMPLES.map((example) => exampleSection(example, data)).join('\n        ');
+  const sections = sectionsOf(data);
   const page = `<!doctype html>
 <html lang="cs">
   ${examplesHead(options)}
