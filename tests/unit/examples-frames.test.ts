@@ -35,3 +35,13 @@ describe('connectFrames', () => {
     expect(srcOf(details)).toBe(SRC);
   });
 });
+
+describe('the entry of the page', () => {
+  it('connects the frames of the page when it is loaded', async () => {
+    document.body.innerHTML = `<details class="example__chart" open><iframe data-src="${SRC}"></iframe></details>`;
+
+    await import('../../src/examples/main');
+
+    expect(document.querySelector('iframe')?.getAttribute('src')).toBe(SRC);
+  });
+});
