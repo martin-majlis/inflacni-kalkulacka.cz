@@ -81,11 +81,14 @@ describe('page of examples: every example', () => {
     },
   );
 
-  it('marks derived values for the petrol, the electricity and the bread only', () => {
+  it('marks derived values for the petrol, the electricity, the bread and the budget ones only', () => {
     expect(withDerived.map((example) => example.id)).toStrictEqual([
       'benzin',
       'elektrina',
       'chleb',
+      'obrana',
+      'vysoke-skoly',
+      'zdravotnictvi',
     ]);
   });
 });
@@ -93,7 +96,11 @@ describe('page of examples: every example', () => {
 describe('page of examples: previews', () => {
   const items = [...doc.querySelectorAll('.example__link')];
 
-  it.each(ALL.map(([name], index) => [name, index] as const))(
+  const indexed = ALL.map(([name, , { mode }], index) => [name, index, mode] as const);
+  const growthItems = indexed.filter(({ 2: mode }) => mode !== 'multi');
+  const multiItems = indexed.filter(({ 2: mode }) => mode === 'multi');
+
+  it.each(growthItems)(
     '%s: shows the result and the sentence of the calculator',
     async (_name, index) => {
       const item = items[index];
@@ -106,6 +113,13 @@ describe('page of examples: previews', () => {
       expect(flat(item?.textContent)).toContain(flat(view?.texts.sentence));
     },
   );
+
+  it.each(multiItems)('%s: shows the sums by years with the unit', (_name, index) => {
+    const text = flat(items[index]?.textContent);
+
+    expect(text).toContain('Součet za roky');
+    expect(text).toContain('mld. Kč');
+  });
 });
 
 describe('page of examples: inputs', () => {

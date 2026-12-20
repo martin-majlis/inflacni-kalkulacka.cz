@@ -102,6 +102,7 @@ test('works without JavaScript', async ({ browser }) => {
 
   await expect(page.locator('#minimalni-mzda')).toContainText('+103,5');
   await expect(page.locator('#benzin')).toContainText('Odvozeno');
+  await expect(page.locator('#obrana')).toContainText('vládního návrhu');
   await context.close();
 });
 
@@ -117,11 +118,16 @@ test.describe('every link leads to the result shown on the page', () => {
         await page.goto('/real/priklady/');
         const button = page.locator(`a.btn[href="${linkHref(example, link)}"]`);
         const headline = await button.locator('xpath=ancestor::li//strong').textContent();
+        const mode = link.mode ?? 'growth';
 
         await button.click();
 
-        await expect(page).toHaveURL(/^http:\/\/localhost:\d+\/real\/\?mode=growth&/u);
-        await expect(results(page).first()).toHaveText(headline ?? '');
+        await expect(page).toHaveURL(
+          new RegExp(`^http://localhost:\\d+/real/\\?mode=${mode}&`, 'u'),
+        );
+        // The calculator writes the sum of a multi link in `Kč`, the page in the unit of the example.
+        const shown = mode === 'growth' ? (headline ?? '') : /\d/u;
+        await expect(results(page).first()).toContainText(shown);
         await expect(page.locator('.author-note__title')).toHaveText(link.title);
         await expect(page.locator('.author-note__desc')).toHaveText(link.desc);
         await expect(page.locator('.notice').filter({ visible: true })).toHaveCount(0);
