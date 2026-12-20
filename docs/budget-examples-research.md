@@ -7,6 +7,7 @@ Stav k 19. 12. 2026. Průzkum bez kódu, navazuje na `docs/examples-research.md`
 - Zkoumáno je **7 skupin** výdajů (obrana, vysoké školy, zdravotnictví, věda, policie, kultura, MŠMT jako celek) z oficiálních zdrojů: MF ČR (Státní závěrečný účet, Sešit G, Tabulka č. 7 a č. 3) a Eurostat (COFOG, `gov_10a_exp`; HDP `nama_10_gdp`). Všechna čísla v kap. 4 jsem 19. 12. 2026 skutečně stáhl a přečetl z těchto souborů, žádné není z paměti ani z médií.
 - **Důležité zjištění k formátu odkazu:** `mode=growth` přijímá **právě dvě** hodnoty. Odkaz se třemi a více páry `ROK:ČÁSTKA` aplikace odmítne chybou `VALUES_COUNT` (zkoušeno nad `public/data/2026-12-15`). Tabulku po letech (několik párů) umí jen **`mode=multi`**, který ale neukazuje „změnu“, nýbrž **součet** částek po letech v cenách cílového roku. Proto má každý kandidát v kap. 4 dva druhy odkazů: `growth` (dva krajní roky, titulková změna) a u nejlepších i `multi` (celá tabulka). Příklady na `/priklady/` (`ExampleLink.values` je dvojice) umějí zatím jen `growth`; `multi` odkaz by vyžadoval úpravu kódu (mimo tento průzkum).
 - Odkazy jsou **ověřené proti kódu aplikace** (kap. 6): každý prošel skutečným `modelOf` nad `public/data` verze `2026-12-15` bez chyby a varování. Procenta a částky v cenách 2025 spočítal kód aplikace, ne já.
+- Tabulky v kap. 4 jsou v mld. Kč, ale **hodnoty v odkazech jsou v celých korunách** (např. `155950000000` je 155,95 mld. Kč; IKA-130), protože kalkulačka všude píše Kč. Výsledky (procenta, přepočet na ceny 2025) se tím nemění, jen se mezisoučty zobrazují v korunách.
 - Pořadí podle mediální hodnoty (kap. 3): 1. obrana, 2. vysoké školy, 3. zdravotnictví, 4. věda (AV ČR, GA ČR), 5. policie, 6. kultura, 7. MŠMT jako celek (s výhradou). V kap. 5 jsou **NEDOPORUČENO** položky, které jsem neověřil nebo které by zavádějily.
 - **Rok 2025 je z vládního návrhu** Státního závěrečného účtu (30. 4. 2026), ne ze schváleného. Stránka MF ČR (`.../plneni-statniho-rozpoctu/2025/vladni-navrh-statniho-zaverecneho-uctu-ceske-repub-63848`) jej k 19. 12. 2026 stále označuje jako „Vládní návrh“, schválený SZÚ za 2025 tedy není k dispozici. Eurostat COFOG má k 19. 12. 2026 data jen do 2024. U odkazů končících 2025 je to v titulku nutné uvést, u COFOG končí řada v 2024 (cílový rok přepočtu zůstává 2025, aby šlo porovnávat s ostatními příklady; reálná změna nezávisí na cílovém roku).
 - **Pozor na výběr krajních let.** Výsledek se mezi koncem 2024 a 2025 u vysokých škol mění z +2,7 % na +18,3 % reálně (kap. 4.2). Titulek musí vždy uvést konkrétní roky.
@@ -124,25 +125,25 @@ Podíl na HDP (výdaj / HDP v běžných cenách, Eurostat `nama_10_gdp`; spočt
   - Titulek (2014 jako minimum, **cherry-picking**, doporučuji uvést i variantu 2010): nominálně +279,7 %, reálně +143,9 %; 41,07 mld. Kč z roku 2014 je v cenách 2025 63,93 mld. Kč
 
     ```text
-    /?mode=growth&values=2014:41.07,2025:155.95&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20obrany%202014%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20307%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%2041,07%20na%20155,95%20mld.%20K%C4%8D.%20Rok%202014%20je%20nejni%C5%BE%C5%A1%C3%AD%20bod%20%C5%99ady.&data=2026-12-15
+    /?mode=growth&values=2014:41070000000,2025:155950000000&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20obrany%202014%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20307%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%2041,07%20na%20155,95%20mld.%20K%C4%8D.%20Rok%202014%20je%20nejni%C5%BE%C5%A1%C3%AD%20bod%20%C5%99ady.&data=2026-12-15
     ```
 
   - Od 2010: nominálně +206,7 %, reálně +83,9 %; 50,84 mld. Kč z roku 2010 je v cenách 2025 84,81 mld. Kč
 
     ```text
-    /?mode=growth&values=2010:50.84,2025:155.95&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20obrany%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20307%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%2050,84%20na%20155,95%20mld.%20K%C4%8D.&data=2026-12-15
+    /?mode=growth&values=2010:50840000000,2025:155950000000&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20obrany%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20307%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%2050,84%20na%20155,95%20mld.%20K%C4%8D.&data=2026-12-15
     ```
 
   - Poslední rok, skok 2023 → 2025: nominálně +54,9 %, reálně +47,5 %; 100,70 mld. Kč z roku 2023 je v cenách 2025 105,69 mld. Kč
 
     ```text
-    /?mode=growth&values=2023:100.7,2025:155.95&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20obrany%202023%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20307%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%20100,70%20na%20155,95%20mld.%20K%C4%8D.&data=2026-12-15
+    /?mode=growth&values=2023:100700000000,2025:155950000000&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20obrany%202023%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20307%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%20100,70%20na%20155,95%20mld.%20K%C4%8D.&data=2026-12-15
     ```
 
   - Tabulka po letech 2010–2025 (`multi`, roční součet výdajů): nominální součet 1 161,7 mld. Kč, v cenách 2025 1 512,6 mld. Kč (+30,2 %)
 
     ```text
-    /?mode=multi&values=2010:50.84,2011:45.71,2012:42.94,2013:41.46,2014:41.07,2015:47.34,2016:45.67,2017:52.91,2018:59.8,2019:68.32,2020:74.31,2021:84.94,2022:90.81,2023:100.7,2024:158.96,2025:155.95&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20obrany%20po%20letech%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20307%20po%20jednotliv%C3%BDch%20letech%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29,%20mld.%20K%C4%8D,%20p%C5%99epo%C4%8Dten%C3%A9%20do%20cen%20roku%202025.&data=2026-12-15
+    /?mode=multi&values=2010:50840000000,2011:45710000000,2012:42940000000,2013:41460000000,2014:41070000000,2015:47340000000,2016:45670000000,2017:52910000000,2018:59800000000,2019:68320000000,2020:74310000000,2021:84940000000,2022:90810000000,2023:100700000000,2024:158960000000,2025:155950000000&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20obrany%20po%20letech%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20307%20po%20jednotliv%C3%BDch%20letech%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29,%20mld.%20K%C4%8D,%20p%C5%99epo%C4%8Dten%C3%A9%20do%20cen%20roku%202025.&data=2026-12-15
     ```
 
 - Příběh: „Výdaje na obranu se od roku 2014 zvýšily 3,8×, reálně 2,4×; po roce 2024 klesly jen mírně.“ 2024 → 2025 kapitola klesla z 158,96 na 155,95 mld. Kč (kapitálové výdaje 63,72 → 54,13 mld. Kč), takže titulek „stále roste“ by byl nepravdivý.
@@ -156,25 +157,25 @@ Podíl na HDP (výdaj / HDP v běžných cenách, Eurostat `nama_10_gdp`; spočt
   - Titulek 2010–2025: nominálně +97,3 %, reálně +18,3 %; 32,30 mld. Kč z roku 2010 je v cenách 2025 53,88 mld. Kč
 
     ```text
-    /?mode=growth&values=2010:32.3,2025:63.73&target=2025&title=St%C3%A1tn%C3%AD%20v%C3%BDdaje%20na%20vysoko%C5%A1kolsk%C3%A9%20vzd%C4%9Bl%C3%A1v%C3%A1n%C3%AD%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20st%C3%A1tn%C3%ADho%20rozpo%C4%8Dtu%20%28%C2%A7%20321,%20vysoko%C5%A1kolsk%C3%A9%20vzd%C4%9Bl%C3%A1v%C3%A1n%C3%AD%29%20vzrostly%20z%2032,30%20na%2063,73%20mld.%20K%C4%8D.&data=2026-12-15
+    /?mode=growth&values=2010:32300000000,2025:63730000000&target=2025&title=St%C3%A1tn%C3%AD%20v%C3%BDdaje%20na%20vysoko%C5%A1kolsk%C3%A9%20vzd%C4%9Bl%C3%A1v%C3%A1n%C3%AD%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20st%C3%A1tn%C3%ADho%20rozpo%C4%8Dtu%20%28%C2%A7%20321,%20vysoko%C5%A1kolsk%C3%A9%20vzd%C4%9Bl%C3%A1v%C3%A1n%C3%AD%29%20vzrostly%20z%2032,30%20na%2063,73%20mld.%20K%C4%8D.&data=2026-12-15
     ```
 
   - Vůči průměrné mzdě (`series=wage`): nominálně +97,3 %, reálně −3,3 %; 32,30 mld. Kč z roku 2010 je v cenách 2025 65,87 mld. Kč
 
     ```text
-    /?mode=growth&series=wage&values=2010:32.3,2025:63.73&target=2025&title=St%C3%A1tn%C3%AD%20v%C3%BDdaje%20na%20vysok%C3%A9%20%C5%A1koly%20v%C5%AF%C4%8Di%20mzd%C3%A1m%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20st%C3%A1tn%C3%ADho%20rozpo%C4%8Dtu%20%28%C2%A7%20321,%20vysoko%C5%A1kolsk%C3%A9%20vzd%C4%9Bl%C3%A1v%C3%A1n%C3%AD%29%20vzrostly%20z%2032,30%20na%2063,73%20mld.%20K%C4%8D.%20Srovn%C3%A1n%C3%AD%20s%20pr%C5%AFm%C4%9Brnou%20mzdou.&data=2026-12-15
+    /?mode=growth&series=wage&values=2010:32300000000,2025:63730000000&target=2025&title=St%C3%A1tn%C3%AD%20v%C3%BDdaje%20na%20vysok%C3%A9%20%C5%A1koly%20v%C5%AF%C4%8Di%20mzd%C3%A1m%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20st%C3%A1tn%C3%ADho%20rozpo%C4%8Dtu%20%28%C2%A7%20321,%20vysoko%C5%A1kolsk%C3%A9%20vzd%C4%9Bl%C3%A1v%C3%A1n%C3%AD%29%20vzrostly%20z%2032,30%20na%2063,73%20mld.%20K%C4%8D.%20Srovn%C3%A1n%C3%AD%20s%20pr%C5%AFm%C4%9Brnou%20mzdou.&data=2026-12-15
     ```
 
   - Od 2017 (po skoku, protože 2010–2017 byla řada téměř plochá): nominálně +88,6 %, reálně +25,4 %; 33,80 mld. Kč z roku 2017 je v cenách 2025 50,82 mld. Kč
 
     ```text
-    /?mode=growth&values=2017:33.8,2025:63.73&target=2025&title=St%C3%A1tn%C3%AD%20v%C3%BDdaje%20na%20vysoko%C5%A1kolsk%C3%A9%20vzd%C4%9Bl%C3%A1v%C3%A1n%C3%AD%202017%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20st%C3%A1tn%C3%ADho%20rozpo%C4%8Dtu%20%28%C2%A7%20321,%20vysoko%C5%A1kolsk%C3%A9%20vzd%C4%9Bl%C3%A1v%C3%A1n%C3%AD%29%20vzrostly%20z%2033,80%20na%2063,73%20mld.%20K%C4%8D.%20Mezi%202017%20a%202018%20je%20skok.&data=2026-12-15
+    /?mode=growth&values=2017:33800000000,2025:63730000000&target=2025&title=St%C3%A1tn%C3%AD%20v%C3%BDdaje%20na%20vysoko%C5%A1kolsk%C3%A9%20vzd%C4%9Bl%C3%A1v%C3%A1n%C3%AD%202017%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20st%C3%A1tn%C3%ADho%20rozpo%C4%8Dtu%20%28%C2%A7%20321,%20vysoko%C5%A1kolsk%C3%A9%20vzd%C4%9Bl%C3%A1v%C3%A1n%C3%AD%29%20vzrostly%20z%2033,80%20na%2063,73%20mld.%20K%C4%8D.%20Mezi%202017%20a%202018%20je%20skok.&data=2026-12-15
     ```
 
   - Tabulka po letech 2010–2025 (`multi`): nominální součet 666,0 mld. Kč, v cenách 2025 907,4 mld. Kč (+36,2 %)
 
     ```text
-    /?mode=multi&values=2010:32.3,2011:34.19,2012:34.28,2013:34.26,2014:32.82,2015:33.72,2016:31.94,2017:33.8,2018:47.49,2019:46.39,2020:45.64,2021:47.71,2022:45.93,2023:47.81,2024:53.97,2025:63.73&target=2025&title=St%C3%A1tn%C3%AD%20v%C3%BDdaje%20na%20vysok%C3%A9%20%C5%A1koly%20po%20letech%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20st%C3%A1tn%C3%ADho%20rozpo%C4%8Dtu%20na%20vysoko%C5%A1kolsk%C3%A9%20vzd%C4%9Bl%C3%A1v%C3%A1n%C3%AD%20%28%C2%A7%20321%29%20po%20letech,%20mld.%20K%C4%8D,%20p%C5%99epo%C4%8Dten%C3%A9%20do%20cen%20roku%202025.&data=2026-12-15
+    /?mode=multi&values=2010:32300000000,2011:34190000000,2012:34280000000,2013:34260000000,2014:32820000000,2015:33720000000,2016:31940000000,2017:33800000000,2018:47490000000,2019:46390000000,2020:45640000000,2021:47710000000,2022:45930000000,2023:47810000000,2024:53970000000,2025:63730000000&target=2025&title=St%C3%A1tn%C3%AD%20v%C3%BDdaje%20na%20vysok%C3%A9%20%C5%A1koly%20po%20letech%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20st%C3%A1tn%C3%ADho%20rozpo%C4%8Dtu%20na%20vysoko%C5%A1kolsk%C3%A9%20vzd%C4%9Bl%C3%A1v%C3%A1n%C3%AD%20%28%C2%A7%20321%29%20po%20letech,%20mld.%20K%C4%8D,%20p%C5%99epo%C4%8Dten%C3%A9%20do%20cen%20roku%202025.&data=2026-12-15
     ```
 
 - Citlivost na koncový rok: 2010–2024 (53,97 mld. Kč) vychází reálně **+2,7 %** a vůči mzdám −12,6 % (spočteno aplikací nad odkazem 2010:32,3 → 2024:53,97); 2010–2025 vychází +18,3 % a vůči mzdám −3,3 %. Příběh „reálně skoro stagnace“ platí do 2024, příběh „reálně +18 %“ je závislý na neschváleném číslu za 2025. Doporučuji uvést oba koncové roky nebo zvolit 2024.
@@ -190,19 +191,19 @@ Podíl na HDP (výdaj / HDP v běžných cenách, Eurostat `nama_10_gdp`; spočt
   - 2010–2024: nominálně +135,0 %, reálně +44,4 %; 309,68 mld. Kč z roku 2010 je v cenách 2025 516,60 mld. Kč
 
     ```text
-    /?mode=growth&values=2010:309.68,2024:727.67&target=2025&title=Ve%C5%99ejn%C3%A9%20v%C3%BDdaje%20na%20zdravotnictv%C3%AD%202010%E2%80%932024&desc=V%C3%BDdaje%20sektoru%20vl%C3%A1dn%C3%ADch%20instituc%C3%AD%20na%20zdravotnictv%C3%AD%20%28COFOG%20GF07,%20Eurostat%29%20vzrostly%20z%20309,68%20na%20727,67%20mld.%20K%C4%8D.&data=2026-12-15
+    /?mode=growth&values=2010:309680000000,2024:727670000000&target=2025&title=Ve%C5%99ejn%C3%A9%20v%C3%BDdaje%20na%20zdravotnictv%C3%AD%202010%E2%80%932024&desc=V%C3%BDdaje%20sektoru%20vl%C3%A1dn%C3%ADch%20instituc%C3%AD%20na%20zdravotnictv%C3%AD%20%28COFOG%20GF07,%20Eurostat%29%20vzrostly%20z%20309,68%20na%20727,67%20mld.%20K%C4%8D.&data=2026-12-15
     ```
 
   - Vůči průměrné mzdě: nominálně +135,0 %, reálně +22,9 %; 309,68 mld. Kč z roku 2010 je v cenách 2025 631,58 mld. Kč
 
     ```text
-    /?mode=growth&series=wage&values=2010:309.68,2024:727.67&target=2025&title=Ve%C5%99ejn%C3%A9%20v%C3%BDdaje%20na%20zdravotnictv%C3%AD%20v%C5%AF%C4%8Di%20mzd%C3%A1m%202010%E2%80%932024&desc=V%C3%BDdaje%20sektoru%20vl%C3%A1dn%C3%ADch%20instituc%C3%AD%20na%20zdravotnictv%C3%AD%20%28COFOG%20GF07,%20Eurostat%29%20vzrostly%20z%20309,68%20na%20727,67%20mld.%20K%C4%8D.%20Srovn%C3%A1n%C3%AD%20s%20pr%C5%AFm%C4%9Brnou%20mzdou.&data=2026-12-15
+    /?mode=growth&series=wage&values=2010:309680000000,2024:727670000000&target=2025&title=Ve%C5%99ejn%C3%A9%20v%C3%BDdaje%20na%20zdravotnictv%C3%AD%20v%C5%AF%C4%8Di%20mzd%C3%A1m%202010%E2%80%932024&desc=V%C3%BDdaje%20sektoru%20vl%C3%A1dn%C3%ADch%20instituc%C3%AD%20na%20zdravotnictv%C3%AD%20%28COFOG%20GF07,%20Eurostat%29%20vzrostly%20z%20309,68%20na%20727,67%20mld.%20K%C4%8D.%20Srovn%C3%A1n%C3%AD%20s%20pr%C5%AFm%C4%9Brnou%20mzdou.&data=2026-12-15
     ```
 
   - Tabulka po letech (`multi`): nominální součet 6 664,5 mld. Kč, v cenách 2025 9 132,6 mld. Kč (+37,0 %)
 
     ```text
-    /?mode=multi&values=2010:309.68,2011:311.12,2012:315.41,2013:314.26,2014:328.62,2015:348.95,2016:356.24,2017:377.95,2018:405.41,2019:437.82,2020:533.63,2021:601.12,2022:618.72,2023:677.87,2024:727.67&target=2025&title=Ve%C5%99ejn%C3%A9%20v%C3%BDdaje%20na%20zdravotnictv%C3%AD%20po%20letech%202010%E2%80%932024&desc=V%C3%BDdaje%20sektoru%20vl%C3%A1dn%C3%ADch%20instituc%C3%AD%20na%20zdravotnictv%C3%AD%20%28COFOG%20GF07,%20Eurostat%29%20po%20letech,%20mld.%20K%C4%8D,%20p%C5%99epo%C4%8Dten%C3%A9%20do%20cen%20roku%202025.&data=2026-12-15
+    /?mode=multi&values=2010:309680000000,2011:311120000000,2012:315410000000,2013:314260000000,2014:328620000000,2015:348950000000,2016:356240000000,2017:377950000000,2018:405410000000,2019:437820000000,2020:533630000000,2021:601120000000,2022:618720000000,2023:677870000000,2024:727670000000&target=2025&title=Ve%C5%99ejn%C3%A9%20v%C3%BDdaje%20na%20zdravotnictv%C3%AD%20po%20letech%202010%E2%80%932024&desc=V%C3%BDdaje%20sektoru%20vl%C3%A1dn%C3%ADch%20instituc%C3%AD%20na%20zdravotnictv%C3%AD%20%28COFOG%20GF07,%20Eurostat%29%20po%20letech,%20mld.%20K%C4%8D,%20p%C5%99epo%C4%8Dten%C3%A9%20do%20cen%20roku%202025.&data=2026-12-15
     ```
 
 - Příběh: „Výdaje na zdraví se od 2010 zvýšily 2,4×, reálně o 44 %, i vůči mzdám o 23 %.“
@@ -216,19 +217,19 @@ Podíl na HDP (výdaj / HDP v běžných cenách, Eurostat `nama_10_gdp`; spočt
   - AV ČR 2010–2025: nominálně +56,3 %, reálně −6,3 %; 5,03 mld. Kč z roku 2010 je v cenách 2025 8,39 mld. Kč
 
     ```text
-    /?mode=growth&values=2010:5.03,2025:7.86&target=2025&title=V%C3%BDdaje%20kapitoly%20Akademie%20v%C4%9Bd%20%C4%8CR%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20361%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%205,03%20na%207,86%20mld.%20K%C4%8D.&data=2026-12-15
+    /?mode=growth&values=2010:5030000000,2025:7860000000&target=2025&title=V%C3%BDdaje%20kapitoly%20Akademie%20v%C4%9Bd%20%C4%8CR%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20361%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%205,03%20na%207,86%20mld.%20K%C4%8D.&data=2026-12-15
     ```
 
   - GA ČR 2010–2025: nominálně +133,7 %, reálně +40,1 %; 1,99 mld. Kč z roku 2010 je v cenách 2025 3,32 mld. Kč
 
     ```text
-    /?mode=growth&values=2010:1.99,2025:4.65&target=2025&title=V%C3%BDdaje%20kapitoly%20Grantov%C3%A1%20agentura%20%C4%8CR%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20321%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%201,99%20na%204,65%20mld.%20K%C4%8D.&data=2026-12-15
+    /?mode=growth&values=2010:1990000000,2025:4650000000&target=2025&title=V%C3%BDdaje%20kapitoly%20Grantov%C3%A1%20agentura%20%C4%8CR%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20321%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%201,99%20na%204,65%20mld.%20K%C4%8D.&data=2026-12-15
     ```
 
   - AV ČR, tabulka po letech (`multi`): nominální součet 93,2 mld. Kč, v cenách 2025 127,1 mld. Kč (+36,4 %)
 
     ```text
-    /?mode=multi&values=2010:5.03,2011:4.88,2012:4.67,2013:4.47,2014:4.45,2015:4.69,2016:4.78,2017:5.23,2018:5.62,2019:6.09,2020:6.67,2021:6.95,2022:7.1,2023:6.99,2024:7.68,2025:7.86&target=2025&title=V%C3%BDdaje%20kapitoly%20Akademie%20v%C4%9Bd%20%C4%8CR%20po%20letech%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20361%20po%20jednotliv%C3%BDch%20letech%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29,%20mld.%20K%C4%8D,%20p%C5%99epo%C4%8Dten%C3%A9%20do%20cen%20roku%202025.&data=2026-12-15
+    /?mode=multi&values=2010:5030000000,2011:4880000000,2012:4670000000,2013:4470000000,2014:4450000000,2015:4690000000,2016:4780000000,2017:5230000000,2018:5620000000,2019:6090000000,2020:6670000000,2021:6950000000,2022:7100000000,2023:6990000000,2024:7680000000,2025:7860000000&target=2025&title=V%C3%BDdaje%20kapitoly%20Akademie%20v%C4%9Bd%20%C4%8CR%20po%20letech%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20361%20po%20jednotliv%C3%BDch%20letech%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29,%20mld.%20K%C4%8D,%20p%C5%99epo%C4%8Dten%C3%A9%20do%20cen%20roku%202025.&data=2026-12-15
     ```
 
 - Příběh: „Akademie věd dostává reálně o 6 % méně než v 2010, grantová agentura o 40 % víc.“ Pro AV ČR je to skutečně reálný propad (krajní roky), ale v letech 2013–2014 bylo dno řady (4,45–4,47), takže výsledek závisí na začátku.
@@ -241,7 +242,7 @@ Podíl na HDP (výdaj / HDP v běžných cenách, Eurostat `nama_10_gdp`; spočt
 - Odkaz: nominálně +63,8 %, reálně +0,6 %; 40,32 mld. Kč z roku 2010 je v cenách 2025 67,26 mld. Kč
 
   ```text
-  /?mode=growth&values=2010:40.32,2024:66.04&target=2025&title=Ve%C5%99ejn%C3%A9%20v%C3%BDdaje%20na%20policii%202010%E2%80%932024&desc=V%C3%BDdaje%20sektoru%20vl%C3%A1dn%C3%ADch%20instituc%C3%AD%20na%20policejn%C3%AD%20slu%C5%BEby%20%28COFOG%20GF0301,%20Eurostat%29%20vzrostly%20z%2040,32%20na%2066,04%20mld.%20K%C4%8D.&data=2026-12-15
+  /?mode=growth&values=2010:40320000000,2024:66040000000&target=2025&title=Ve%C5%99ejn%C3%A9%20v%C3%BDdaje%20na%20policii%202010%E2%80%932024&desc=V%C3%BDdaje%20sektoru%20vl%C3%A1dn%C3%ADch%20instituc%C3%AD%20na%20policejn%C3%AD%20slu%C5%BEby%20%28COFOG%20GF0301,%20Eurostat%29%20vzrostly%20z%2040,32%20na%2066,04%20mld.%20K%C4%8D.&data=2026-12-15
   ```
 
 - Příběh: „Výdaje na policii reálně prakticky stojí (+0,6 %), vůči mzdám klesly o 14 %.“ Vůči mzdám −14,4 % (spočteno aplikací nad stejnými hodnotami s `series=wage`, samostatný odkaz jsem do dokumentu nedával).
@@ -256,13 +257,13 @@ Podíl na HDP (výdaj / HDP v běžných cenách, Eurostat `nama_10_gdp`; spočt
   - Kapitola MK 2010–2025: nominálně +158,8 %, reálně +55,1 %; 7,71 mld. Kč z roku 2010 je v cenách 2025 12,86 mld. Kč
 
     ```text
-    /?mode=growth&values=2010:7.71,2025:19.95&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20kultury%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20334%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%207,71%20na%2019,95%20mld.%20K%C4%8D.&data=2026-12-15
+    /?mode=growth&values=2010:7710000000,2025:19950000000&target=2025&title=V%C3%BDdaje%20kapitoly%20Ministerstvo%20kultury%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20334%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%207,71%20na%2019,95%20mld.%20K%C4%8D.&data=2026-12-15
     ```
 
   - COFOG kultura 2010–2024: nominálně +71,1 %, reálně +5,1 %; 26,57 mld. Kč z roku 2010 je v cenách 2025 44,32 mld. Kč
 
     ```text
-    /?mode=growth&values=2010:26.57,2024:45.45&target=2025&title=Ve%C5%99ejn%C3%A9%20v%C3%BDdaje%20na%20kulturn%C3%AD%20slu%C5%BEby%202010%E2%80%932024&desc=V%C3%BDdaje%20sektoru%20vl%C3%A1dn%C3%ADch%20instituc%C3%AD%20na%20kulturn%C3%AD%20slu%C5%BEby%20%28COFOG%20GF0802,%20Eurostat%29%20vzrostly%20z%2026,57%20na%2045,45%20mld.%20K%C4%8D.&data=2026-12-15
+    /?mode=growth&values=2010:26570000000,2024:45450000000&target=2025&title=Ve%C5%99ejn%C3%A9%20v%C3%BDdaje%20na%20kulturn%C3%AD%20slu%C5%BEby%202010%E2%80%932024&desc=V%C3%BDdaje%20sektoru%20vl%C3%A1dn%C3%ADch%20instituc%C3%AD%20na%20kulturn%C3%AD%20slu%C5%BEby%20%28COFOG%20GF0802,%20Eurostat%29%20vzrostly%20z%2026,57%20na%2045,45%20mld.%20K%C4%8D.&data=2026-12-15
     ```
 
 - Verdikt: **doporučeno s výhradou** (dvě definice, vyšší riziko zavádějícího titulku). Pro titulek raději COFOG (stabilnější).
@@ -274,7 +275,7 @@ Podíl na HDP (výdaj / HDP v běžných cenách, Eurostat `nama_10_gdp`; spočt
 - Odkaz 2010–2025: nominálně +148,2 %, reálně +48,8 %; 124,27 mld. Kč z roku 2010 je v cenách 2025 207,30 mld. Kč
 
   ```text
-  /?mode=growth&values=2010:124.27,2025:308.43&target=2025&title=V%C3%BDdaje%20kapitoly%20M%C5%A0MT%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20333%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%20124,27%20na%20308,43%20mld.%20K%C4%8D.%20Kapitola%20zahrnuje%20i%20region%C3%A1ln%C3%AD%20%C5%A1kolstv%C3%AD,%20sport%20a%20v%C3%BDzkum.&data=2026-12-15
+  /?mode=growth&values=2010:124270000000,2025:308430000000&target=2025&title=V%C3%BDdaje%20kapitoly%20M%C5%A0MT%202010%E2%80%932025&desc=Skute%C4%8Dn%C3%A9%20v%C3%BDdaje%20kapitoly%20333%20%28st%C3%A1tn%C3%AD%20z%C3%A1v%C4%9Bre%C4%8Dn%C3%BD%20%C3%BA%C4%8Det%29%20vzrostly%20z%20124,27%20na%20308,43%20mld.%20K%C4%8D.%20Kapitola%20zahrnuje%20i%20region%C3%A1ln%C3%AD%20%C5%A1kolstv%C3%AD,%20sport%20a%20v%C3%BDzkum.&data=2026-12-15
   ```
 
 - Verdikt: **doporučeno jen s výhradou**; pro příběh o školství dává přednost kap. 4.2.

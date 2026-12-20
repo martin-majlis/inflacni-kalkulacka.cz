@@ -4,6 +4,7 @@
  * the calculator. A mismatch means the data or the research changed.
  */
 import { describe, expect, it } from 'vitest';
+import type { ExampleLink } from '../../src/examples';
 import { linkQuery } from '../../src/examples/link';
 import { growthView } from '../../src/ui/growth-model';
 import { multiView } from '../../src/ui/multi-model';
@@ -33,6 +34,17 @@ const SUMS = [
   { name: 'zdravotnictvi/po-letech', nominal: 6664.5, real: 9132.6, diff: 37 },
 ];
 
+/** The links hold whole crowns, the research billions of crowns. */
+const BILLION = 1e9;
+
+const billions = (crowns: number | undefined): number => (crowns ?? Number.NaN) / BILLION;
+
+function budgetLinks(): (readonly [string, ExampleLink])[] {
+  return ALL.filter(([name]) => /^(?:obrana|vysoke-skoly|zdravotnictvi)\//u.test(name)).map(
+    ([name, , link]) => [name, link] as const,
+  );
+}
+
 const queryOf = (name: string): string => linkQuery(...linkNamed(name));
 
 describe('budget examples: figures of the research', () => {
@@ -42,7 +54,7 @@ describe('budget examples: figures of the research', () => {
     expect([
       view?.result.nominalPct,
       view?.result.realPct,
-      view?.result.aInTargetPrices,
+      billions(view?.result.aInTargetPrices),
     ]).toStrictEqual([
       expect.closeTo(nominal, 1),
       expect.closeTo(real, 1),
@@ -59,7 +71,11 @@ describe('budget examples: figures of the research', () => {
   it.each(SUMS)('$name: the sums by years', async ({ name, nominal, real, diff }) => {
     const view = multiView(await modelOf(queryOf(name)));
 
-    expect([view?.result.nominalSum, view?.result.realSum, view?.result.diffPct]).toStrictEqual([
+    expect([
+      billions(view?.result.nominalSum),
+      billions(view?.result.realSum),
+      view?.result.diffPct,
+    ]).toStrictEqual([
       expect.closeTo(nominal, 1),
       expect.closeTo(real, 1),
       expect.closeTo(diff, 1),
@@ -71,19 +87,26 @@ describe('budget examples: links with many values', () => {
   it('writes every year of the table into the link', () => {
     const query = queryOf('obrana/po-letech');
 
-    expect(query).toContain('mode=multi&values=2010:50.84,2011:45.71,');
-    expect(query).toContain(',2025:155.95&target=2025');
+    expect(query).toContain('mode=multi&values=2010:50840000000,2011:45710000000,');
+    expect(query).toContain(',2025:155950000000&target=2025');
+  });
+});
+
+describe('budget examples: the amounts are whole crowns', () => {
+  it.each(budgetLinks())('%s: every amount is a whole multiple of 10 million Kč', (_n, link) => {
+    for (const { amount } of link.values) {
+      expect(amount % 1e7).toBe(0);
+      expect(amount).toBeGreaterThan(1e9);
+    }
   });
 });
 
 describe('budget examples: the unit is unmistakable', () => {
-  const budget = ALL.filter(([name]) => /^(?:obrana|vysoke-skoly|zdravotnictvi)\//u.test(name));
-
-  it.each(budget.map(([name, , link]) => [name, link] as const))(
+  it.each(budgetLinks())(
     '%s: the title names the unit and the description starts with it',
     (_name, link) => {
       expect(link.title).toContain('(mld. Kč)');
-      expect(link.desc).toMatch(/^Hodnoty v mld\. Kč \(kalkulačka píše Kč\)\. /u);
+      expect(link.desc).toMatch(/^Zdroj uvádí mld\. Kč, odkaz má celé koruny\. /u);
     },
   );
 });
