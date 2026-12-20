@@ -1,4 +1,4 @@
-/** UC-01, "one amount" (AC-01.1, 01.2, 01.7, 01.8) and the build under `/beta/`. */
+/** UC-01, "one amount" (AC-01.1, 01.2, 01.7, 01.8) and a build under a sub-path (`/real/`). */
 import { expect } from '@playwright/test';
 import { V0_ID } from '../fixtures/v0';
 import { NEWER_ID, onlyV0, queryOf, results, singleForm, test } from './helpers';
@@ -56,13 +56,13 @@ test.describe('UC-01 with data version V0', () => {
   });
 });
 
-test('a build with --base /beta/ loads its data from there', async ({ page }) => {
+test('a build with --base /real/ loads its data from there', async ({ page }) => {
   const paths: string[] = [];
   page.on('request', (request) => paths.push(new URL(request.url()).pathname));
 
-  await page.goto(`beta/?${CANONICAL}`);
+  await page.goto('real/?mode=single&value=1000&year=2000&target=2025');
 
-  await expect(results(page)).toHaveText('2 145 Kč');
-  expect(paths).toContain('/beta/data/manifest.json');
-  expect(paths.filter((path) => !path.startsWith('/beta/'))).toStrictEqual([]);
+  await expect(results(page)).toBeVisible();
+  expect(paths).toContain('/real/data/manifest.json');
+  expect(paths.filter((path) => !path.startsWith('/real/'))).toStrictEqual([]);
 });

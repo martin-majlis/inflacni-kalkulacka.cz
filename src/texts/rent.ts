@@ -18,7 +18,7 @@ const VARIANT =
   'Počítá se jedna varianta: nájemné se v každém roce zvýší o průměrnou roční míru inflace za předchozí rok, jak ji zveřejňuje ČSÚ (ne o prosincovou meziroční inflaci). Použijí se jen konečná data, prognózu ani odhad nepoužíváme. Nájemné každého roku se zaokrouhlí na celé koruny a další rok na něm staví.';
 
 const METHODOLOGY_LABEL = 'Průměrná roční a prosincová inflace v Metodice';
-/** Relative, so that it stays inside the alias /beta/. */
+/** Relative, so that it works under any base path. */
 const METHODOLOGY_URL = './metodika/#prumerna-a-prosincova-inflace';
 
 interface RentTexts {

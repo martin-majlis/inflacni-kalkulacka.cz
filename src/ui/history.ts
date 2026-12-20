@@ -1,7 +1,7 @@
 /**
  * Synchronisation of the store with the address bar and the browser history (OQ-03, AC-03.4).
  * Editing rewrites the current entry; a confirmed change adds an entry, so that "Back" returns the
- * previously confirmed state. Only the query is written: the path (e.g. /beta/) is kept.
+ * previously confirmed state. Only the query is written: the path is kept.
  */
 import { modeOf } from './scenario-memory';
 import { linkLength, shareQuery } from './share';

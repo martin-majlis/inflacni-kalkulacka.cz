@@ -19,8 +19,9 @@ Stejná tajemství používá `deploy.yaml`, beta workflow je jen znovupoužív�
 ## Nasazení bety
 
 Adresa bety: **<https://beta.inflacni-kalkulacka.cz/>** (kořen subdomény, vhost čte `www/beta/`).
-Stará cesta `https://inflacni-kalkulacka.cz/beta/` obsluhuje stejné soubory a platí dál (alias),
-ale má `limit_req` (HTTP 503 při rychlém sledu požadavků), proto se ověřuje na subdoméně.
+Alias `https://inflacni-kalkulacka.cz/beta/` **není podporován** (IKA-138, rozhodnutí vlastníka): web, testy
+ani smoke test s ním nepočítají (alias na serveru může zůstat, dokud vlastník nerozhodne jinak; v repu se
+nemění). Relativní cesty (`base: './'`) zůstávají, protože jsou jednodušší než pevná základní cesta.
 
 Automaticky po každém pushi (merge PR) do `main`, který mění web: `index.html`, `embed/**`, `styleguide.html`,
 `src/**`, `public/**`, konfigurace buildu (`vite.config.ts`, `tsconfig.json`, `package*.json`, `.nvmrc`)
@@ -40,7 +41,7 @@ HTML, `noindex`, žádný statický canonical, assets, manifest, `version.json` 
 Workflow: `npm ci`, `BETA=1 npm run build` (do `index.html` přidá `noindex`), `BETA=1 npm run build:styleguide`
 (výstup se zkopíruje do `dist/styleguide/` bez duplicitního `data/` a `robots.txt`), kontrola výstupu a FTP upload `./dist/` do
 `/inflacni-kalkulacka.cz/www/beta/`. Vite používá `base: './'`, takže relativní cesty fungují
-na kořeni subdomény i v `/beta/`. Styleguide má `index.html` (adresář `styleguide/` se otevře
+na kořeni subdomény. Styleguide má `index.html` (adresář `styleguide/` se otevře
 bez názvu souboru) a zároveň zůstává `styleguide.html` kvůli odkazu v hlavičce.
 
 ### Ochrana `data/**`
@@ -57,7 +58,7 @@ jsou neměnné a v repu se nemažou, takže se v praxi nemaže nic. Akce nemá v
 `/embed/` je statická stránka stejného buildu (`embed/index.html`, vstup Vite vedle `index.html`).
 Je `noindex` (vždy, i na produkci), nemá canonical a v `public/sitemap.xml` není; `robots.txt` ji
 **nezakazuje** (`Disallow` by crawlerům zabránil vidět `noindex`). Nepoužívá cookies ani úložiště.
-Data čte z `../data/` (stránka vloží `<base>` o úroveň výš), takže funguje na kořeni i v `/beta/`.
+Data čte z `../data/` (stránka vloží `<base>` o úroveň výš), takže funguje na kořeni.
 
 ### Hlavičky: co je dnes v repu a co je potřeba
 
@@ -134,7 +135,6 @@ curl -sI https://beta.inflacni-kalkulacka.cz/embed/ | head -1      # embed (IKA-
 
 Očekává se `200`, `noindex` (i na `/metodika/`) a v prohlížeči
 `https://beta.inflacni-kalkulacka.cz/styleguide/` ukazuje design systém.
-Alias `/beta/` na hlavní doméně funguje stejně (`curl -sI https://inflacni-kalkulacka.cz/beta/`).
 Plné ověření s reálnou aplikací (data, base path) dělá úkol Beta smoke (IKA-52).
 
 ## Ověření bety s aplikací (IKA-52, 2026-12-14)
@@ -160,7 +160,7 @@ zůstane „Kalkulačka se připravuje“. Jedno načtení (asi 10 požadavků) 
 je potřeba limit pro statické soubory zkontrolovat ve vhostu (repo `sre-taking-care-of-servers`,
 úkol nginx).
 
-## Cloudflare cache (jen pro alias /beta/)
+## Cloudflare cache (jen pro alias /beta/, nepodporovaný od IKA-138)
 
 Od IKA-108 běží beta na subdoméně `beta.inflacni-kalkulacka.cz`, na kterou se pravidlo hlavní domény
 nevztahuje (ověřeno 2026-12-19: `cf-cache-status: DYNAMIC`, `cache-control: no-cache`), takže

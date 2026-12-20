@@ -27,7 +27,7 @@ interface FooterInput {
 const NBSP = ' ';
 /** The repository, linked from the footers of the calculator and of the methodology page. */
 const REPO_URL = 'https://github.com/martin-majlis/inflacni-kalkulacka.cz';
-/** The methodology page, relative to the calculator (works at the root and under `/beta/`). */
+/** The methodology page, relative to the calculator (works under any base path). */
 const METHODOLOGY_HREF = './metodika/';
 /** The page of examples (IKA-113), relative to the calculator as well. */
 const EXAMPLES_HREF = './priklady/';

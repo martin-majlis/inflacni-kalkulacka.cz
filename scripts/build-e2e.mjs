@@ -1,8 +1,7 @@
 /**
  * Builds the site the E2E tests run against (docs/architecture.md 9): the production build with
- * the fixture data instead of `public/data`, at `dist-e2e/`, and once more with `--base /beta/`
- * at `dist-e2e/beta/`, so that one preview server covers both. `E2E_DATA_DIR` replaces the data.
- * The third build, `dist-e2e/real/`, has the data of `public/data`: the links of the page of
+ * the fixture data instead of `public/data`, at `dist-e2e/`. `E2E_DATA_DIR` replaces the data.
+ * The second build, `dist-e2e/real/` (base `/real/`, so also the proof that a sub-path works), has the data of `public/data`: the links of the page of
  * examples are pinned to a real data version.
  */
 import { cp } from 'node:fs/promises';
@@ -32,7 +31,6 @@ async function buildInto(outDir, base, dataDir) {
 }
 
 await buildInto('dist-e2e', './', fixtureDir);
-await buildInto('dist-e2e/beta', '/beta/', fixtureDir);
 // The examples are pinned to a version of the real data (links with `data=`), so the tests of the
 // page of examples run against this build of the same site with the data of `public/data`.
 await buildInto('dist-e2e/real', '/real/', publicData);

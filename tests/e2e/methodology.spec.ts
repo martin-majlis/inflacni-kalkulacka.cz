@@ -1,4 +1,4 @@
-/** UC-11: the methodology page works from the root and from the `/beta/` alias, with and without a link. */
+/** UC-11: the methodology page works at the root, with and without a link. */
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
@@ -6,7 +6,6 @@ import { results, test } from './helpers';
 
 const BASES = [
   { name: 'root', prefix: './' },
-  { name: 'beta alias', prefix: '/beta/' },
 ] as const;
 
 for (const { name, prefix } of BASES) {

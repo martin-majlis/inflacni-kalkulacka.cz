@@ -1,6 +1,6 @@
 /**
  * Resolves a data path relative to the document base URI, so the site works
- * both at the domain root and under a sub-path such as /beta/.
+ * both at the domain root and under a sub-path.
  * The path must be relative; never start it with '/'.
  */
 export function dataUrl(path: string): URL {
