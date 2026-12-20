@@ -4,11 +4,17 @@ import type { ExampleSource, MultiLink, Point } from './types';
 
 type Table = readonly (readonly [number, number])[];
 
+/** One billion crowns: the tables hold billions, the links whole crowns. */
+const BILLION = 1e9;
+
+/** Billions with two decimals to whole crowns, exactly (multiples of 10 million Kč). */
+const toCrowns = (billions: number): number => Math.round(billions * 100) * (BILLION / 100);
+
 /** The amounts of the years from `from` to `to` of a table, as the points of a link. */
 function points(table: Table, from: number, to: number): Point[] {
   return table
     .filter(([year]) => year >= from && year <= to)
-    .map(([year, amount]) => ({ year, amount }));
+    .map(([year, amount]) => ({ year, amount: toCrowns(amount) }));
 }
 
 /** The pair of the first and the last year of a table range, for a `mode=growth` link. */
@@ -37,9 +43,9 @@ const SZU_DERIVED =
 const DRAFT_2025 =
   'Údaje za rok 2025 jsou z vládního návrhu Státního závěrečného účtu (30. 4. 2026). Stránka MF ČR jej k 19. 12. 2026 stále označuje jako „Vládní návrh“; schválené číslo se může lišit.';
 
-/** The shown unit is billions of crowns; the calculator itself writes every amount in `Kč`. */
+/** The tables are in billions of crowns; the links carry the same amounts in whole crowns. */
 const UNIT_NOTE =
-  'Hodnoty jsou v miliardách korun (mld. Kč). Kalkulačka je u těchto odkazů zobrazuje se zkratkou „Kč“, správná jednotka je uvedená v názvu a popisu výpočtu.';
+  'Údaje jsou ve zdrojích v miliardách korun (mld. Kč); v odkazech jsou přepočtené na celé koruny (například 158,96 mld. Kč je 158 960 000 000 Kč), proto je kalkulačka zobrazuje v Kč.';
 
 /** The state budget by chapter: the files of the final accounts of 2010 to 2025 (Sešit G). */
 const SZU_SOURCES: readonly ExampleSource[] = [

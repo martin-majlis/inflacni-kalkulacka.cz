@@ -41,7 +41,7 @@ function growth({ from, to, series, label }: Variant): GrowthLink {
       series === 'wage'
         ? `Státní výdaje na vysoké školy vůči mzdám ${from}–${to} (mld. Kč)`
         : `Státní výdaje na vysokoškolské vzdělávání ${from}–${to} (mld. Kč)`,
-    desc: `Hodnoty v mld. Kč (kalkulačka píše Kč). Skutečné výdaje státního rozpočtu (§ 321, vysokoškolské vzdělávání).${series === 'wage' ? ' Srovnání s průměrnou mzdou.' : ''}${to === 2025 ? ' Rok 2025: vládní návrh závěrečného účtu.' : ''}`,
+    desc: `Zdroj uvádí mld. Kč, odkaz má celé koruny. Skutečné výdaje státního rozpočtu (§ 321, vysokoškolské vzdělávání).${series === 'wage' ? ' Srovnání s průměrnou mzdou.' : ''}${to === 2025 ? ' Rok 2025: vládní návrh závěrečného účtu.' : ''}`,
   };
 }
 
@@ -87,7 +87,7 @@ const UNIVERSITIES: Example = {
       id: 'po-letech',
       label: 'Součet po letech 2010–2025',
       title: 'Státní výdaje na vysoké školy po letech 2010–2025 (mld. Kč)',
-      desc: 'Hodnoty v mld. Kč (kalkulačka píše Kč). Výdaje státního rozpočtu na vysokoškolské vzdělávání (§ 321) po letech, přepočtené do cen roku 2025 a sečtené. Rok 2025: vládní návrh závěrečného účtu.',
+      desc: 'Zdroj uvádí mld. Kč, odkaz má celé koruny. Výdaje státního rozpočtu na vysokoškolské vzdělávání (§ 321) po letech, přepočtené do cen roku 2025 a sečtené. Rok 2025: vládní návrh závěrečného účtu.',
     }),
   ],
 };

@@ -32,7 +32,7 @@ function growth(series: 'cpi' | 'wage', label: string): GrowthLink {
       series === 'wage'
         ? 'Veřejné výdaje na zdravotnictví vůči mzdám 2010–2024 (mld. Kč)'
         : 'Veřejné výdaje na zdravotnictví 2010–2024 (mld. Kč)',
-    desc: `Hodnoty v mld. Kč (kalkulačka píše Kč). Výdaje sektoru vládních institucí na zdravotnictví (COFOG GF07, Eurostat).${series === 'wage' ? ' Srovnání s průměrnou mzdou.' : ''} Řada končí rokem 2024.`,
+    desc: `Zdroj uvádí mld. Kč, odkaz má celé koruny. Výdaje sektoru vládních institucí na zdravotnictví (COFOG GF07, Eurostat).${series === 'wage' ? ' Srovnání s průměrnou mzdou.' : ''} Řada končí rokem 2024.`,
   };
 }
 
@@ -73,7 +73,7 @@ const HEALTH: Example = {
       id: 'po-letech',
       label: 'Součet po letech 2010–2024',
       title: 'Veřejné výdaje na zdravotnictví po letech 2010–2024 (mld. Kč)',
-      desc: 'Hodnoty v mld. Kč (kalkulačka píše Kč). Výdaje sektoru vládních institucí na zdravotnictví (COFOG GF07, Eurostat) po letech, přepočtené do cen roku 2025 a sečtené.',
+      desc: 'Zdroj uvádí mld. Kč, odkaz má celé koruny. Výdaje sektoru vládních institucí na zdravotnictví (COFOG GF07, Eurostat) po letech, přepočtené do cen roku 2025 a sečtené.',
     }),
   ],
 };

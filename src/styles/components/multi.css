@@ -98,17 +98,38 @@
   text-align: center;
 }
 
-.multi-rows__head,
+/*
+ * A row has two lines: the year and the delete button, then the whole width for the amount. An
+ * amount of billions of crowns (12 digits) does not fit next to the year in the narrow form, and a
+ * cut-off number reads as a smaller one. The column heads would no longer line up, so they are
+ * hidden (the cells keep their labels).
+ */
+.multi-rows__head {
+  display: none;
+}
+
 .multi-row {
   display: grid;
-  grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr) var(--tap-size);
+  grid-template-areas:
+    'year delete'
+    'amount amount';
+  grid-template-columns: minmax(0, 1fr) var(--tap-size);
   gap: var(--space-2);
 }
 
-.multi-rows__head {
-  padding-inline: var(--space-1);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
+.multi-row [name='row-year'] {
+  grid-area: year;
+  justify-self: start;
+  width: 6rem;
+}
+
+.multi-row [name='row-amount'] {
+  grid-area: amount;
+}
+
+.multi-row__delete {
+  grid-area: delete;
+  font-size: var(--text-lg);
 }
 
 .multi-rows {
@@ -127,10 +148,6 @@
 
 .multi-row .input {
   padding-inline: var(--space-2);
-}
-
-.multi-row__delete {
-  font-size: var(--text-lg);
 }
 
 .multi-row__error {
