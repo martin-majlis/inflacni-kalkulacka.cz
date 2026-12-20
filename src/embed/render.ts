@@ -11,6 +11,8 @@ import { createCard, fillCard } from '../ui/single-result';
 import type { ViewModel } from '../ui/store';
 import { createCharts, showChart } from './charts';
 import { embedView } from './model';
+import { applyView } from './page';
+import { readEmbedParams } from './params';
 import type { EmbedResult } from './model';
 
 const OPEN_LINK = 'Otevřít v kalkulačce';
@@ -71,6 +73,7 @@ function showResult({ card, source }: Page, view: EmbedResult): void {
 /** Returns the listener of the store. */
 function createEmbedRenderer(root: HTMLElement, href: string): (model: ViewModel) => void {
   const page = createPage();
+  applyView(root.ownerDocument, readEmbedParams(new URL(href).search).chartOnly);
   const notes = createAuthorNotes();
   return (model) => {
     if (page.content.parentElement !== root) {
