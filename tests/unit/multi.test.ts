@@ -18,6 +18,15 @@ import {
 } from './multi-helpers';
 
 describe('amounts by year', () => {
+  it('has a scrolling wrap that the keyboard reaches and a screen reader names', async () => {
+    await setup(AC_021);
+    const wrap = find('.multi-table').closest('.table-wrap');
+
+    expect(wrap?.getAttribute('tabindex')).toBe('0');
+    expect(wrap?.getAttribute('role')).toBe('region');
+    expect(wrap?.getAttribute('aria-label')).toBe('Částky po letech');
+  });
+
   it('shows both sums, the sentence, the table and the forecast label (AC-02.1)', async () => {
     await setup(AC_021);
 

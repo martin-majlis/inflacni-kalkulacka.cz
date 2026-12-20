@@ -135,3 +135,21 @@ test.describe('every link leads to the result shown on the page', () => {
     }
   }
 });
+
+/** IKA-130: the budget links carry whole crowns (hundreds of billions), which must fit at 320 px. */
+test.describe('budget links at 320 px', () => {
+  for (const example of EXAMPLES.filter(({ group }) => group === 'budget')) {
+    for (const link of example.links) {
+      test(`${example.id}: ${link.id} has no horizontal scroll`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 800 });
+        await page.goto(`/real/priklady/${linkHref(example, link)}`);
+        await expect(results(page).first()).toContainText(/\d/u);
+
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+});

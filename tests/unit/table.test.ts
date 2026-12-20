@@ -157,6 +157,16 @@ describe('year table', () => {
     expect(root.querySelectorAll('tbody th[scope="row"]')).toHaveLength(11);
   });
 
+  it('has a scrolling wrap that the keyboard reaches and a screen reader names', () => {
+    const table = createYearTable(vi.fn<OnSelectYear>());
+    table.show(view(2002, 2009));
+    const wrap = table.element.querySelector('.table-wrap');
+
+    expect(wrap?.getAttribute('tabindex')).toBe('0');
+    expect(wrap?.getAttribute('role')).toBe('region');
+    expect(wrap?.getAttribute('aria-label')).toBe('Tabulka po letech');
+  });
+
   it('marks the selected, estimated and far rows', () => {
     const table = createYearTable(vi.fn<OnSelectYear>());
     table.show(view(2002, 2009));

@@ -30,7 +30,7 @@ function growth(from: number, label: string, desc: string): GrowthLink {
     series: 'cpi',
     values: pair(TABLE, from, 2025),
     title: `Výdaje kapitoly Ministerstvo obrany ${from}–2025 (mld. Kč)`,
-    desc: `Hodnoty v mld. Kč (kalkulačka píše Kč). Skutečné výdaje kapitoly 307 (státní závěrečný účet). ${desc} Rok 2025: vládní návrh závěrečného účtu.`,
+    desc: `Zdroj uvádí mld. Kč, odkaz má celé koruny. Skutečné výdaje kapitoly 307 (státní závěrečný účet). ${desc} Rok 2025: vládní návrh závěrečného účtu.`,
   };
 }
 
@@ -63,7 +63,7 @@ const DEFENCE: Example = {
       id: 'po-letech',
       label: 'Součet po letech 2010–2025',
       title: 'Výdaje kapitoly Ministerstvo obrany po letech 2010–2025 (mld. Kč)',
-      desc: 'Hodnoty v mld. Kč (kalkulačka píše Kč). Výdaje kapitoly 307 po letech přepočtené do cen roku 2025 a sečtené. Rok 2025: vládní návrh závěrečného účtu.',
+      desc: 'Zdroj uvádí mld. Kč, odkaz má celé koruny. Výdaje kapitoly 307 po letech přepočtené do cen roku 2025 a sečtené. Rok 2025: vládní návrh závěrečného účtu.',
     }),
   ],
 };
