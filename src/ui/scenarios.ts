@@ -1,4 +1,4 @@
-/** The three scenarios of the calculator: which one is shown and what each is filled with. */
+/** The scenarios of the calculator: which one is shown and what each is filled with. */
 import { describeError } from '../texts/errors';
 import type { ErrorMessage } from '../texts/errors';
 import { knownSeriesName } from '../texts/series';
@@ -6,6 +6,7 @@ import type { OnFix } from './errors';
 import type { OnChange } from './form-controls';
 import { createGrowthScenario, growthMessages } from './growth';
 import { createMultiScenario, multiMessages, rowPatch } from './multi';
+import { createRentScenario, rentMessages } from './rent';
 import { modeOf } from './scenario-memory';
 import { createSingleScenario, SINGLE_FIELDS } from './single';
 import type { Change, ParamPatch, ViewModel } from './store';
@@ -23,14 +24,33 @@ const seriesNames =
   (id: string): string =>
     series.find((file) => file.id === id)?.name ?? knownSeriesName(id) ?? id;
 
-/** Creates the three scenarios; `update` shows the one of the model and fills it. */
+/** Messages of the scenarios other than the list: the controls of its form and the page. */
+function otherMessages(model: ViewModel, shown: 'single' | 'growth' | 'rent') {
+  if (shown === 'growth') {
+    return growthMessages(model, seriesNames(model));
+  }
+  if (shown === 'rent') {
+    return rentMessages(model, seriesNames(model));
+  }
+  return singleMessages(
+    model.parsed.errors.map((error) => describeError(error, seriesNames(model))),
+  );
+}
+
+/** Creates the scenarios; `update` shows the one of the model and fills it. */
 function createScenarios(apply: OnChange, openRow: (patch: ParamPatch) => void) {
   const single = createSingleScenario(apply);
   const multi = createMultiScenario(apply, (row, target) => {
     openRow(rowPatch(row, target));
   });
   const growth = createGrowthScenario(apply);
-  const elements = { single: single.element, multi: multi.element, growth: growth.element };
+  const rent = createRentScenario(apply);
+  const elements = {
+    single: single.element,
+    multi: multi.element,
+    growth: growth.element,
+    rent: rent.element,
+  };
 
   /** Returns what is shown, the page notices of its errors and whether the table is. */
   const update = (model: ViewModel, change: Change, onFix: OnFix) => {
@@ -47,17 +67,15 @@ function createScenarios(apply: OnChange, openRow: (patch: ParamPatch) => void) 
       inTable = mode === 'table';
     } else {
       multi.leave();
-      errors =
-        shown === 'growth'
-          ? growthMessages(model, seriesNames(model))
-          : singleMessages(
-              model.parsed.errors.map((error) => describeError(error, seriesNames(model))),
-            );
+      errors = otherMessages(model, shown);
     }
     // The hidden single form is filled too, so that its selects have years.
     single.update(model, change, { messages: shown === 'single' ? errors.form : [], onFix });
     if (shown === 'growth') {
       growth.update(model, change, { messages: errors.form, onFix });
+    }
+    if (shown === 'rent') {
+      rent.update(model, change, { messages: errors.form, onFix });
     }
     return { element: elements[shown], page: errors.page, inTable };
   };

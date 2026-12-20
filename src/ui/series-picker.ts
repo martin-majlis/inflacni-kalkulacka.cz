@@ -8,6 +8,7 @@ import { knownSeriesName, PICKER_LABEL, seriesInfo, UNKNOWN_SERIES } from '../te
 import { DEFAULT_SERIES } from '../url/types';
 import { element } from './dom';
 import { selectYear } from './form-controls';
+import { modeOf } from './scenario-memory';
 import type { ViewModel } from './store';
 
 interface SeriesPicker {
@@ -51,7 +52,8 @@ function createSeriesPicker(onSelect: (series: string | undefined) => void): Ser
     element: root,
     update: (model) => {
       const files = convertible(model.series);
-      root.hidden = files.length < 2;
+      // The rent clause names consumer prices only (IKA-98), there is nothing to choose.
+      root.hidden = files.length < 2 || modeOf(model) === 'rent';
       if (root.hidden) {
         return;
       }

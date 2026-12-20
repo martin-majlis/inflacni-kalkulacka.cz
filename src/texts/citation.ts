@@ -6,16 +6,19 @@
 import type { FlaggedYear, SingleRequest, SingleResult } from '../calc/convert';
 import type { GrowthResult } from '../calc/growth';
 import type { MultiResult } from '../calc/multi';
+import type { RentResult } from '../calc/rent';
 import type { SeriesSource } from '../data/types';
 import { fmtKc, fmtPercent, fmtTimes } from '../format/number';
 import { growthTexts } from './growth';
 import { forecastNoteOf, yearList } from './sentences';
 import type { TextSeries } from './sentences';
+import { rentTexts } from './rent';
 import { NO_CHANGE } from './terms';
 
 type CitationSubject =
   | { readonly mode: 'single'; readonly request: SingleRequest; readonly result: SingleResult }
   | { readonly mode: 'multi'; readonly target: number; readonly result: MultiResult }
+  | { readonly mode: 'rent'; readonly result: RentResult }
   | {
       readonly mode: 'growth';
       readonly target: number;
@@ -157,6 +160,9 @@ function growthSentence(
 function sentenceOf(subject: CitationSubject, series: TextSeries): string {
   if (subject.mode === 'single') {
     return singleSentence(subject, series);
+  }
+  if (subject.mode === 'rent') {
+    return rentTexts(subject.result).letter;
   }
   return subject.mode === 'multi'
     ? multiSentence(subject, series)

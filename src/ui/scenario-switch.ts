@@ -6,16 +6,17 @@ import { createAuthorFields } from './author-fields';
 import { element } from './dom';
 import type { OnChange } from './form-controls';
 import { modeOf, observe, remembered, switchScenario } from './scenario-memory';
-import type { Memory, Mode } from './scenario-memory';
+import type { Memory, Mode } from './scenario-types';
 import { createSeriesPicker } from './series-picker';
 import type { Change, ParamPatch, ViewModel } from './store';
 
-const SCENARIOS: readonly Mode[] = ['single', 'multi', 'growth'];
+const SCENARIOS: readonly Mode[] = ['single', 'multi', 'growth', 'rent'];
 
 const LABELS: Readonly<Record<Mode, string>> = {
   single: 'Jedna částka',
   multi: 'Částky po letech',
   growth: 'Reálná změna',
+  rent: 'Nájem',
 };
 
 interface ScenarioSwitch {

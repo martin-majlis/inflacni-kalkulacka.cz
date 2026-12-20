@@ -7,6 +7,7 @@ import { bySeries, inYear } from '../texts/series';
 import { DEFAULT_SERIES, PARAMS } from '../url/types';
 import { growthView } from './growth-model';
 import { multiView } from './multi-model';
+import { rentView } from './rent-model';
 import { shareUrl, withoutAuthor } from './share';
 import { seriesFile, singleView } from './single-model';
 import type { ViewModel } from './store';
@@ -26,9 +27,24 @@ function seriesSuffix(model: ViewModel): string {
   return file === undefined || file.id === DEFAULT_SERIES ? '' : bySeries(file.short_name);
 }
 
+/** The rent raised by an inflation clause (IKA-98). */
+function rentPage(model: ViewModel): PageTexts | undefined {
+  const view = rentView(model);
+  if (view === undefined) {
+    return undefined;
+  }
+  const { amount, from, to } = view.result;
+  const { headline, sentence } = view.texts;
+  const title = `Nájemné ${fmtKc(amount)} z roku ${String(from)} = ${headline} v roce ${String(to)} | ${SITE_NAME}`;
+  return { title, description: sentence };
+}
+
 /** Undefined when there is no result, so that the generic texts apply. */
 function resultTexts(model: ViewModel): PageTexts | undefined {
   const { state } = model.parsed;
+  if (state?.mode === 'rent') {
+    return rentPage(model);
+  }
   const single = singleView(model);
   if (state?.mode === 'single' && single !== undefined) {
     const { headline, sentence, forecastNote } = single.texts;

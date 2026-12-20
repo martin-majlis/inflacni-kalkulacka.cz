@@ -49,3 +49,15 @@
 .raise__caveat {
   font-size: var(--text-sm);
 }
+
+/* The raises by year (IKA-98): five narrow columns; if they do not fit, the wrapper scrolls. */
+.rent-table .table th,
+.rent-table .table td {
+  padding-inline: var(--space-2);
+  white-space: normal;
+}
+
+.rent-table .table tfoot th,
+.rent-table .table tfoot td {
+  font-weight: var(--weight-bold);
+}
