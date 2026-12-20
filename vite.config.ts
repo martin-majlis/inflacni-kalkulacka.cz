@@ -108,7 +108,8 @@ export default defineConfig(({ mode }: Readonly<ConfigEnv>) => ({
     outDir: mode === 'styleguide' ? 'dist-styleguide' : 'dist',
     emptyOutDir: true,
     rolldownOptions: {
-      input: mode === 'styleguide' ? 'styleguide.html' : 'index.html',
+      // The embed (UC-10) is a second page of the same bundle.
+      input: mode === 'styleguide' ? 'styleguide.html' : ['index.html', 'embed/index.html'],
     },
   },
   test: {

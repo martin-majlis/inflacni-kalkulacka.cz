@@ -1,0 +1,39 @@
+/* "Embed on a website" under a chart (UC-10): a collapsed section with the code to copy. */
+.embed-code {
+  flex-basis: 100%;
+}
+
+.embed-code > summary {
+  cursor: pointer;
+  font-weight: var(--weight-medium);
+}
+
+.embed-code[open] {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.embed-code__field {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.embed-code__hint,
+.embed-code__note {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+@media print {
+  .embed-code {
+    display: none;
+  }
+}
+
+.embed-code__label {
+  display: grid;
+  gap: var(--space-1);
+  font-weight: var(--weight-medium);
+}

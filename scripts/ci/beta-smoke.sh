@@ -41,6 +41,13 @@ check_url 'priklady/'
 priklady="$(curl -sf "${curl_opts[@]}" "${base}priklady/")" || priklady=''
 if grep -q 'name="robots" content="noindex"' <<<"$priklady"; then ok 'priklady noindex'; else bad 'priklady noindex missing'; fi
 
+# The embed (UC-10, IKA-39): a page of the same build, never indexed and not in the sitemap.
+check_url 'embed/'
+embed="$(curl -sf "${curl_opts[@]}" "${base}embed/")" || embed=''
+if grep -q 'name="robots" content="noindex"' <<<"$embed"; then ok 'embed noindex'; else bad 'embed noindex missing'; fi
+sitemap="$(curl -sf "${curl_opts[@]}" "${base}sitemap.xml")" || sitemap=''
+if grep -q '/embed/' <<<"$sitemap"; then bad 'sitemap lists /embed/'; else ok 'sitemap without /embed/'; fi
+
 manifest="$(curl -sf "${curl_opts[@]}" "${base}data/manifest.json")" || { bad 'data/manifest.json'; finish; }
 ok 'data/manifest.json'
 ids="$(grep -oE '"id": *"[^"]+"' <<<"$manifest" | sed -E 's/.*: *"//; s/"$//' | sort || true)"

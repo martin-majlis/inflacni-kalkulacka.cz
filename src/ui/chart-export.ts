@@ -5,6 +5,9 @@
 import type { LegendItem } from '../chart/export';
 import { EXPORT_BUTTON, EXPORT_DONE, EXPORT_FAILED } from '../texts/chart';
 import { element } from './dom';
+import { embedCodeOf } from './embed-code-model';
+import { createEmbedControl } from './embed-code';
+import type { EmbedControl } from './embed-code';
 import { exportInfoOf } from './export-model';
 import type { ExportInfo } from './export-model';
 import type { ViewModel } from './store';
@@ -24,12 +27,18 @@ const shown: { info?: () => ExportInfo | undefined } = {};
 /** The status lines of all buttons: what was said about a result is not true of the next one. */
 const statuses = new Set<HTMLElement>();
 
+/** The embed codes of all charts (UC-10): they show the code of the result on screen. */
+const embeds = new Set<EmbedControl>();
+
 /** The page tells which result it shows; the address is worked out when the picture is made. */
 function showExportOf(model: Readonly<ViewModel>): void {
   for (const status of statuses) {
     status.textContent = '';
   }
   shown.info = () => exportInfoOf(model, window.location.href);
+  for (const embed of embeds) {
+    embed.show(() => embedCodeOf(model, window.location.href));
+  }
 }
 
 /** The visible items of the legend of a chart. */
@@ -96,13 +105,16 @@ const canCanvas = (): boolean => document.createElement('canvas').getContext('2d
 
 function createExportControl(): ExportControl {
   const root = element('div', 'chart__actions');
-  root.hidden = !canCanvas();
   const button = element('button', 'btn btn--secondary', EXPORT_BUTTON);
   button.type = 'button';
+  button.hidden = !canCanvas();
+  const embed = createEmbedControl();
+  embed.show();
+  embeds.add(embed);
   const status = element('p', 'chart__status');
   status.setAttribute('role', 'status');
   statuses.add(status);
-  root.append(button, status);
+  root.append(button, status, embed.element);
   return {
     element: root,
     bind: (legend, picture) => {

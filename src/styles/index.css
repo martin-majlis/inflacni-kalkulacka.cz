@@ -16,7 +16,9 @@
 @import url('./components/share.css') layer(components);
 @import url('./components/author.css') layer(components);
 @import url('./components/chart.css') layer(components);
+@import url('./components/embed-code.css') layer(components);
 @import url('./components/series.css') layer(components);
 @import url('./components/methodology.css') layer(components);
 @import url('./components/examples.css') layer(components);
+@import url('./components/embed.css') layer(components);
 @import url('./utilities.css') layer(utilities);
