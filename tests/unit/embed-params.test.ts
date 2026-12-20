@@ -25,6 +25,19 @@ describe('readEmbedParams', () => {
   });
 });
 
+describe('readEmbedParams: chart only', () => {
+  it('reads view=chart and does not hand it on', () => {
+    const params = readEmbedParams('?view=chart&mode=single&theme=dark');
+
+    expect(params).toMatchObject({ chartOnly: true, search: '?mode=single' });
+  });
+
+  it('shows everything without it or for another view', () => {
+    expect(readEmbedParams('?mode=single')).toMatchObject({ chartOnly: false });
+    expect(readEmbedParams('?view=card')).toMatchObject({ chartOnly: false });
+  });
+});
+
 describe('calculatorUrl', () => {
   it.each([
     ['https://example.org/embed/?theme=dark', 'https://example.org/?mode=single'],

@@ -7,10 +7,14 @@ type EmbedTheme = 'light' | 'dark' | 'auto';
 
 interface EmbedParams {
   readonly theme: EmbedTheme;
+  /** `view=chart` (IKA-131): the chart alone, for a page that has the numbers around it already. */
+  readonly chartOnly: boolean;
   /** The query without `theme`, with the leading `?` (empty when there is nothing else). */
   readonly search: string;
 }
 
+/** The parameters of the embed itself; the calculator never sees them. */
+const OWN = new Set(['theme', 'view']);
 const THEMES: readonly EmbedTheme[] = ['light', 'dark', 'auto'];
 
 const isTheme = (value: string | null): value is EmbedTheme =>
@@ -19,10 +23,11 @@ const isTheme = (value: string | null): value is EmbedTheme =>
 /** Not `URLSearchParams`: writing the query again would change `:` and `,` of the others. */
 function readEmbedParams(search: string): EmbedParams {
   const pairs = search.replace(/^\?/u, '').split('&').filter(Boolean);
-  const rest = pairs.filter((pair) => pair.split('=')[0] !== 'theme');
+  const rest = pairs.filter((pair) => !OWN.has(pair.split('=')[0] ?? ''));
   const asked = new URLSearchParams(search).get('theme');
   return {
     theme: isTheme(asked) ? asked : 'auto',
+    chartOnly: new URLSearchParams(search).get('view') === 'chart',
     search: rest.length === 0 ? '' : `?${rest.join('&')}`,
   };
 }

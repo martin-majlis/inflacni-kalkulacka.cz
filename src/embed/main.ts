@@ -7,12 +7,13 @@ import { readEmbedParams } from './params';
 import { createEmbedRenderer, renderLoadFailure } from './render';
 
 async function start(): Promise<void> {
-  const { theme, search } = readEmbedParams(window.location.search);
+  const { theme, search, chartOnly } = readEmbedParams(window.location.search);
   const root = document.querySelector<HTMLElement>('#embed');
   if (root === null) {
     return;
   }
   applyTheme(document, theme);
+  document.body.classList.toggle('embed-page--chart', chartOnly);
   useSiteBase(document);
   reportHeight(window);
   const store = createStore({ loader: createDataLoader() });
