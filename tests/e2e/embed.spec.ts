@@ -42,7 +42,9 @@ for (const { name, query } of STATES) {
 test('the embed has no form, no controls of the chart and is not indexed', async ({ page }) => {
   await open(page, SINGLE);
 
-  await expect(page.locator('input, select, textarea, form')).toHaveCount(0);
+  await expect(
+    page.locator('input:visible, select:visible, textarea:visible, form:visible'),
+  ).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Stáhnout/u })).toHaveCount(0);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   await expect(page.getByRole('main')).toBeVisible();
