@@ -59,8 +59,10 @@
   text-align: center;
 }
 
-/* The chart of a link (IKA-131): the embed of the calculator in a frame of a fixed height, so that
-   it does not move the page when it loads. The embed shows the chart and the link to the calculator (`view=chart`). */
+/*
+ * The chart of a link (IKA-131): the embed of the calculator in a frame of a fixed height, so that
+ * it does not move the page when it loads. The embed shows the chart only (`view=chart`).
+ */
 .example__chart summary {
   cursor: pointer;
   min-height: 2.75rem;

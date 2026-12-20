@@ -23,7 +23,7 @@ const isTheme = (value: string | null): value is EmbedTheme =>
 /** Not `URLSearchParams`: writing the query again would change `:` and `,` of the others. */
 function readEmbedParams(search: string): EmbedParams {
   const pairs = search.replace(/^\?/u, '').split('&').filter(Boolean);
-  const rest = pairs.filter((pair) => !OWN.has(pair.split('=')[0] ?? ''));
+  const rest = pairs.filter((pair) => !OWN.has(pair.split('=', 1).join('')));
   const asked = new URLSearchParams(search).get('theme');
   return {
     theme: isTheme(asked) ? asked : 'auto',

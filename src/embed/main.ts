@@ -2,7 +2,7 @@ import '../styles/index.css';
 import { createDataLoader } from '../data/loader';
 import { createStore } from '../ui/store';
 import { reportHeight } from './height';
-import { applyTheme, useSiteBase } from './page';
+import { applyTheme, applyView, useSiteBase } from './page';
 import { readEmbedParams } from './params';
 import { createEmbedRenderer, renderLoadFailure } from './render';
 
@@ -13,7 +13,7 @@ async function start(): Promise<void> {
     return;
   }
   applyTheme(document, theme);
-  document.body.classList.toggle('embed-page--chart', chartOnly);
+  applyView(document, chartOnly);
   useSiteBase(document);
   reportHeight(window);
   const store = createStore({ loader: createDataLoader() });
