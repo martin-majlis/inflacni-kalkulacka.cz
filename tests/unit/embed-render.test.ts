@@ -48,6 +48,18 @@ function stubCharts(): void {
   });
 }
 
+describe('createEmbedRenderer: only=chart', () => {
+  it('marks the page of a chart-only embed, and not another one', () => {
+    createEmbedRenderer(mount(), 'https://example.org/embed/?only=chart');
+
+    expect(document.body.className).toBe('embed-page--chart');
+
+    createEmbedRenderer(mount(), HREF);
+
+    expect(document.body.className).toBe('');
+  });
+});
+
 describe('createEmbedRenderer', () => {
   it('replaces the placeholder with the number, the source and the link', async () => {
     const root = mount();

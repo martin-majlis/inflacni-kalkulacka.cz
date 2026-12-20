@@ -20,6 +20,8 @@ interface PageOptions {
   readonly isBeta: boolean;
   /** Stylesheets of the built calculator, as addresses relative to the page. */
   readonly stylesheets: readonly string[];
+  /** Scripts of the built site the page loads (the page of examples), relative to the page. */
+  readonly scripts?: readonly string[];
 }
 
 export type { MethodologyData, PageOptions, VersionEntry };

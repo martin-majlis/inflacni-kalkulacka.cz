@@ -44,6 +44,8 @@
 }
 
 @media print {
+  /* A frame prints blank, and the numbers and the link are printed anyway. */
+  .example__chart,
   .example__link .btn {
     display: none;
   }
@@ -57,4 +59,72 @@
 .example__link .btn {
   max-width: 100%;
   text-align: center;
+}
+
+/*
+ * The chart of a link (IKA-131): the embed of the calculator in a frame of a fixed height, so that
+ * it does not move the page when it loads. The embed shows the chart only (`only=chart`).
+ */
+.example__chart summary {
+  cursor: pointer;
+
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  font-weight: 600;
+
+  background: var(--color-surface);
+}
+
+.example__chart summary:hover {
+  border-color: var(--color-accent);
+}
+
+.example__chart summary:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.example__chart[open] summary {
+  margin-bottom: var(--space-2);
+}
+
+.example__frame {
+  display: block;
+
+  width: 100%;
+  height: 36rem;
+  border: 0;
+  border-radius: var(--radius-md);
+}
+
+/* On a phone the cards inside cards leave the chart ~200 px: less padding, the frame to the edge. */
+@media (width < 40rem) {
+  .panel.example,
+  .example__link {
+    padding: var(--space-3);
+  }
+
+  .example__chart {
+    margin-inline: calc(-1 * var(--space-3));
+  }
+}
+
+@media (width >= 40rem) {
+  .example__frame {
+    height: 28rem;
+  }
+}
+
+/* Without a script the embed has nothing to show: the link below it is the way on. */
+@media (scripting: none) {
+  .example__chart {
+    display: none;
+  }
 }

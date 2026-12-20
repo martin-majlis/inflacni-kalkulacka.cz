@@ -73,6 +73,15 @@ změna serveru se v tomto úkolu nedělala). Konflikt v repu tedy není; zbývá
   kalkulačku ani metodiku nevloží do rámu; `/embed/` je jediná výjimka.
 - Cloudflare (Transform Rules, „Security headers“) nesmí `X-Frame-Options` přidávat sám.
 
+### Embed na `/priklady/` (IKA-131)
+
+`/priklady/` vkládá `/embed/` do vlastních rámů (stejný původ, `../embed/?…&only=chart`). Funguje bez
+jakékoli změny hlaviček, pokud `/embed/` nevrací `X-Frame-Options: DENY` (a v repu žádná taková
+hlavička není). Po zavedení návrhu níže stačí `frame-ancestors 'self'` i `*`, tedy `/embed/` může mít
+`*` a `/priklady/` zůstane pod `'self'`: rám je na stejném původu jako stránka. `only=chart` je
+parametr jen pro embed (`view` patří kalkulačce a embed ho předává dál). Rámům doplní `src` skript
+`assets/examples-*.js`, takže `script-src 'self'` stačí.
+
 ### Návrh nginx (neaplikováno, vyžaduje souhlas vlastníka; nejdřív beta)
 
 `add_header` v `location` **nahrazuje** hlavičky z vyšší úrovně, proto `/embed/` potřebuje vlastní

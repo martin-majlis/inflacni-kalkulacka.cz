@@ -25,6 +25,29 @@ describe('readEmbedParams', () => {
   });
 });
 
+describe('readEmbedParams: chart only', () => {
+  it('reads only=chart and does not hand it on', () => {
+    const params = readEmbedParams('?only=chart&mode=single&theme=dark');
+
+    expect(params).toMatchObject({ chartOnly: true, search: '?mode=single' });
+  });
+
+  it('hands the view of the calculator on: it is not the parameter of the embed', () => {
+    const params = readEmbedParams('?mode=single&view=drawer&only=chart');
+
+    expect(params).toMatchObject({ chartOnly: true, search: '?mode=single&view=drawer' });
+    expect(readEmbedParams('?view=chart')).toMatchObject({
+      chartOnly: false,
+      search: '?view=chart',
+    });
+  });
+
+  it('shows everything without it or for another value', () => {
+    expect(readEmbedParams('?mode=single')).toMatchObject({ chartOnly: false });
+    expect(readEmbedParams('?only=card')).toMatchObject({ chartOnly: false });
+  });
+});
+
 describe('calculatorUrl', () => {
   it.each([
     ['https://example.org/embed/?theme=dark', 'https://example.org/?mode=single'],

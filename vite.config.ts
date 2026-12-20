@@ -73,8 +73,12 @@ function generatedPage(page: GeneratedPage): Plugin {
       const stylesheets = Object.keys(bundle)
         .filter((name) => name.endsWith('.css'))
         .map((name) => `../${name}`);
+      // The script of the generated pages (`src/examples/main.ts`): its entry chunk, named by the entry.
+      const scripts = Object.keys(bundle)
+        .filter((name) => /^assets\/examples-.+\.js$/u.test(name))
+        .map((name) => `../${name}`);
       const data = page.load(path.resolve(page.dataDir));
-      const source = render(data, { origin: siteOrigin, isBeta: beta, stylesheets });
+      const source = render(data, { origin: siteOrigin, isBeta: beta, stylesheets, scripts });
       this.emitFile({ type: 'asset', fileName: page.fileName, source });
     },
   };
@@ -123,7 +127,14 @@ export default defineConfig(({ mode }: Readonly<ConfigEnv>) => ({
     emptyOutDir: true,
     rolldownOptions: {
       // The embed (UC-10) is a second page of the same bundle.
-      input: mode === 'styleguide' ? 'styleguide.html' : ['index.html', 'embed/index.html'],
+      input:
+        mode === 'styleguide'
+          ? 'styleguide.html'
+          : {
+              index: 'index.html',
+              embed: 'embed/index.html',
+              examples: 'src/examples/main.ts',
+            },
     },
   },
   test: {

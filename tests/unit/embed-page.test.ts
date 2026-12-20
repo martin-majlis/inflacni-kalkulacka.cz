@@ -1,6 +1,6 @@
 /** What the embed does to its page before it draws (UC-10). */
 import { describe, expect, it, onTestFinished } from 'vitest';
-import { applyTheme, useSiteBase } from '../../src/embed/page';
+import { applyTheme, applyView, useSiteBase } from '../../src/embed/page';
 
 function cleanUp(): void {
   onTestFinished(() => {
@@ -38,5 +38,17 @@ describe('useSiteBase', () => {
     expect(new URL('data/manifest.json', document.baseURI).pathname).toBe(
       '/beta/data/manifest.json',
     );
+  });
+});
+
+describe('applyView', () => {
+  it('marks the page for the chart only and takes the mark off again', () => {
+    applyView(document, true);
+
+    expect(document.body.className).toBe('embed-page--chart');
+
+    applyView(document, false);
+
+    expect(document.body.className).toBe('');
   });
 });

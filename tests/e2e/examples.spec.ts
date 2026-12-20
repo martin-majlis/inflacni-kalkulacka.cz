@@ -68,6 +68,7 @@ for (const { name, prefix } of BASES) {
 
       await expect(page.locator('.site-nav')).toBeHidden();
       await expect(page.locator('.example__link .btn').first()).toBeHidden();
+      await expect(page.locator('.example__chart').first()).toBeHidden();
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     });
   });
@@ -86,6 +87,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     for (const width of [320, 1280]) {
       test(`axe at ${width} px`, async ({ page }) => {
+        // The open charts are live frames of the app.
+        test.slow();
         await page.setViewportSize({ width, height: 800 });
         await page.goto('./priklady/');
 

@@ -1,4 +1,4 @@
-/** The two things the embed does to its page before anything is drawn. */
+/** The things the embed does to its page before anything is drawn. */
 import type { EmbedTheme } from './params';
 
 /** The data lives at the root of the site, one level above `embed/`. */
@@ -19,4 +19,10 @@ function applyTheme(doc: Document, theme: EmbedTheme): void {
   }
 }
 
-export { applyTheme, useSiteBase };
+/** `only=chart` (IKA-131) hides the card and the footer; see `embed.css`. */
+// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- the DOM is mutable
+function applyView(doc: Document, chartOnly: boolean): void {
+  doc.body.classList.toggle('embed-page--chart', chartOnly);
+}
+
+export { applyTheme, applyView, useSiteBase };

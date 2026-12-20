@@ -5,6 +5,7 @@
  */
 import { definitions, esc, list, NBSP, time } from '../methodology/html';
 import type { MethodologyData, PageOptions } from '../methodology/types';
+import { embedHtml } from './embed';
 import { examplesFooter } from './footer';
 import { examplesHead } from './head';
 import { EXAMPLES } from './index';
@@ -44,6 +45,7 @@ function linkHtml(example: Example, link: ExampleLink, data: MethodologyData): s
             <p class="muted num">${esc(inputs)}</p>
             <p class="example__result">${esc(label)}: <strong class="num">${esc(headline)}</strong></p>
             <p class="muted">${esc(sentence)}</p>
+            ${embedHtml(example, link)}
             <a class="btn btn--secondary" href="${esc(linkHref(example, link))}">Otevřít v kalkulačce<span class="visually-hidden"> (${esc(link.label)})</span></a>
           </li>`;
 }
@@ -135,6 +137,7 @@ function renderExamples(data: MethodologyData, options: PageOptions): string {
     </main>
 
     ${examplesFooter(data)}
+    ${(options.scripts ?? []).map((src) => `<script type="module" src="${esc(src)}"></script>`).join('\n    ')}
   </body>
 </html>
 `;
