@@ -33,7 +33,7 @@ function createRentForm(onChange: OnChange): RentForm {
   const target = yearSelect('rent', 'target');
   const group = element('div', 'input-group');
   group.append(amount, element('span', 'input-group__unit', 'Kč'));
-  const years = element('div', 'single-form__years');
+  const years = element('div', 'single-form__years single-form__years--aligned');
   years.append(
     field('Nájemné naposledy upraveno v roce', year),
     field('Spočítat úpravu v roce', target),

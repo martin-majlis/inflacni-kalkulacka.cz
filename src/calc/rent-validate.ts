@@ -38,7 +38,9 @@ type RentError =
 
 /**
  * Errors of the inputs of the rent scenario; NaN inputs (already reported by the parser) are
- * skipped. The first year of a series has no rate of its own.
+ * skipped. The first year of a series is its base and has no rate of its own in the model (the
+ * CPI file lists one for 1993, the model does not use it), so the last raise is the second year
+ * at the earliest.
  */
 function rentErrors(
   input: { readonly amount: number; readonly year: number; readonly target: number },

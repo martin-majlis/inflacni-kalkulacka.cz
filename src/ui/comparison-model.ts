@@ -34,7 +34,11 @@ function yearsOf(state: AppState): readonly number[] {
   return [...state.values.map((entry) => entry.year), state.target];
 }
 
-function textOf(state: AppState, series: SeriesFile, cpi: SeriesFile): string | null {
+function textOf(
+  state: Exclude<AppState, { mode: 'rent' }>,
+  series: SeriesFile,
+  cpi: SeriesFile,
+): string | null {
   const compared = { series, cpi };
   if (state.mode === 'single') {
     const request = { amount: state.value, from: state.year, to: state.target };
@@ -42,9 +46,6 @@ function textOf(state: AppState, series: SeriesFile, cpi: SeriesFile): string | 
   }
   if (state.mode === 'multi') {
     return multiComparison(compared, state.values, state.target);
-  }
-  if (state.mode === 'rent') {
-    return null;
   }
   const [a, b] = state.values;
   return growthComparison(compared, { a, b, target: state.target });

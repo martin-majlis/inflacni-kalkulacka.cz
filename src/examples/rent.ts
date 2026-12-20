@@ -1,4 +1,4 @@
-import { ANNUAL_CPI, csu } from './sources';
+import { csu } from './sources';
 import type { Example } from './types';
 
 /** IKA-98: the rent clause. The rent is an invented round amount, only the rates are real. */
@@ -14,7 +14,7 @@ const RENT: Example = {
   caveats: [
     'Znění inflační doložky ve smlouvě může být jiné: jiný ukazatel (například prosincová inflace), strop zvýšení nebo jiný měsíc úpravy. Ověřte znění své smlouvy.',
     'Počítají se jen roky s konečnou mírou inflace, nic se nedopočítává z prognózy.',
-    ANNUAL_CPI,
+    'Použitá je průměrná roční míra inflace ČSÚ za celý spotřební koš. Smlouva se jí řídí jen tehdy, když to v doložce stojí.',
   ],
   target: 2026,
   links: [

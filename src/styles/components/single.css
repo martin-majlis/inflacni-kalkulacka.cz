@@ -13,6 +13,12 @@
   align-items: start;
 }
 
+/* Labels of different lengths wrap differently: the fields share their rows, so the selects line up. */
+.single-form__years--aligned > .field {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+
 /* A message needs the whole width of the form. */
 .single-form__years:has([aria-invalid='true']) {
   grid-template-columns: minmax(0, 1fr);

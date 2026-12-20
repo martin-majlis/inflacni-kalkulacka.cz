@@ -94,3 +94,19 @@ test('the copied sentence names the rates, the source and the data version, and 
   expect(text).toContain(V0_ID.split('-').toReversed().map(Number).join('. '));
   expect(text).toContain(`data=${V0_ID}`);
 });
+
+test('the two year selects are on one line at 1280 px, whatever their labels wrap to', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(LINK);
+  await expect(results(page)).toHaveText('20 099 Kč');
+
+  const tops = await page.evaluate(() =>
+    ['#rent-year', '#rent-target'].map(
+      (id) => document.querySelector(id)?.getBoundingClientRect().top,
+    ),
+  );
+
+  expect(tops[0]).toBe(tops[1]);
+});

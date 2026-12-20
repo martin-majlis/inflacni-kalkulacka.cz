@@ -62,7 +62,11 @@ function rentInputs(model: ViewModel): RentInputs {
   };
 }
 
-/** Years of the last raise: those with a final rate of their own; the first year has none. */
+/**
+ * Years of the last raise: those whose rate the first raise uses. The first year of a series is
+ * its base and has no rate of its own in the model (as in every scenario), so the earliest is the
+ * second year (1994 for the CPI, although the file also lists a rate for 1993).
+ */
 function rentYearOptions(file: SeriesFile, kind: 'year' | 'target'): YearOption[] {
   const first = file.first_year + (kind === 'year' ? 1 : 2);
   const last = file.last_final_year + (kind === 'year' ? 0 : 1);
@@ -72,10 +76,17 @@ function rentYearOptions(file: SeriesFile, kind: 'year' | 'target'): YearOption[
   }));
 }
 
+/** "v roce 2026" for one raise, "v letech 2023–2026" for more. */
+function captionOf(first: number, last: number): string {
+  const years =
+    first === last ? `v roce ${String(last)}` : `v letech ${String(first)}–${String(last)}`;
+  return `Nájemné po úpravách ${years}`;
+}
+
 function tableOf(result: RentResult): StepsTableView {
   const { steps, amount, final, totalIncrease, to } = result;
   return {
-    caption: `Nájemné po úpravách v letech ${String(result.from + 1)}–${String(to)}`,
+    caption: captionOf(result.from + 1, to),
     head: HEAD,
     rows: steps.map(({ year, ratePct, before, after, increase }) => ({
       cells: [String(year), fmtPercent(ratePct), fmtKc(before), fmtKc(after), fmtKc(increase)],

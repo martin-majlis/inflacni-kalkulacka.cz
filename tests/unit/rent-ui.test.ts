@@ -2,49 +2,16 @@
  * The rent scenario (IKA-98) on the page, with the data version 2026-12-15 (rates 2022 15,1 %,
  * 2023 10,7 %, 2024 2,4 %, 2025 2,5 %): 15 000 Kč raised in 2023–2026 is 20 060 Kč.
  */
-import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import type { createDataLoader } from '../../src/data/loader';
-import type { Manifest, SeriesFile } from '../../src/data/types';
 import { citationOf } from '../../src/ui/citation-model';
 import { rentView } from '../../src/ui/rent-model';
-import { createStore } from '../../src/ui/store';
-import type { ViewModel } from '../../src/ui/store';
 import { find, openPage } from '../fixtures/page';
+import { ID, loader, modelOf } from './rent-helpers';
 import { defined } from './url-helpers';
 
-const ID = '2026-12-15';
 const LINK = `?mode=rent&value=15000&year=2022&target=2026&data=${ID}`;
 
-async function read<T>(path: string): Promise<T> {
-  const parsed: unknown = JSON.parse(await readFile(`public/data/${path}`, 'utf8'));
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  return parsed as T;
-}
-
-const loader: ReturnType<typeof createDataLoader> = {
-  manifest: async () => {
-    const manifest = await read<Manifest>('manifest.json');
-    return { ...manifest, versions: manifest.versions.filter(({ id }) => id === ID) };
-  },
-  series: async () => ({
-    found: true,
-    series: await read<SeriesFile>(`${ID}/cpi.json`),
-    earliestVersionId: ID,
-  }),
-};
-
 const plain = (text: string | null | undefined): string => (text ?? '').replaceAll(' ', ' ').trim();
-
-async function modelOf(search: string): Promise<ViewModel> {
-  const seen: ViewModel[] = [];
-  const store = createStore({ loader });
-  store.subscribe((model) => {
-    seen.push(model);
-  });
-  await store.load(search);
-  return defined(seen.at(-1));
-}
 
 const rows = (): string[][] =>
   [...document.querySelectorAll('.rent-table tbody tr')].map((row) =>
