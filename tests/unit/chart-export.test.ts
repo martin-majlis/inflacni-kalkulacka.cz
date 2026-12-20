@@ -157,7 +157,8 @@ describe('download button', () => {
   it('is not offered where there is no canvas to draw on', () => {
     panel({ canvas: false });
 
-    expect(document.querySelector('.chart__actions')).toHaveProperty('hidden', true);
+    expect(button()).toHaveProperty('hidden', true);
+    expect(document.querySelector('.chart__actions')).toHaveProperty('hidden', false);
   });
 
   it('forgets what it said when another result is shown', async () => {
