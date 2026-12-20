@@ -97,7 +97,7 @@ describe('page of examples: previews', () => {
   const items = [...doc.querySelectorAll('.example__link')];
 
   const indexed = ALL.map(([name, , { mode }], index) => [name, index, mode] as const);
-  const growthItems = indexed.filter(({ 2: mode }) => mode !== 'multi');
+  const growthItems = indexed.filter(({ 2: mode }) => mode !== 'multi' && mode !== 'rent');
   const multiItems = indexed.filter(({ 2: mode }) => mode === 'multi');
 
   it.each(growthItems)(
@@ -113,6 +113,15 @@ describe('page of examples: previews', () => {
       expect(flat(item?.textContent)).toContain(flat(view?.texts.sentence));
     },
   );
+
+  it('shows the rent of the clause as the calculator computes it (hand-checked: 20 060 Kč)', () => {
+    const index = ALL.findIndex(([name]) => name === 'najem/dolozka');
+    const text = flat(items[index]?.textContent);
+
+    expect(text).toContain('Nájemné v roce 2026: 20 060 Kč');
+    expect(text).toContain('2022: 15 000 Kč/měsíc');
+    expect(text).toContain('5 060 Kč více (33,7 %)');
+  });
 
   it.each(multiItems)('%s: shows the sums by years with the unit', (_name, index) => {
     const text = flat(items[index]?.textContent);

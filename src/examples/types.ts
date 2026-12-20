@@ -30,7 +30,15 @@ interface MultiLink extends LinkBase {
   readonly values: readonly Point[];
 }
 
-type ExampleLink = GrowthLink | MultiLink;
+/** `mode=rent` (IKA-98): `amount` rent after the raise of the year `year`, raised up to `target`. */
+interface RentLink extends LinkBase {
+  readonly mode: 'rent';
+  readonly series: 'cpi';
+  readonly amount: number;
+  readonly year: number;
+}
+
+type ExampleLink = GrowthLink | MultiLink | RentLink;
 
 interface Licence {
   readonly text: string;
@@ -67,4 +75,13 @@ interface Example {
   readonly links: readonly ExampleLink[];
 }
 
-export type { Example, ExampleLink, GrowthLink, MultiLink, Point, ExampleSource, Licence };
+export type {
+  Example,
+  ExampleLink,
+  GrowthLink,
+  MultiLink,
+  Point,
+  RentLink,
+  ExampleSource,
+  Licence,
+};

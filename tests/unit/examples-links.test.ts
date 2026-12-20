@@ -76,6 +76,7 @@ describe('links of the page of examples', () => {
       'benzin',
       'elektrina',
       'chleb',
+      'najem',
       'obrana',
       'vysoke-skoly',
       'zdravotnictvi',

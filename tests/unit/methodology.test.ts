@@ -280,3 +280,15 @@ describe('the data of the end-to-end tests', () => {
     expect(page.querySelectorAll('.versions > li')).toHaveLength(fixtures.versions.length);
   });
 });
+
+describe('rent clause (IKA-98)', () => {
+  it('explains average against December inflation under the anchor the rent result links to', () => {
+    const heading = doc.querySelector('#prumerna-a-prosincova-inflace');
+    const text = flat(heading?.parentElement?.textContent);
+
+    expect(heading?.tagName).toBe('H3');
+    expect(text).toContain('prosincová meziroční inflace');
+    expect(text).toContain('scénář Nájem');
+    expect(text).toContain('ověřte si znění své smlouvy');
+  });
+});
