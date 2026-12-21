@@ -121,6 +121,14 @@ Při cutoveru (IKA-25) ověřit `curl -I https://inflacni-kalkulacka.cz/data/nov
 přidat jen když chybí. Smoke test kontroluje i obsah souboru (200, `<feed …>`, alespoň jedna položka,
 feed není v sitemapě).
 
+## Stránky `/inflace/` a `/inflace/RRRR/` (IKA-99)
+
+Build vygeneruje `inflace/index.html` a `inflace/RRRR/index.html` pro každý rok řady a také
+`sitemap.xml`. nginx musí pro adresáře vracet `index.html` (`index index.html;`, jako u `/metodika/`
+a `/priklady/`); `/inflace/2023` bez lomítka nginx přesměruje na `/inflace/2023/`. Žádná změna
+serveru ani vhostu není potřeba. FTP nahrává i nové podadresáře; smoke test kontroluje `/inflace/`
+a `/inflace/2000/`.
+
 ## Ověření
 
 ```bash
@@ -130,6 +138,7 @@ curl -sI https://beta.inflacni-kalkulacka.cz/styleguide/ | head -1
 curl -sI https://beta.inflacni-kalkulacka.cz/metodika/ | head -1   # stránka Metodika (IKA-30)
 curl -sI https://beta.inflacni-kalkulacka.cz/priklady/ | head -1   # stránka Příklady (IKA-113)
 curl -sI https://beta.inflacni-kalkulacka.cz/embed/ | head -1      # embed (IKA-39)
+curl -sI https://beta.inflacni-kalkulacka.cz/inflace/2000/ | head -1   # Inflace po letech (IKA-99)
 ```
 
 Očekává se `200`, `noindex` (i na `/metodika/`) a v prohlížeči

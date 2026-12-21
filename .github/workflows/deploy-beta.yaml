@@ -75,6 +75,13 @@ jobs:
           test -f dist/priklady/index.html
           grep -q 'name="robots" content="noindex"' dist/priklady/index.html
           ! grep -q 'rel="canonical"' dist/priklady/index.html || exit 1
+          test -f dist/inflace/index.html
+          grep -q 'name="robots" content="noindex"' dist/inflace/index.html
+          ! grep -q 'rel="canonical"' dist/inflace/index.html || exit 1
+          test -f dist/inflace/2000/index.html
+          grep -q 'name="robots" content="noindex"' dist/inflace/2000/index.html
+          ! grep -q 'rel="canonical"' dist/inflace/2000/index.html || exit 1
+          grep -q '/inflace/2000/' dist/sitemap.xml
           test -f dist/embed/index.html
           grep -q 'name="robots" content="noindex"' dist/embed/index.html
           ! grep -q 'rel="canonical"' dist/embed/index.html || exit 1

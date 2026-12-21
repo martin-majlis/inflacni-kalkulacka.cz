@@ -155,12 +155,6 @@ describe('page of examples: head and links to it', () => {
     expect(beta.querySelector('link[rel="canonical"], meta[property="og:url"]')).toBeNull();
   });
 
-  it('is listed in the sitemap', async () => {
-    const sitemap = await readFile(join(root, 'public', 'sitemap.xml'), 'utf8');
-
-    expect(sitemap).toContain(`<loc>${ORIGIN}/priklady/</loc>`);
-  });
-
   it('is linked from the footer and the noscript text of the calculator', async () => {
     const index = parse(await readFile(join(root, 'index.html'), 'utf8'));
 

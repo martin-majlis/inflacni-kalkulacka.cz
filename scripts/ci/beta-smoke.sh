@@ -43,6 +43,12 @@ check_url 'priklady/'
 priklady="$(curl -sf "${curl_opts[@]}" "${base}priklady/")" || priklady=''
 if grep -q 'name="robots" content="noindex"' <<<"$priklady"; then ok 'priklady noindex'; else bad 'priklady noindex missing'; fi
 
+# The pages of inflation by year (IKA-99): the overview and one year page, also generated.
+check_url 'inflace/'
+inflace="$(curl -sf "${curl_opts[@]}" "${base}inflace/")" || inflace=''
+if grep -q 'name="robots" content="noindex"' <<<"$inflace"; then ok 'inflace noindex'; else bad 'inflace noindex missing'; fi
+check_url 'inflace/2000/'
+
 headers_of() { curl -sI "${curl_opts[@]}" "$1" || true; }
 check_headers() {
   local mode="${CHECK_HEADERS:-auto}" host

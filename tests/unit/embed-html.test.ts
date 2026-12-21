@@ -1,6 +1,7 @@
 /** The shell of the embed page (UC-10): never indexed, no address of its own, no tracking. */
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
+import { pages } from './inflation-helpers';
 
 async function embedDocument(): Promise<Document> {
   return new DOMParser().parseFromString(await readFile('embed/index.html', 'utf8'), 'text/html');
@@ -24,7 +25,7 @@ describe('embed/index.html', () => {
     ).toStrictEqual(['../src/embed/main.ts']);
   });
 
-  it('is not in the sitemap', async () => {
-    await expect(readFile('public/sitemap.xml', 'utf8')).resolves.not.toContain('/embed/');
+  it('is not in the sitemap, which the build generates', () => {
+    expect(pages['sitemap.xml']).not.toContain('/embed/');
   });
 });

@@ -61,6 +61,10 @@ describe('renderFooter', () => {
     expect(feed?.getAttribute('type')).toBe('application/atom+xml');
   });
 
+  it('links the pages of inflation by year, relative to the calculator', () => {
+    expect(one().querySelector('a[href="./inflace/"]')?.textContent).toBe('Inflace po letech');
+  });
+
   it('renders two sources, one without a link', () => {
     const footer = renderFooter({
       dataVersionId: '2026-12-14',
