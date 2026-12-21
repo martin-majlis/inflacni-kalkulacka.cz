@@ -83,44 +83,43 @@ hlavička není). Po zavedení návrhu níže stačí `frame-ancestors 'self'` i
 parametr jen pro embed (`view` patří kalkulačce a embed ho předává dál). Rámům doplní `src` skript
 `assets/examples-*.js`, takže `script-src 'self'` stačí.
 
-### Návrh nginx (neaplikováno, vyžaduje souhlas vlastníka; nejdřív beta)
+### Nasazeno na betě (2026-12-21)
 
-`add_header` v `location` **nahrazuje** hlavičky z vyšší úrovně, proto `/embed/` potřebuje vlastní
-`location` s `^~` (regulární `location ~ \.html$` se pak nepoužije, ani po interním přesměrování
-na `index.html`) a musí zopakovat `Cache-Control` a `limit_req`:
+Vhost `beta.inflacni-kalkulacka.cz` posílá `Content-Security-Policy`: `/embed/` má `frame-ancestors *`,
+ostatní HTML `frame-ancestors 'self'`, a žádný `X-Frame-Options` (nasadilo SRE, bez změny v repu).
+`add_header` v `location` **nahrazuje** hlavičky z vyšší úrovně, proto má `/embed/` vlastní
+`location ^~` s opakovaným `Cache-Control` a `limit_req` (živá konfigurace: `burst=10`):
 
 ```nginx
-# jen /embed/: smí se vložit kamkoli
 location ^~ /embed/ {
-    limit_req zone=perip burst=20 nodelay;      # stejné parametry jako u `~ \.html$`
+    limit_req zone=perip burst=10 nodelay;
     try_files $uri $uri/index.html =404;
     add_header Cache-Control "no-cache" always;
     add_header Content-Security-Policy "frame-ancestors *" always;
 }
-
-# hlavní web: nikdo cizí ho do rámu nevloží (do `location ~ \.html$` a ke `location /`)
-add_header Content-Security-Policy "frame-ancestors 'self'" always;
+# hlavní web (HTML): add_header Content-Security-Policy "frame-ancestors 'self'" always;
 ```
 
-Pokud se `add_header` pro hlavní web dá na úroveň `server`, pamatujte, že každý `location` s vlastním
-`add_header` (`/assets/`, `/data/`, `~ \.html$`, `= /robots.txt`) ho nedědí; stačí ho dát jen tam,
-kde se servíruje HTML (`~ \.html$` a `/`). Ověření po nasazení na betu:
+**Produkční vhost potřebuje totéž při cutoveru (IKA-25).** Ověření:
 
 ```bash
 curl -sI https://beta.inflacni-kalkulacka.cz/embed/ | grep -i 'content-security-policy\|x-frame'   # frame-ancestors *, bez X-Frame-Options
 curl -sI https://beta.inflacni-kalkulacka.cz/ | grep -i 'content-security-policy\|x-frame'         # frame-ancestors 'self'
 ```
 
-`scripts/ci/beta-smoke.sh` a `deploy-beta.yaml` kontrolují jen stránku (200, `noindex`, žádný
-canonical, `/embed/` mimo sitemapu); hlavičky smoke test nekontroluje, dokud je server nenastaví.
+`scripts/ci/beta-smoke.sh` (a tedy krok v `deploy-beta.yaml`) to kontroluje jako **chybu**: `/embed/`
+má `frame-ancestors *`, `/` má `frame-ancestors 'self'`, žádný `X-Frame-Options`, a Atom feed má
+`Content-Type: application/atom+xml`. Kontroly hlaviček se přeskočí, když je adresa `localhost` nebo
+`127.0.0.1` (statický server nginx hlavičky nemá); `CHECK_HEADERS=1` je vynutí, `CHECK_HEADERS=0`
+vypne. Při cutoveru stačí spustit skript na produkční adresu.
 
 ## Feed novinek `/data/novinky.atom` (IKA-100)
 
-Feed generuje build, nasazuje se s `data/`. **To-do vyžadující souhlas vlastníka (server se
-nemění):** nginx má pro `*.atom` posílat `Content-Type: application/atom+xml; charset=utf-8`
-(do `types { application/atom+xml atom; }` nebo `location = /data/novinky.atom`); bez toho čtečky
-feed obvykle stejně přečtou, ale validátory si stěžují. Smoke test a E2E kontrolují jen obsah
-souboru (200, `<feed …>`, alespoň jedna položka, feed není v sitemapě), ne hlavičku.
+Feed generuje build, nasazuje se s `data/`. **Ověřeno na betě (2026-12-21):** nginx posílá
+`Content-Type: application/atom+xml` (stock `mime.types` ho mapuje na `atom`), smoke test to kontroluje.
+Při cutoveru (IKA-25) ověřit `curl -I https://inflacni-kalkulacka.cz/data/novinky.atom`; mapování
+přidat jen když chybí. Smoke test kontroluje i obsah souboru (200, `<feed …>`, alespoň jedna položka,
+feed není v sitemapě).
 
 ## Ověření
 
