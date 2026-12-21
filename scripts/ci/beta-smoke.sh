@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Read-only smoke test of the deployed beta (one pass, about a dozen requests; no load).
 # Usage: scripts/ci/beta-smoke.sh [base-url]   (default https://beta.inflacni-kalkulacka.cz/)
+# Response headers (IKA-139): checked on a real host, skipped on localhost (a static server has no
+# nginx headers). Override with CHECK_HEADERS=1 (always) or CHECK_HEADERS=0 (never).
 # The /beta/ sub-path of the main domain is not supported (IKA-138); only the beta subdomain.
 set -euo pipefail
 base="${1:-https://beta.inflacni-kalkulacka.cz/}"
@@ -41,6 +43,22 @@ check_url 'priklady/'
 priklady="$(curl -sf "${curl_opts[@]}" "${base}priklady/")" || priklady=''
 if grep -q 'name="robots" content="noindex"' <<<"$priklady"; then ok 'priklady noindex'; else bad 'priklady noindex missing'; fi
 
+headers_of() { curl -sI "${curl_opts[@]}" "$1" || true; }
+check_headers() {
+  local mode="${CHECK_HEADERS:-auto}" host
+  host="${base#*://}"; host="${host%%[/:]*}"
+  if [ "$mode" = 0 ] || { [ "$mode" = auto ] && { [ "$host" = localhost ] || [ "$host" = 127.0.0.1 ]; }; }; then
+    echo 'skip  headers (localhost or CHECK_HEADERS=0)'; return
+  fi
+  local embed_h main_h
+  embed_h="$(headers_of "${base}embed/")"
+  main_h="$(headers_of "$base")"
+  if grep -qiE '^content-security-policy:.*frame-ancestors \*' <<<"$embed_h"; then ok 'embed frame-ancestors *'; else bad 'embed frame-ancestors * missing'; fi
+  if grep -qiE "^content-security-policy:.*frame-ancestors 'self'" <<<"$main_h"; then ok "main frame-ancestors 'self'"; else bad "main frame-ancestors 'self' missing"; fi
+  if grep -qi '^x-frame-options:' <<<"$embed_h$main_h"; then bad 'x-frame-options present'; else ok 'no x-frame-options'; fi
+  if grep -qiE '^content-type: *application/atom\+xml' <<<"$(headers_of "${base}data/novinky.atom")"; then ok 'atom content-type'; else bad 'atom content-type'; fi
+}
+
 # The embed (UC-10, IKA-39): a page of the same build, never indexed and not in the sitemap.
 check_url 'embed/'
 embed="$(curl -sf "${curl_opts[@]}" "${base}embed/")" || embed=''
@@ -48,11 +66,13 @@ if grep -q 'name="robots" content="noindex"' <<<"$embed"; then ok 'embed noindex
 sitemap="$(curl -sf "${curl_opts[@]}" "${base}sitemap.xml")" || sitemap=''
 if grep -q '/embed/' <<<"$sitemap"; then bad 'sitemap lists /embed/'; else ok 'sitemap without /embed/'; fi
 
-# The Atom feed of data versions (IKA-100): checks the content, not the Content-Type (nginx task).
+# The Atom feed of data versions (IKA-100): checks the content; the Content-Type is in check_headers.
 check_url 'data/novinky.atom'
 feed="$(curl -sf "${curl_opts[@]}" "${base}data/novinky.atom")" || feed=''
 if grep -q '<feed xmlns="http://www.w3.org/2005/Atom"' <<<"$feed" && grep -q '<entry>' <<<"$feed"; then ok 'atom feed'; else bad 'atom feed content'; fi
 if grep -q 'novinky.atom' <<<"$sitemap"; then bad 'sitemap lists the feed'; else ok 'sitemap without the feed'; fi
+
+check_headers
 
 manifest="$(curl -sf "${curl_opts[@]}" "${base}data/manifest.json")" || { bad 'data/manifest.json'; finish; }
 ok 'data/manifest.json'

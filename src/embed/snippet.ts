@@ -37,6 +37,7 @@ const LISTENER = [
   'window.addEventListener("message", function (event) {',
   '  var data = event.data;',
   '  if (!data || data.type !== "ika-embed-height" || typeof data.height !== "number") return;',
+  '  if (!(data.height > 0 && data.height < 20000)) return;',
   '  var frames = document.getElementsByTagName("iframe");',
   '  for (var i = 0; i < frames.length; i++) {',
   '    if (frames[i].contentWindow === event.source) frames[i].style.height = data.height + "px";',

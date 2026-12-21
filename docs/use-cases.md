@@ -634,14 +634,14 @@ Sloupec **Použitelná pro**: _přepočet_ = hodnota `series` (index řady přep
 
 1. Uživatel klikne „Vložit na web“.
 2. Systém zobrazí kód `<iframe src="https://inflacni-kalkulacka.cz/embed/?<kanonické parametry>" title="…" width="100%" height="420" loading="lazy"></iframe>` a tlačítko Kopírovat.
-3. Embed zobrazí hlavní větu, graf, zdroj, odkaz „Otevřít na inflacni-kalkulacka.cz“; bez formuláře (volitelně `controls=1` zobrazí formulář).
+3. Embed zobrazí hlavní větu, graf, zdroj, odkaz „Otevřít v kalkulačce“; bez formuláře (volitelně `controls=1` zobrazí formulář; zatím neimplementováno, F2).
 
 #### Alternativní scénáře
 
 - **A1 – výška obsahu:** embed posílá `postMessage` s výškou pro auto-resize (volitelné pro redakce).
 - **A2 – tmavý režim stránky redakce:** `theme=dark`.
 
-**URL:** cesta `/embed/` + stejné parametry jako hlavní stránka + `controls=0|1`, `theme=light|dark`.
+**URL:** cesta `/embed/` + stejné parametry jako hlavní stránka + `controls=0|1` (zatím neimplementováno, F2), `theme=light|dark`.
 
 #### Akceptační kritéria
 
