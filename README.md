@@ -6,6 +6,12 @@ Inflační kalkulačka pro přepočet hodnoty peněz podle inflace v jednotlivý
 
 - <https://inflacni-kalkulacka.cz>
 
+## Export výsledku
+
+Pod grafem je „Stáhnout graf (PNG)“ a „Stáhnout data (CSV)“. CSV je UTF-8 s BOM, odděluje se `;` a desetinná
+čárka je čárka, takže se v českém Excelu otevře dvojklikem. Vzniká v prohlížeči (žádné odesílání dat);
+kód se načte až po kliknutí. Podrobnosti: `docs/architecture.md` (`ui/csv*`), `docs/use-cases.md` (UC-09).
+
 ## E2E testy
 
 `npm run test:e2e` sestaví web s testovacími daty (`tests/fixtures/data`, nikdy `public/data`) do

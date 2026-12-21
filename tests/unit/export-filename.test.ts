@@ -13,6 +13,10 @@ describe('exportFilename', () => {
     expect(exportFilename(headline, target)).toBe(name);
   });
 
+  it('has the extension of the file', () => {
+    expect(exportFilename('2 145 Kč', 2025, 'csv')).toBe('inflacni-kalkulacka-2145-kc-2025.csv');
+  });
+
   it('keeps to ASCII letters, digits and hyphens, and stays short', () => {
     const name = exportFilename(`${'Ř/ž: '.repeat(40)}Kč`, 2025);
 

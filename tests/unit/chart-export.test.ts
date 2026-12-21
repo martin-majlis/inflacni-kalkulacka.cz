@@ -3,6 +3,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { composeImage } from '../../src/chart/export';
 import { wrapText, wrapUrl } from '../../src/chart/wrap';
 import { chartPanel, createParts } from '../../src/ui/chart-panel';
+import type { csvOf } from '../../src/ui/csv-model';
 import type { ExportInfo, exportInfoOf } from '../../src/ui/export-model';
 import { showExportOf } from '../../src/ui/chart-export';
 import type { ViewModel } from '../../src/ui/store';
@@ -11,7 +12,10 @@ import { defined } from './url-helpers';
 const mocks = vi.hoisted(() => ({
   compose: vi.fn<typeof composeImage>(),
   info: vi.fn<typeof exportInfoOf>(),
+  csv: vi.fn<typeof csvOf>(),
 }));
+
+vi.mock(import('../../src/ui/csv-model'), () => ({ csvOf: mocks.csv }));
 
 vi.mock(import('../../src/ui/export-model'), () => ({ exportInfoOf: mocks.info }));
 
@@ -100,6 +104,7 @@ function panel({
     vi.restoreAllMocks();
     mocks.compose.mockReset();
     mocks.info.mockReset();
+    mocks.csv.mockReset();
   });
   const parts = createParts('t');
   const item = document.createElement('li');
@@ -232,5 +237,58 @@ describe('download button', () => {
     await vi.waitFor(() => {
       expect(status()).toBe(FAILED);
     });
+  });
+});
+
+const csvButton = (): HTMLButtonElement =>
+  defined(
+    [...document.querySelectorAll<HTMLButtonElement>('.chart__actions button')].find(
+      (item) => item.textContent === 'Stáhnout data (CSV)',
+    ),
+  );
+
+describe('the CSV button', () => {
+  it('is a real button next to the one of the picture, offered without a canvas too', () => {
+    panel({ canvas: false });
+
+    expect(csvButton().type).toBe('button');
+    expect(csvButton()).toHaveProperty('hidden', false);
+    expect(button().nextElementSibling).toBe(csvButton());
+  });
+
+  it('downloads the file under its name and reports it politely', async () => {
+    mocks.csv.mockReturnValue({ text: '\uFEFFRok\r\n', filename: 'data.csv' });
+    const names = stubDownload();
+    panel();
+    csvButton().click();
+
+    await vi.waitFor(() => {
+      expect(status()).toBe('Data stažena.');
+    });
+
+    expect(names).toStrictEqual(['data.csv']);
+    expect(csvButton().getAttribute('aria-busy')).toBeNull();
+  });
+
+  it.each([
+    ['there is no result', () => mocks.csv.mockClear()],
+    [
+      'the file cannot be made',
+      () =>
+        mocks.csv.mockImplementation(() => {
+          throw new Error('no');
+        }),
+    ],
+  ])('says so when %s', async (_name, arrange) => {
+    arrange();
+    const names = stubDownload();
+    panel();
+    csvButton().click();
+
+    await vi.waitFor(() => {
+      expect(status()).toBe('Data se nepodařilo vytvořit.');
+    });
+
+    expect(names).toStrictEqual([]);
   });
 });

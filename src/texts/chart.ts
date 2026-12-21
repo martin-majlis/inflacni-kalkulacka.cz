@@ -179,11 +179,17 @@ function growthBarDetails(
 const EXPORT_BUTTON = 'Stáhnout graf (PNG)';
 const EXPORT_DONE = 'Obrázek grafu stažen.';
 const EXPORT_FAILED = 'Obrázek se nepodařilo vytvořit.';
+const CSV_BUTTON = 'Stáhnout data (CSV)';
+const CSV_DONE = 'Data stažena.';
+const CSV_FAILED = 'Data se nepodařilo vytvořit.';
 /** Under the picture: where the numbers come from and what the address shows. */
 const exportData = (version: string, published: string): string =>
   `Data: verze ${version}, vydána ${published}`;
 
 export {
+  CSV_BUTTON,
+  CSV_DONE,
+  CSV_FAILED,
   EXPORT_BUTTON,
   EXPORT_DONE,
   EXPORT_FAILED,
