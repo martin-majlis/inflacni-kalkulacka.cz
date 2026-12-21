@@ -38,5 +38,4 @@ describe('attribution and coverage', () => {
     expect(dataset).toMatchObject({ temporalCoverage: span.replace('–', '/') });
     expect(JSON.stringify(dataset)).toContain(span);
   });
-  });
 });
