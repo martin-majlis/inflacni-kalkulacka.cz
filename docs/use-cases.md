@@ -138,6 +138,7 @@ Priority: **MVP** = první veřejná verze nového webu (nahrazuje dnešní PHP)
 | UC-15    | Ceny konkrétního zboží („kolik rohlíků“)                                 | **Později**                                         | P1, P4         |
 | UC-16    | Přepočet na cizí měnu (EUR) v čase                                       | **Později**                                         | P2, P1         |
 | UC-17    | Nájem: navýšení podle inflační doložky (`mode=rent`)                     | **MVP-2** (IKA-98, rozhodnutí vlastníka 2026-12-20) | P1, P5         |
+| UC-18    | Statické stránky „Inflace v roce RRRR“ a přehled `/inflace/`             | **F2** (IKA-99, rozhodnutí vlastníka 2026-12-21)    | P2, P3, P1     |
 
 ### 3.1 MVP řez (pořadí realizace)
 
@@ -740,6 +741,14 @@ Sloupec **Použitelná pro**: _přepočet_ = hodnota `series` (index řady přep
 - **Příklad (ručně ověřeno, data 2026-12-15):** 15 000 Kč upraveno v roce 2022, počítá se do 2026: míry 2022 15,1 %, 2023 10,7 %, 2024 2,4 %, 2025 2,5 % dávají 17 265 → 19 112 → 19 571 → 20 060 Kč, tedy +5 060 Kč (+33,7 %).
 - **Chyby (UC-12):** rok bez konečné míry (prognóza, např. `target=2027`) vysvětlená chyba s nabídkou posledního možného roku; `target` ≤ `year`; `year` mimo rozsah; částka mimo meze; `series` jiná než `cpi`. Nic se nedopočítává (žádná extrapolace).
 - **Výstup:** nájemné v roce `target`, tabulka po letech (rok zvýšení, použitá míra, nájemné před, po, zvýšení) a celkem, blok „Jak jsme to spočítali“ se zaokrouhlením po krocích, a věta do dopisu s použitými mírami, zdrojem a verzí dat (tlačítko kopírování citace). Bez grafu a bez exportu PNG. Odkaz do Metodiky: průměrná vs. prosincová inflace.
+
+### UC-18 Statické stránky „Inflace v roce RRRR“ a přehled `/inflace/` (IKA-99)
+
+- **Priorita:** F2, rozhodnutí vlastníka (2026-12-21): implementovat hned (mění OQ-06). Cíl: lidé i novináři hledají „inflace 2023“; stránky jsou prostý HTML text čitelný bez JS s vlastním `title`, popisem a og.
+- **Cesty:** `/inflace/` (tabulka všech let) a `/inflace/RRRR/` pro každý rok `first_year … max_year` aktuální verze dat. Při nové verzi dat se přegenerují při buildu, žádná nová data ani parametry.
+- **Obsah roku:** `h1` „Inflace v roce RRRR“, věta „Průměrná roční míra inflace v roce RRRR byla X % (ČSÚ)“ (u let před otevřenými daty ČSÚ „(údaj ze starší verze kalkulačky)“; u prognózy „Pro rok RRRR se očekává … (prognóza ČNB, vydáno …)“, u předpokladu „kalkulačka předpokládá … (cíl ČNB)“; prognóza a předpoklad jsou výslovně označeny), co odpovídá 1 000 Kč z toho roku v cenách posledního roku se známou inflací (stejný výpočet `convertSingle` jako v kalkulačce), odkaz do kalkulačky v kanonickém tvaru `/?mode=single&value=1000&year=RRRR&target=T&data=V`, upozornění na rozdíl průměrné a prosincové inflace (odkaz na `/metodika/#prumerna-a-prosincova-inflace`), odkazy na předchozí a další rok, verze a datum dat a zdroj.
+- **Přehled:** tabulka (rok, průměrná roční inflace, 1 000 Kč z roku v cenách posledního známého roku, údaj: skutečnost/prognóza/předpoklad, odkaz do kalkulačky), `WebPage` + `Dataset` v JSON-LD.
+- **Sitemap:** `sitemap.xml` se generuje buildem a obsahuje `/`, `/metodika/`, `/priklady/`, `/inflace/` a každý rok.
 
 ---
 

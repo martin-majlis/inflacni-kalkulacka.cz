@@ -31,6 +31,8 @@ const REPO_URL = 'https://github.com/martin-majlis/inflacni-kalkulacka.cz';
 const METHODOLOGY_HREF = './metodika/';
 /** The page of examples (IKA-113), relative to the calculator as well. */
 const EXAMPLES_HREF = './priklady/';
+/** The pages of inflation by year (IKA-99), relative as well. */
+const INFLATION_HREF = './inflace/';
 /** The Atom feed of data versions (IKA-100), relative as well. */
 const FEED_HREF = './data/novinky.atom';
 const ISO_DATE = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/u;
@@ -124,6 +126,8 @@ function renderSource(source: FooterSource): HTMLLIElement {
 function footerLinks(repoUrl: string): HTMLElement {
   const methodology = el('a', 'Metodika a zdroje');
   methodology.href = METHODOLOGY_HREF;
+  const inflation = el('a', 'Inflace po letech');
+  inflation.href = INFLATION_HREF;
   const examples = el('a', 'Příklady');
   examples.href = EXAMPLES_HREF;
   const feed = el('a', 'Odběr novinek (Atom)');
@@ -132,6 +136,8 @@ function footerLinks(repoUrl: string): HTMLElement {
   feed.type = 'application/atom+xml';
   const links = el('p');
   links.append(
+    inflation,
+    ' · ',
     examples,
     ' · ',
     methodology,

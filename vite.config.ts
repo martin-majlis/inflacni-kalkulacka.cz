@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { runnerImport } from 'vite';
 import type { ConfigEnv, Plugin } from 'vite';
+import type { InflationOptions } from './src/inflation/index.ts';
 import type { MethodologyData, PageOptions } from './src/methodology/types.ts';
 import { defineConfig } from 'vitest/config';
 import { FEED_FILE, renderFeed } from './src/feed/atom.ts';
@@ -115,12 +116,41 @@ const feedFile = (): Plugin => ({
   },
 });
 
+/**
+ * The pages "Inflace v roce RRRR", the overview `inflace/` and the sitemap that lists them
+ * (IKA-99), from the current data version of the same data as the methodology.
+ */
+const inflationPages = (): Plugin => ({
+  name: 'inflation-pages',
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- hook of Rollup
+  async generateBundle(_options, bundle) {
+    const { module } = await runnerImport<{
+      renderInflationPages: (
+        data: MethodologyData,
+        options: InflationOptions,
+      ) => Record<string, string>;
+    }>(path.resolve('src/inflation/index.ts'), { configFile: false, logLevel: 'silent' });
+    const stylesheets = Object.keys(bundle).filter((name) => name.endsWith('.css'));
+    const data = loadMethodologyData(
+      path.resolve(process.env.METHODOLOGY_DATA_DIR ?? 'public/data'),
+    );
+    const pages = module.renderInflationPages(data, {
+      origin: siteOrigin,
+      isBeta: beta,
+      stylesheets,
+    });
+    for (const [fileName, source] of Object.entries(pages)) {
+      this.emitFile({ type: 'asset', fileName, source });
+    }
+  },
+});
+
 export default defineConfig(({ mode }: Readonly<ConfigEnv>) => ({
   base: './',
   plugins:
     mode === 'styleguide'
       ? [htmlVars()]
-      : [htmlVars(), methodologyPage(), examplesPage(), feedFile()],
+      : [htmlVars(), methodologyPage(), examplesPage(), feedFile(), inflationPages()],
   build: {
     // The styleguide is a separate entry, built only with `vite build --mode styleguide`.
     outDir: mode === 'styleguide' ? 'dist-styleguide' : 'dist',
