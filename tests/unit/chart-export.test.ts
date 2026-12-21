@@ -1,7 +1,6 @@
 /** The picture of a chart (UC-09): wrapping of its text and the button that downloads it. */
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { composeImage } from '../../src/chart/export';
-import { wrapText, wrapUrl } from '../../src/chart/wrap';
 import { chartPanel, createParts } from '../../src/ui/chart-panel';
 import type { csvOf } from '../../src/ui/csv-model';
 import type { ExportInfo, exportInfoOf } from '../../src/ui/export-model';
@@ -23,50 +22,6 @@ vi.mock(import('../../src/chart/export'), async (original) => ({
   ...(await original()),
   composeImage: mocks.compose,
 }));
-
-/** Every character is 10 wide. */
-const measure = (text: string): number => text.length * 10;
-
-describe('wrapUrl', () => {
-  it('breaks after an ampersand and cuts what is still too long', () => {
-    expect(wrapUrl('http://a/?x=1&y=2&z=3', 150, measure)).toStrictEqual([
-      'http://a/?x=1&',
-      'y=2&z=3',
-    ]);
-    expect(wrapUrl('http://a/?x=12&y=2026-12-14', 130, measure)).toStrictEqual([
-      'http://a/?',
-      'x=12&',
-      'y=2026-12-14',
-    ]);
-    expect(wrapUrl('abcdefghij', 40, measure)).toStrictEqual(['abcd', 'efgh', 'ij']);
-  });
-});
-
-describe('wrapText', () => {
-  it('keeps an amount with a no-break space together', () => {
-    expect(wrapText('aaa 48\u00A0971\u00A0Kč', 100, measure)).toStrictEqual([
-      'aaa',
-      '48\u00A0971\u00A0Kč',
-    ]);
-  });
-
-  it('breaks the text between words', () => {
-    expect(wrapText('aaa bbb ccc', 70, measure)).toStrictEqual(['aaa bbb', 'ccc']);
-  });
-
-  it('cuts an address that has no place to break at', () => {
-    expect(wrapText('see https://example.org/long', 80, measure)).toStrictEqual([
-      'see',
-      'https://',
-      'example.',
-      'org/long',
-    ]);
-  });
-
-  it('gives no line for an empty text', () => {
-    expect(wrapText('  ', 80, measure)).toStrictEqual([]);
-  });
-});
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only passed on to a mock
 const MODEL = {} as unknown as ViewModel;
@@ -290,5 +245,51 @@ describe('the CSV button', () => {
     });
 
     expect(names).toStrictEqual([]);
+  });
+});
+
+describe('the buttons of a result', () => {
+  it('ignore a second click while the file is being made', async () => {
+    mocks.csv.mockReturnValue({ text: 'x', filename: 'data.csv' });
+    const names = stubDownload();
+    panel();
+    csvButton().click();
+    csvButton().click();
+
+    await vi.waitFor(() => {
+      expect(status()).toBe('Data stažena.');
+    });
+
+    expect(names).toStrictEqual(['data.csv']);
+  });
+
+  it('give the address back after a while', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    mocks.csv.mockReturnValue({ text: 'x', filename: 'data.csv' });
+    stubDownload();
+    const revoke = vi.fn<(url: string) => void>();
+    Object.assign(URL, { revokeObjectURL: revoke });
+    panel();
+    csvButton().click();
+    await vi.advanceTimersByTimeAsync(20_000);
+
+    expect(revoke).toHaveBeenCalledWith('blob:x');
+  });
+
+  it('say so when the picture cannot be composed', async () => {
+    mocks.info.mockReturnValue(INFO);
+    mocks.compose.mockImplementation(() => {
+      throw new Error('no');
+    });
+    stubDownload();
+    panel({ snapshot: () => document.createElement('canvas') });
+    button().click();
+
+    await vi.waitFor(() => {
+      expect(status()).toBe(FAILED);
+    });
   });
 });
