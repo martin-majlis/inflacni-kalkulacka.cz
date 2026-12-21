@@ -13,9 +13,12 @@ const UP = '../../';
 const AVERAGE_VS_DECEMBER = `${UP}metodika/#prumerna-a-prosincova-inflace`;
 
 /** The sentence of the page: what the rate of the year is, and what kind of value it is. */
-function leadSentence({ year, ratePct, value }: YearInfo): string {
+function leadSentence({ year, ratePct, value }: YearInfo, early: boolean): string {
   const rate = fmtPercent(ratePct);
   const status = statusOf(value);
+  if (status === 'final' && early) {
+    return `Průměrná roční míra inflace v roce ${year} byla ${rate} (údaj ze starší verze kalkulačky).`;
+  }
   if (status === 'final') {
     return `Průměrná roční míra inflace v roce ${year} byla ${rate} (ČSÚ).`;
   }
@@ -41,17 +44,30 @@ function statusNote(model: InflationModel, { year, value }: YearInfo): string {
   return '';
 }
 
+/** The change of prices between the year and the target year, worded for the direction of time. */
+function changeDetail(
+  { year, today, cumulativePct, avgAnnualPct }: YearInfo,
+  target: number,
+): string {
+  const coef = esc(fmtCoef(today / AMOUNT));
+  if (year > target) {
+    const rise = (AMOUNT / today - 1) * 100;
+    const avg = ((AMOUNT / today) ** (1 / (year - target)) - 1) * 100;
+    return `Podle prognózy a předpokladů ceny mezi roky ${target} a ${year} vzrostou celkem o ${esc(fmtPercent(rise))}, v průměru o ${esc(fmtPercent(avg))} ročně, takže kupní síla klesne (koeficient ${coef}).`;
+  }
+  return `Ceny mezi roky ${year} a ${target} vzrostly celkem o ${esc(fmtPercent(cumulativePct))}, v průměru o ${esc(fmtPercent(avgAnnualPct ?? 0))} ročně (koeficient ${coef}).`;
+}
+
 /** What `AMOUNT` of the year is worth in prices of the target year. */
 function conversion(model: InflationModel, info: YearInfo): string {
-  const { year, today, cumulativePct, avgAnnualPct } = info;
+  const { year, today } = info;
   const { target } = model;
   const amount = fmtKc(AMOUNT);
   if (year === target) {
     return `<p>Rok ${target} je poslední rok se známou inflací. V jeho cenách je ${amount} z roku ${year} právě ${amount}.</p>`;
   }
   const lead = `${amount} z roku ${year} odpovídá v cenách roku ${target} částce <strong class="num">${esc(fmtKc(today))}</strong>.`;
-  const rise = cumulativePct >= 0 ? 'vzrostly' : 'klesly';
-  const detail = `Ceny mezi roky ${Math.min(year, target)} a ${Math.max(year, target)} ${rise} celkem o ${esc(fmtPercent(Math.abs(cumulativePct)))}, v průměru o ${esc(fmtPercent(Math.abs(avgAnnualPct ?? 0)))} ročně (koeficient ${esc(fmtCoef(today / AMOUNT))}).`;
+  const detail = changeDetail(info, target);
   const estimate = info.estimated
     ? `<p class="notice notice--warning"><strong>Výpočet zahrnuje prognózu nebo předpoklad.</strong> Výsledek je orientační.</p>`
     : '';
@@ -77,8 +93,12 @@ function yearNav(model: InflationModel, { year }: YearInfo): string {
       </nav>`;
 }
 
+function isEarly(model: InflationModel, { year }: YearInfo): boolean {
+  return year < openDataFrom(model.file);
+}
+
 function description(model: InflationModel, info: YearInfo): string {
-  const first = leadSentence(info);
+  const first = leadSentence(info, isEarly(model, info));
   const second =
     info.year === model.target
       ? ''
@@ -132,7 +152,7 @@ function renderYear(model: InflationModel, info: YearInfo, options: PageOptions)
     <main id="main" class="page page--narrow stack-lg">
       <div class="page__intro">
         <h1>Inflace v roce ${year}</h1>
-        <p class="lead"><strong>${esc(leadSentence(info))}</strong></p>
+        <p class="lead"><strong>${esc(leadSentence(info, isEarly(model, info)))}</strong></p>
         ${statusNote(model, info)}
         <p class="muted">Údaj: ${esc(statusLabel(value))}. Datová verze <code>${esc(model.version)}</code>.</p>
       </div>

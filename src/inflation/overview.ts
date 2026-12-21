@@ -1,7 +1,7 @@
 /** The overview `/inflace/`: a table of the average annual inflation of every year. */
 import { fmtKc, fmtPercent } from '../format/number';
 import { esc } from '../methodology/html';
-import { datasetName, openDataFrom } from '../methodology/names';
+import { datasetName } from '../methodology/names';
 import { statusLabel, statusOf } from '../methodology/spans';
 import type { PageOptions } from '../methodology/types';
 import { AMOUNT } from './model';
@@ -22,7 +22,7 @@ function table(model: InflationModel): string {
   return `<section class="table-wrap year-table" tabindex="0" aria-label="Tabulka průměrné roční inflace po letech">
         <table class="table table--dense table--values" id="tabulka">
           <caption>Průměrná roční míra inflace a hodnota ${fmtKc(AMOUNT)} v cenách roku ${target}</caption>
-          <thead><tr><th scope="col">Rok</th><th scope="col">Průměrná roční inflace</th><th scope="col">${fmtKc(AMOUNT)} z roku v cenách ${target}</th><th scope="col">Údaj</th><th scope="col">Přepočet</th></tr></thead>
+          <thead><tr><th scope="col">Rok</th><th scope="col">Průměrná roční inflace</th><th scope="col">${fmtKc(AMOUNT)} z tohoto roku v cenách ${target}</th><th scope="col">Údaj</th><th scope="col">Přepočet</th></tr></thead>
           <tbody>${model.years.map(row).join('')}</tbody>
         </table>
       </section>`;
@@ -52,7 +52,7 @@ function graph(model: InflationModel, { origin }: PageOptions): object[] {
       url: `${url}#tabulka`,
       inLanguage: 'cs',
       license: LICENCE_URL,
-      temporalCoverage: `${openDataFrom(file)}/${file.last_final_year}`,
+      temporalCoverage: `${file.first_year}/${file.last_final_year}`,
       version: model.version,
       dateModified: model.published,
       isBasedOn: file.source.url,
