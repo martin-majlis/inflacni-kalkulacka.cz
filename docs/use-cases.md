@@ -601,12 +601,14 @@ Sloupec **Použitelná pro**: _přepočet_ = hodnota `series` (index řady přep
 - **Aktér:** P2, P3, P4
 - **Cíl:** Stáhnout graf jako obrázek do článku/prezentace a data do Excelu.
 - **Priorita:** F2
+- **Stav:** implementováno – PNG (IKA-95) i CSV (IKA-38).
 - **Předpoklady:** Zobrazený výsledek.
 
 #### Hlavní scénář
 
 1. Uživatel klikne „Stáhnout PNG“ → stáhne se obrázek 1200×675 px (16:9) s grafem, titulkem (hlavní věta), zdrojem, datovou verzí a krátkou URL/logem webu v patičce.
 2. Klik „Stáhnout CSV“ → CSV (UTF-8 s BOM, oddělovač `;`, desetinná čárka – aby se otevřelo v českém Excelu) s tabulkou výsledků + hlavičkou se zdrojem a URL.
+   _Implementace (IKA-38):_ tlačítko „Stáhnout data (CSV)“ vedle PNG (jednotlivá částka, částky po letech, reálná změna; nájem export nemá). Soubor má v prvním řádku záhlaví tabulky (Excel pozná sloupce), pak řádek na rok se stejnými zaokrouhlenými čísly jako tabulka na stránce (bez jednotek, ty jsou v záhlaví), a až za prázdným řádkem metadata: název, zdroje s verzí dat a adresa výsledku. Metadata nejsou nad tabulkou, aby je Excel nepovažoval za záhlaví. Buňky začínající `=`, `+`, `-`, `@` se u textů předsazují apostrofem (ochrana proti vzorcům).
 
 #### Alternativní scénáře
 

@@ -1,4 +1,4 @@
-/** The name of the file with the picture of a chart: from the result, ASCII only. */
+/** The name of the file with the picture or the data of a chart: from the result, ASCII only. */
 const PREFIX = 'inflacni-kalkulacka';
 const LONGEST = 60;
 
@@ -11,7 +11,7 @@ const SPELLED: readonly (readonly [RegExp, string])[] = [
 ];
 
 /** `2 145 Kč` and 2025 give `inflacni-kalkulacka-2145-kc-2025.png`. */
-function exportFilename(headline: string, target: number): string {
+function exportFilename(headline: string, target: number, extension = 'png'): string {
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- regular expressions are mutable
   const spelled = SPELLED.reduce((text, [pattern, by]) => text.replace(pattern, by), headline);
   const slug = `${spelled} ${String(target)}`
@@ -22,7 +22,7 @@ function exportFilename(headline: string, target: number): string {
     .replaceAll(/^-+/gu, '')
     .slice(0, LONGEST)
     .replaceAll(/-+$/gu, '');
-  return `${PREFIX}-${slug}.png`;
+  return `${PREFIX}-${slug}.${extension}`;
 }
 
 export { exportFilename };

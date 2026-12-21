@@ -3,7 +3,14 @@
  * The picture is made on a canvas off screen, only when asked for; its code is fetched then.
  */
 import type { LegendItem } from '../chart/export';
-import { EXPORT_BUTTON, EXPORT_DONE, EXPORT_FAILED } from '../texts/chart';
+import {
+  CSV_BUTTON,
+  CSV_DONE,
+  CSV_FAILED,
+  EXPORT_BUTTON,
+  EXPORT_DONE,
+  EXPORT_FAILED,
+} from '../texts/chart';
 import { element } from './dom';
 import { embedCodeOf } from './embed-code-model';
 import { createEmbedControl } from './embed-code';
@@ -22,7 +29,7 @@ interface PictureSize {
 type Snapshot = (size: PictureSize) => HTMLCanvasElement | undefined;
 
 /** The charts of all scenarios are in the page, but only the one of the result on screen is shown. */
-const shown: { info?: () => ExportInfo | undefined } = {};
+const shown: { info?: () => ExportInfo | undefined; csv?: () => Promise<string> } = {};
 
 /** The status lines of all buttons: what was said about a result is not true of the next one. */
 const statuses = new Set<HTMLElement>();
@@ -36,6 +43,7 @@ function showExportOf(model: Readonly<ViewModel>): void {
     status.textContent = '';
   }
   shown.info = () => exportInfoOf(model, window.location.href);
+  shown.csv = () => exportCsv(model);
   for (const embed of embeds) {
     embed.show(() => embedCodeOf(model, window.location.href));
   }
@@ -94,6 +102,44 @@ async function exportChart(snapshot: Snapshot | undefined, legend: HTMLElement):
   }
 }
 
+/** The data of the result as a CSV file; its code is fetched only now. */
+async function exportCsv(model: Readonly<ViewModel>): Promise<string> {
+  try {
+    const { csvOf } = await import('./csv-model');
+    const file = csvOf(model, window.location.href);
+    if (file === undefined) {
+      return CSV_FAILED;
+    }
+    download(new Blob([file.text], { type: 'text/csv;charset=utf-8' }), file.filename);
+    return CSV_DONE;
+  } catch {
+    return CSV_FAILED;
+  }
+}
+
+/** Runs `action` on a click; a second click during it does nothing, and the status tells the end. */
+function onClick(
+  // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- DOM elements are mutable
+  { button, status }: { readonly button: HTMLButtonElement; readonly status: HTMLElement },
+  action: () => Promise<string>,
+): void {
+  button.addEventListener('click', () => {
+    // Not `disabled`: that would drop the focus from the button.
+    if (button.getAttribute('aria-busy') === 'true') {
+      return;
+    }
+    button.setAttribute('aria-busy', 'true');
+    status.textContent = '';
+    void (async () => {
+      try {
+        status.textContent = await action();
+      } finally {
+        button.removeAttribute('aria-busy');
+      }
+    })();
+  });
+}
+
 interface ExportControl {
   readonly element: HTMLElement;
   /** `picture` gives the snapshot function of the chart, once its module is there. */
@@ -103,36 +149,29 @@ interface ExportControl {
 /** A picture needs a canvas to draw on; without one there is no button to offer. */
 const canCanvas = (): boolean => document.createElement('canvas').getContext('2d') !== null;
 
+function createButton(text: string): HTMLButtonElement {
+  const button = element('button', 'btn btn--secondary', text);
+  button.type = 'button';
+  return button;
+}
+
 function createExportControl(): ExportControl {
   const root = element('div', 'chart__actions');
-  const button = element('button', 'btn btn--secondary', EXPORT_BUTTON);
-  button.type = 'button';
+  const button = createButton(EXPORT_BUTTON);
   button.hidden = !canCanvas();
+  const data = createButton(CSV_BUTTON);
   const embed = createEmbedControl();
   embed.show();
   embeds.add(embed);
   const status = element('p', 'chart__status');
   status.setAttribute('role', 'status');
   statuses.add(status);
-  root.append(button, status, embed.element);
+  root.append(button, data, status, embed.element);
   return {
     element: root,
     bind: (legend, picture) => {
-      button.addEventListener('click', () => {
-        // Not `disabled`: that would drop the focus from the button.
-        if (button.getAttribute('aria-busy') === 'true') {
-          return;
-        }
-        button.setAttribute('aria-busy', 'true');
-        status.textContent = '';
-        void (async () => {
-          try {
-            status.textContent = await exportChart(await picture(), legend);
-          } finally {
-            button.removeAttribute('aria-busy');
-          }
-        })();
-      });
+      onClick({ button, status }, async () => exportChart(await picture(), legend));
+      onClick({ button: data, status }, () => shown.csv?.() ?? Promise.resolve(CSV_FAILED));
     },
   };
 }
