@@ -201,6 +201,8 @@ AppState = {
 | Styly            | Bez Bootstrapu, vlastní CSS s tokeny (2.5).                                               |
 | Nginx / produkce | **Zatím neschváleno**; změny vhostu (IKA-26, IKA-53, IKA-54) zůstávají `owner-approval`.  |
 
+Zdroje a licence řad F2 (`wage_median`, `min_wage`, `gdp`) a ověření `wage` (MZDR) stažením jsou v [data-sources-research.md](data-sources-research.md) (IKA-141); u OQ-13 a OQ-16 platí tam uvedená zjištění (podmínky ČSÚ ověřeny, `pmz_cr#opendata` obsahuje průměrnou mzdu, ne medián).
+
 ### 4.2 Poznámky recenzenta (kap. 4.5 / UC-07)
 
 - **`series=wage` s `data=V0`** (V0 má jen `cpi`): `calc/validate` vrací chybu `SERIES_NOT_IN_VERSION {series:'wage', data:'<V0>'}`; hláška: „Řada „Průměrná hrubá měsíční mzda“ není v datové verzi z 15. 12. 2026 k dispozici. Nejstarší verze s touto řadou: <id>. [Použít novější verzi]“ (id nalezeno v manifestu, kde `version.series` obsahuje řadu). **Nepřepíná se tiše** na jinou verzi ani řadu (AC-12.4); výsledek se nezobrazí. Pokud nová verze řadu má, tlačítko vytvoří novou URL.
