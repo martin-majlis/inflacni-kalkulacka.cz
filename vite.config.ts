@@ -140,6 +140,10 @@ export default defineConfig(({ mode }: Readonly<ConfigEnv>) => ({
   test: {
     include: ['tests/unit/**/*.test.ts'],
     environment: 'jsdom',
+    // Many jsdom tests (full page mounts, html-validate, data-version scripts) take 1-5 s
+    // locally and several times more on a loaded machine; the 5 s default only flakes.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     coverage: {
       provider: 'v8' as const,
       reporter: ['text', 'lcov'],
