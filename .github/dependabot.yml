@@ -7,6 +7,9 @@ version: 2
 updates:
   - package-ecosystem: "composer"
     directory: "/"
+    # Also update indirect (transitive) dependencies, not only declared ones.
+    allow:
+      - dependency-type: all
     schedule:
       interval: "weekly"
   - package-ecosystem: "github-actions"
