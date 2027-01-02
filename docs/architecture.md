@@ -399,6 +399,13 @@ Alternativa při překročení rozpočtu: uPlot + ruční plugin pro sloupce (ro
 
 Pokrytí: cíl 90 % řádků v `src/calc`, `src/url`, `src/format`, `src/texts` (Vitest coverage → Codecov, nahrazuje pcov), jinde bez prahu.
 
+**E2E bez souběhů:** test nesmí číst stav hned po akci, která doběhne asynchronně.
+
+- Před čtením schránky počkat na hlášku aplikace o zkopírování.
+- Před jednorázovým čtením (`inputValue()`, `textContent()`, `allTextContents()`) počkat opakující se podmínkou (`toHaveValue`, `toHaveText`, `expect.poll`) na samotný obsah; viditelnost prvku nestačí.
+- Přečtenou hodnotu před použitím zkontrolovat (`goto()` s prázdnou adresou tiše otevře výchozí stránku).
+- Nestabilní test opravit odstraněním souběhu, ne opakováním nebo delším timeoutem. Opravu ověřit dočasným zpomalením asynchronního kroku: starý test musí selhat, nový projít.
+
 ---
 
 ## 10. CI a deploy – změny

@@ -1,5 +1,5 @@
 /** UC-10: "Vložit na web" in the result, the code to copy next to the picture of the chart. */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { V0_ID } from '../fixtures/v0';
 import { chartDrawn, clipboardText, results, test } from './helpers';
@@ -12,7 +12,17 @@ async function openSection(page: Page) {
   await chartDrawn(page);
   const section = page.locator('details.embed-code').filter({ visible: true });
   await section.locator('summary').click();
+  // The field is filled by the `toggle` event, which comes after the click.
+  await expect(section.getByRole('textbox')).toHaveValue(/^<iframe /u);
   return section;
+}
+
+/** Presses "copy the code" and returns what went to the clipboard. */
+async function copyCode(page: Page, section: Locator): Promise<string> {
+  await section.getByRole('button', { name: 'Kopírovat kód' }).click();
+  // The write is asynchronous: before this message the clipboard may hold something older.
+  await expect(section.getByText('Kód zkopírován')).toBeVisible();
+  return clipboardText(page);
 }
 
 /** The address of the frame in a code, as a browser reads the attribute. */
@@ -59,18 +69,16 @@ test('the copy button puts the whole code on the clipboard', async ({ page }) =>
   const section = await openSection(page);
   const shown = await section.getByRole('textbox').inputValue();
 
-  await section.getByRole('button', { name: 'Kopírovat kód' }).click();
-
-  await expect(section.getByText('Kód zkopírován')).toBeVisible();
-  expect(await clipboardText(page)).toBe(shown);
+  expect(await copyCode(page, section)).toBe(shown);
 });
 
 test('the copied address shows the same result in a frame', async ({ page }) => {
   await page.goto(`./?${QUERY}`);
   const section = await openSection(page);
   const numbers = await results(page).allTextContents();
-  await section.getByRole('button', { name: 'Kopírovat kód' }).click();
-  const src = frameSrc(await clipboardText(page));
+  const src = frameSrc(await copyCode(page, section));
+  // An empty address would open the calculator with its defaults.
+  expect(src).toContain('/embed/?');
 
   await page.goto(src);
   await expect(results(page).first()).toBeVisible();
