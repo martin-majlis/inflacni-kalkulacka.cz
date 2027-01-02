@@ -44,7 +44,7 @@ repos:
         # Scan the working tree (not only staged files) so --all-files in CI checks everything.
         entry: gitleaks dir --redact --verbose
   - repo: https://github.com/editorconfig-checker/editorconfig-checker
-    rev: v4.0.2
+    rev: v4.1.0
     hooks:
       - id: editorconfig-checker
   - repo: https://github.com/python-jsonschema/check-jsonschema
