@@ -54,10 +54,11 @@ jobs:
         env:
           BASE_REF: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
         run: npm run data:immutable -- "$BASE_REF"
-      # Dependabot and fork PRs get no secrets, so the upload would fail. On push events
-      # github.event.pull_request is null, so the fork check evaluates true there.
+      # Dependabot runs get CODECOV_TOKEN from the Dependabot secrets. Fork PRs get no secrets,
+      # so the upload would fail. On push events github.event.pull_request is null, so the fork
+      # check evaluates true there.
       - name: Upload coverage reports to Codecov
-        if: github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.fork != true
+        if: github.event.pull_request.head.repo.fork != true
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
